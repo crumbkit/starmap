@@ -232,3 +232,116 @@ fn a_problem_near_a_secret_reference_still_prints_its_excerpt() {
     let stderr = String::from_utf8_lossy(&text.get_output().stderr).into_owned();
     assert!(stderr.contains("source = \"settting\""), "{stderr}");
 }
+
+/// Runs `check` on `spec` in a temporary directory and asserts that
+/// neither its stderr nor its `--json` stdout holds `secret`, and that its
+/// stderr still prints the excerpt line `kept`.
+fn masks_and_keeps(spec: &str, secret: &str, kept: &str) {
+    refuses_without_printing(spec, secret);
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("starmap.toml"), spec).unwrap();
+    let text = starmap(dir.path(), dir.path(), &["check"]).code(1);
+    let stderr = String::from_utf8_lossy(&text.get_output().stderr).into_owned();
+    assert!(stderr.contains(kept), "{stderr}");
+}
+
+#[test]
+fn a_bind_that_is_not_a_table_is_never_printed() {
+    masks_and_keeps(
+        &with_secret_bind("\"op://acme-vault/harness-client/password\"", "\"setting\""),
+        "harness-client",
+        "source = \"secret\"",
+    );
+}
+
+#[test]
+fn a_bind_that_names_two_kinds_is_never_printed() {
+    masks_and_keeps(
+        &with_secret_bind(
+            "{ one-password = \"op://acme-vault/harness-client/password\", path = \"x\" }",
+            "\"setting\"",
+        ),
+        "harness-client",
+        "source = \"secret\"",
+    );
+}
+
+#[test]
+fn a_one_password_value_that_is_not_text_is_never_printed() {
+    masks_and_keeps(
+        &with_secret_bind(
+            "{ one-password = [\"op://acme-vault/harness-client/password\"] }",
+            "\"setting\"",
+        ),
+        "harness-client",
+        "source = \"secret\"",
+    );
+}
+
+#[test]
+fn a_syntax_error_on_a_reference_s_line_does_not_print_the_reference() {
+    masks_and_keeps(
+        &with_secret_bind(
+            "{ one-password = \"op://acme-vault\\qharness-client/password\" }",
+            "\"setting\"",
+        ),
+        "harness-client",
+        "source = \"secret\"",
+    );
+}
+
+#[test]
+fn a_syntax_error_beside_a_reference_s_line_does_not_print_the_reference() {
+    // The bind lacks its closing brace, and the next line starts a table,
+    // so the error is labelled on the line after the reference.
+    let spec = with_secret_bind(
+        "{ one-password = \"op://acme-vault/harness-client/password\"",
+        "\"setting\"",
+    )
+    .replace("\n\n[variables.SHELF_PORT]", "\n[variables.SHELF_PORT]");
+    masks_and_keeps(&spec, "harness-client", "[variables.SHELF_PORT]");
+}
+
+#[test]
+fn a_syntax_error_away_from_any_reference_still_prints_its_line() {
+    let spec = with_secret_bind(
+        "{ one-password = \"op://acme-vault/harness-client/password\" }",
+        "\"setting\"",
+    )
+    .replace("purpose = \"The port.\"", "purpose = \"The port.");
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("starmap.toml"), spec).unwrap();
+    let text = starmap(dir.path(), dir.path(), &["check"]).code(1);
+    let stderr = String::from_utf8_lossy(&text.get_output().stderr).into_owned();
+    assert!(stderr.contains("purpose = \"The port."), "{stderr}");
+    assert!(!stderr.contains("harness-client"), "{stderr}");
+}
+
+#[test]
+fn a_masked_reference_over_several_lines_keeps_the_line_numbers_of_later_problems() {
+    let spec = with_secret_bind(
+        "{ one-password = \"\"\"\nop://acme-vault/harness-client\n\"\"\" }",
+        "\"settting\"",
+    );
+    let line = spec
+        .lines()
+        .position(|line| line == "source = \"settting\"")
+        .unwrap()
+        + 1;
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("starmap.toml"), &spec).unwrap();
+    let json = starmap(dir.path(), dir.path(), &["check", "--json"]).code(1);
+    let document: Value = serde_json::from_slice(&json.get_output().stdout).unwrap();
+    let lines: Vec<u64> = document["labels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|label| label["line"].as_u64().unwrap())
+        .collect();
+    let line = u64::try_from(line).unwrap();
+    assert!(lines.contains(&line), "{lines:?} lacks {line}: {document}");
+    assert!(
+        !document.to_string().contains("harness-client"),
+        "{document}"
+    );
+}

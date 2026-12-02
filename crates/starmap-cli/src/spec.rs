@@ -14,8 +14,11 @@ use crate::cli::SpecFile;
 use crate::codes;
 use crate::files;
 
+mod masked;
 #[cfg(test)]
 mod tests;
+
+use masked::masked;
 
 /// The spec that `--spec` names, read through its pointer when it holds
 /// one, with the source directories and the `.env` file that go with it.
@@ -111,7 +114,8 @@ pub(crate) fn locate(path: &Path) -> Result<Located, SpecFailure> {
             })
         }
         Err(error) => Err(SpecFailure::Invalid {
-            source: NamedSource::new(file.clone(), masked(text, &error)),
+            source: masked(text, error.reference_spans())
+                .map(|text| NamedSource::new(file.clone(), text)),
             file,
             error,
         }),
@@ -165,23 +169,11 @@ pub(crate) fn parse(file: String, bytes: Vec<u8>) -> Result<Spec, SpecFailure> {
 /// Parses `text`, the text of the spec that `file` names.
 fn parse_text(file: String, text: String) -> Result<Spec, SpecFailure> {
     Spec::parse(&text).map_err(|error| SpecFailure::Invalid {
-        source: NamedSource::new(file.clone(), masked(text, &error)),
+        source: masked(text, error.reference_spans())
+            .map(|text| NamedSource::new(file.clone(), text)),
         file,
         error,
     })
-}
-
-/// Returns `text` with each secret reference that `error` found replaced
-/// by as many `*` as it has bytes, so an excerpt of the file prints no
-/// reference and every problem's span still points at the same bytes.
-fn masked(mut text: String, error: &SpecError) -> String {
-    for span in error.reference_spans() {
-        if let Some(reference) = text.get(span.clone()) {
-            let mask = "*".repeat(reference.len());
-            text.replace_range(span.clone(), &mask);
-        }
-    }
-    text
 }
 
 /// A spec file that cannot be read or parsed.
@@ -231,8 +223,10 @@ pub(crate) enum SpecFailure {
     Invalid {
         /// The path, as the caller gave it.
         file: String,
-        /// The file's text, which each problem's label points into.
-        source: NamedSource<String>,
+        /// The file's text with each secret reference masked, which each
+        /// problem's label points into, or `None` when a reference could not
+        /// be masked, so no excerpt is printed.
+        source: Option<NamedSource<String>>,
         /// Every problem that the parser found.
         error: SpecError,
     },
@@ -370,7 +364,7 @@ impl Diagnostic for SpecFailure {
             {
                 None
             }
-            Self::Invalid { source, .. } => Some(source),
+            Self::Invalid { source, .. } => source.as_ref().map(|source| source as &dyn SourceCode),
             Self::NotFound { .. }
             | Self::Exists { .. }
             | Self::Unwritable { .. }
