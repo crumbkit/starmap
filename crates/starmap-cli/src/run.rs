@@ -104,7 +104,7 @@ fn run_with(
         // the program takes the terminal. Refusing here, before
         // resolution, means no secret store is asked and no Keychain item
         // is created for a run that cannot start.
-        return crumbkit_child::hand_over(output, command);
+        return hand_over(output, command);
     }
     let interactive = !output.no_input() && ask::terminals();
     let settled = {
@@ -120,10 +120,19 @@ fn run_with(
             // A SIGTERM or SIGHUP sent to starmap alone, as a process
             // manager sends it, ends starmap and leaves the program
             // running. Signal forwarding in crumbkit-child replaces this.
-            crumbkit_child::hand_over(output, command)
+            hand_over(output, command)
         }
         Err(refused) => refuse(&mut sink, &mut output, &refused, notes),
     }
+}
+
+/// Hands the terminal to `command` with crumbkit-child. On Unix it first
+/// tells crumbkit-process's signal forwarder, which main installs, so that
+/// Ctrl-C reaches only the program and no longer ends starmap.
+fn hand_over(output: Run, command: std::process::Command) -> ExitCode {
+    #[cfg(unix)]
+    crumbkit_process::forward::handed_over();
+    crumbkit_child::hand_over(output, command)
 }
 
 /// Prints each failure of `refused` and then its notes, and returns the

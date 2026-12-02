@@ -28,7 +28,7 @@ note = "`starmap::Secret` and `starmap::SecretBytes` in secret.rs are the wrappe
 rule = "PROC-1"
 owners = ["crates/starmap-resolve/src/process.rs", "crates/starmap-cli/src/git.rs", "crates/starmap-cli/src/run/child.rs"]
 checks = ["clippy disallowed_methods and disallowed_types (clippy.toml), which refuse `Command::new`, its runs and `Child` outside an `#[expect]` that gives its reason"]
-note = "starmap reads PROC-1 as one module that starts processes in each crate. starmap-resolve's process.rs runs `op read` and `op inject`, and for the `agent` feature `starmap agent start` with a cleared environment, which agent/starter.rs asks for, and `/usr/bin/getconf DARWIN_USER_TEMP_DIR` on macOS, and starmap-cli's git.rs runs `git rev-parse`, `git ls-tree` and `git cat-file` for `starmap diff`. starmap-cli's run/child.rs builds the command of the program that `starmap run` starts, and crumbkit-child starts and waits for it."
+note = "starmap reads PROC-1 as one module that starts processes in each crate. starmap-resolve's process.rs runs `op read` and `op inject`, and for the `agent` feature `starmap agent start` with a cleared environment, which agent/starter.rs asks for, and `/usr/bin/getconf DARWIN_USER_TEMP_DIR` on macOS, and starmap-cli's git.rs runs `git rev-parse`, `git ls-tree` and `git cat-file` for `starmap diff`. Both modules build the command and run it with `crumbkit_process::run`, which holds the child in a process group of its own, so neither holds a `std::process::Child` (ADR-0004). starmap-cli's run/child.rs builds the command of the program that `starmap run` starts, and crumbkit-child starts and waits for it."
 
 [[decision]]
 id = "lanes"

@@ -54,8 +54,10 @@ crumbkit-usage = { workspace = true }
 # skills install` and checks the installed copies with `starmap skills check`.
 crumbkit-skills = { workspace = true }
 crumbkit-child = { workspace = true }
-# `diff` runs git with an output limit and a deadline.
-crumbkit-process = { workspace = true }
+# `diff` runs git with an output limit and a deadline. `forward` stops the
+# process group of a running git or op when starmap receives SIGINT, SIGTERM
+# or SIGHUP.
+crumbkit-process = { workspace = true, features = ["forward"] }
 # `run` resolves every variable, reads `op://` binds through the 1Password
 # CLI, and keeps generated and typed secrets in the macOS Keychain.
 starmap-resolve = { workspace = true, features = ["one-password", "keychain"] }

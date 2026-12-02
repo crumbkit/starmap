@@ -3,19 +3,21 @@
 //! CLI, [`op_inject`], which reads several with one run of it, and, for the
 //! `agent` feature, `agent_start`, which starts starmap's agent, and on
 //! macOS `getconf_user_temp_dir`, which asks macOS for the person's own
-//! temporary directory.
+//! temporary directory. Each operation runs its program with
+//! `crumbkit_process::run`, which starts it in a process group of its own,
+//! stops the whole group and reaps the program (ADR-0004).
 
 #[cfg(feature = "agent")]
 use std::ffi::OsString;
-use std::io::{self, Read, Write};
+use std::io;
 use std::path::Path;
-use std::process::{self, Command, ExitStatus, Stdio};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::thread;
-#[cfg(feature = "agent")]
-use std::time::Duration;
+use std::process::{Command, ExitStatus};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
+#[cfg(feature = "agent")]
+use std::{sync::mpsc, thread, time::Duration};
 
+use crumbkit_process::{Cancel, Capture, Input, Outcome, RunError, RunOptions, Scope, Status};
 use zeroize::Zeroizing;
 
 #[cfg(test)]
@@ -26,7 +28,8 @@ mod tests;
 /// output is refused, because no secret that starmap reads is that long.
 pub(crate) const OUTPUT_LIMIT: usize = 64 * 1024;
 
-/// The most bytes of standard error that the operation keeps.
+/// The most bytes of standard error that the operation keeps: the last
+/// ones that the program printed.
 const ERROR_LIMIT: usize = 16 * 1024;
 
 /// How a run of `op` ended.
@@ -41,15 +44,9 @@ pub(crate) enum OpRun {
     /// `op` printed more than its output limit, and the operation stopped
     /// it.
     TooLong,
-    /// The deadline passed before `op` closed its output, and the
-    /// operation stopped it.
+    /// The deadline passed before `op` exited, and the operation stopped
+    /// it.
     Deadline,
-}
-
-/// What a reader thread sends when its stream closes or reaches its limit.
-enum Stream {
-    Output(Zeroizing<Vec<u8>>),
-    Error(Vec<u8>),
 }
 
 /// Runs `op read` for `reference` and returns how it ended. It states the
@@ -69,35 +66,31 @@ enum Stream {
 ///   as `HOME`, `XDG_CONFIG_HOME`, `OP_ACCOUNT` and
 ///   `OP_SERVICE_ACCOUNT_TOKEN`, and which of them it needs depends on how
 ///   the person signs in.
-/// - Streams and deadline: standard input is empty, so `op` cannot wait for
-///   typed input. Standard output is kept up to [`OUTPUT_LIMIT`] bytes, and
-///   more is refused. Standard error is kept up to [`ERROR_LIMIT`] bytes.
-///   After that the reader closes the pipe, so a further write by `op`
-///   fails, and `op` exits by SIGPIPE.
-///   `deadline` is the resolution's deadline, and it also covers any
-///   1Password prompt that `op` shows.
-/// - End: the operation stops and reaps the child. On the deadline or on
-///   output over the limit it kills `op` and waits for it. After both
-///   streams close it kills and waits for `op` too, so a child that closed
-///   its streams and still runs cannot hold the operation past the
-///   deadline. A kill sent to a child that has exited and is not yet reaped
-///   leaves its exit status unchanged, so a normal exit keeps its status.
-///   The kill stops `op` only, and a process that `op` started
-///   survives it (PROC-3). A descendant that inherits the pipes makes a
-///   successful run wait until the deadline, and keeps the reader threads
-///   alive after a kill until it closes them. `op read` writes no file, so
-///   a stopped run leaves nothing behind.
+/// - Streams and deadline: standard input is the null device, so `op`
+///   cannot wait for typed input. Standard output is kept up to
+///   [`OUTPUT_LIMIT`] bytes, and one byte more stops `op`. Standard error
+///   keeps its last [`ERROR_LIMIT`] bytes. `deadline` is the resolution's
+///   deadline, and it also covers any 1Password prompt that `op` shows.
+/// - End: `op` runs in a process group of its own. On the deadline or on
+///   output over the limit the operation kills the group, so a process
+///   that `op` started stops too, and reaps `op`. After `op` exits by
+///   itself, the operation kills what is left of the group and reads the
+///   pipes for at most about two seconds more (`crumbkit_process`'s
+///   `REAP_GRACE` and `DRAIN_GRACE`), so a descendant that holds a pipe
+///   open cannot hold the operation until the deadline. A process that
+///   left the group, such as one that called `setsid`, survives. `op read`
+///   writes no file, so a stopped run leaves nothing behind.
 ///
 /// # Errors
 ///
-/// Returns the error of starting a reader thread, or of waiting for `op`.
-/// A reader thread that cannot start stops `op` first. A program that
-/// cannot be started, such as one that does not exist, is
+/// Returns the error of following `op` once it started, such as a reader
+/// thread that cannot start. `op` is stopped and reaped first. A program
+/// that cannot be started, such as one that does not exist, is
 /// [`OpRun::NotStarted`].
 pub(crate) fn op_read(program: &Path, reference: &str, deadline: Instant) -> io::Result<OpRun> {
     run(
         read_command(program, reference),
-        None,
+        Input::Null,
         OUTPUT_LIMIT,
         deadline,
     )
@@ -110,22 +103,18 @@ pub(crate) fn op_read(program: &Path, reference: &str, deadline: Instant) -> io:
 ///
 /// - Arguments: `inject` alone. `op` reads the template from standard
 ///   input and prints to standard output, so it writes no file.
-/// - Streams: standard input holds `template`, which a writer thread
+/// - Streams: standard input holds `template`, which a thread of the run
 ///   writes and then closes, so `op` cannot wait for typed input. The
-///   template holds references and boundary markers, and no value.
-///   Standard output is kept up to `references` times [`OUTPUT_LIMIT`]
-///   plus the template's length, which fits a full value for every
-///   reference. The buffer holds that limit from the start, and reserving
-///   it does not touch the pages until `op` writes to them. A write to a
-///   pipe that `op` has closed fails with an error only while the process
-///   ignores SIGPIPE, as the Rust runtime sets it before `main`. A host
-///   must not reset SIGPIPE to its default action, or `op` exiting
-///   before it reads the whole template would end the host.
+///   thread stops early when `op` closes its input. The template holds
+///   references and boundary markers, and no value, and the run clears its
+///   copy when it drops. Standard output is kept up to `references` times
+///   [`OUTPUT_LIMIT`] plus the template's length, which fits a full value
+///   for every reference. The buffer holds that limit from the start, and
+///   reserving it does not touch the pages until `op` writes to them.
 ///
 /// # Errors
 ///
-/// Returns the errors of [`op_read`], and the error of starting the writer
-/// thread, which stops `op` first.
+/// Returns the errors of [`op_read`].
 pub(crate) fn op_inject(
     program: &Path,
     template: String,
@@ -137,7 +126,7 @@ pub(crate) fn op_inject(
         .saturating_add(template.len());
     run(
         inject_command(program),
-        Some(template.into_bytes()),
+        Input::Bytes(Zeroizing::new(template.into_bytes())),
         limit,
         deadline,
     )
@@ -162,9 +151,9 @@ const GETCONF_OUTPUT_LIMIT: usize = 4 * 1024;
 /// - Arguments: `DARWIN_USER_TEMP_DIR` alone.
 /// - Environment: cleared. `getconf` reads no variable for this value, and
 ///   so `TMPDIR` cannot change the answer.
-/// - Streams and deadline: standard input is empty. Standard output is
-///   kept up to 4 KiB, and standard error as for `op read`. `deadline` is
-///   the caller's, a few seconds.
+/// - Streams and deadline: standard input is the null device. Standard
+///   output is kept up to 4 KiB, and standard error as for `op read`.
+///   `deadline` is the caller's, a few seconds.
 /// - End: as for `op read`. `getconf` writes no file, so a stopped run
 ///   leaves nothing behind.
 ///
@@ -178,13 +167,8 @@ pub(crate) fn getconf_user_temp_dir(deadline: Instant) -> io::Result<OpRun> {
         reason = "PROC-1: getconf_user_temp_dir is an operation that starts getconf"
     )]
     let mut command = Command::new(GETCONF);
-    command
-        .arg("DARWIN_USER_TEMP_DIR")
-        .env_clear()
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    run(command, None, GETCONF_OUTPUT_LIMIT, deadline)
+    command.arg("DARWIN_USER_TEMP_DIR").env_clear();
+    run(command, Input::Null, GETCONF_OUTPUT_LIMIT, deadline)
 }
 
 /// The longest that `starmap agent start` may run before the operation
@@ -199,9 +183,9 @@ const AGENT_START_OUTPUT_LIMIT: usize = 4 * 1024;
 
 /// Starts `program agent start --socket <socket>`, which starts starmap's
 /// agent when none answers at `socket` and exits once one does, and returns
-/// once it is started, without waiting for it. A thread of its own waits
-/// for it and stops it at its deadline. It states the items of PROC-2
-/// where they differ from [`op_read`].
+/// once it is started, without waiting for it. A thread of its own runs it
+/// and stops it at its deadline. It states the items of PROC-2 where they
+/// differ from [`op_read`].
 ///
 /// - Program: `program`, the path of the starmap program. The host
 ///   supplies it through `AgentStarter::new`, and the operation does not
@@ -214,27 +198,24 @@ const AGENT_START_OUTPUT_LIMIT: usize = 4 * 1024;
 ///   `STARMAP_AGENT_LAPSE`. The agent never runs `op`, so it needs no
 ///   `OP_` variable and no `PATH`, and no credential in the host's
 ///   environment reaches it.
-/// - Streams and deadline: standard input is empty. Standard output is
-///   kept up to 4 KiB and standard error as for `op read`, and both are
-///   dropped unread once it ends. The pipes are how the operation learns
-///   that `starmap agent start` has exited: the agent it starts gets empty
-///   streams of its own, so both pipes close when `starmap agent start`
-///   exits. The deadline is 10 seconds from the start, and the caller does
-///   not wait for it.
+/// - Streams and deadline: standard input is the null device. Standard
+///   output is kept up to 4 KiB and standard error as for `op read`, and
+///   both are dropped unread once it ends. The deadline is 10 seconds from
+///   the start, and the caller does not wait for it.
 /// - Contract with the program: `starmap agent start` must exit once the
-///   agent answers, and must give the agent it launches null standard
-///   input, output and error, so the starter's pipes close when it exits.
-///   An agent that inherited a pipe would keep it open, and the waiting
-///   thread would wait until the deadline.
-/// - End: as for `op read`, on the waiting thread. The kill stops
-///   `starmap agent start` only. The agent it started runs in a session of
-///   its own and survives it, which is the point of starting it.
+///   agent answers, and by then the agent must have left the starter's
+///   process group with `setsid` and hold null standard input, output and
+///   error. The run kills what is left of the group when the starter
+///   exits, so an agent still in the group would be killed with it.
+/// - End: as for `op read`, on the thread that runs it. The agent survives,
+///   because it runs in a session of its own, which is the point of
+///   starting it.
 ///
 /// # Errors
 ///
-/// Returns the error of starting the program, of starting a reader thread,
-/// or of starting the waiting thread. Each stops the program first when
-/// it had started.
+/// Returns the error of starting the thread, or of starting the program,
+/// such as a path where no program is. The caller waits only until the
+/// program has started or failed to start.
 #[cfg(feature = "agent")]
 pub(crate) fn agent_start(
     program: &Path,
@@ -242,22 +223,31 @@ pub(crate) fn agent_start(
     environment: &[(OsString, OsString)],
 ) -> io::Result<()> {
     let deadline = Instant::now() + AGENT_START_DEADLINE;
-    let running = match start(
-        agent_start_command(program, socket, environment),
-        None,
-        AGENT_START_OUTPUT_LIMIT,
-    )? {
-        Started::Running(running) => running,
-        Started::NotStarted(error) => return Err(error),
-    };
+    let command = agent_start_command(program, socket, environment);
+    let (sender, started) = mpsc::channel();
+    let (options, _) = options(Input::Null, AGENT_START_OUTPUT_LIMIT, deadline);
+    let options = options.around_spawn(move |spawn| {
+        let spawned = spawn.start();
+        // A failed send means the caller has gone, which leaves no one to
+        // tell.
+        let _ = sender.send(match &spawned {
+            Ok(_) => Ok(()),
+            Err(error) => Err(io::Error::new(error.kind(), error.to_string())),
+        });
+        spawned
+    });
     thread::Builder::new()
         .name("starmap agent start".to_owned())
         .spawn(move || {
             // Nothing waits for the outcome: the next resolution finds
             // the agent, or starts it again.
-            let _ = running.finish(deadline);
+            let _ = crumbkit_process::run(command, &options);
         })?;
-    Ok(())
+    started.recv().unwrap_or_else(|_| {
+        Err(io::Error::other(
+            "the thread that runs starmap agent start ended before it started the program",
+        ))
+    })
 }
 
 /// Returns the command of `starmap agent start`, which `agent_start`
@@ -277,218 +267,132 @@ fn agent_start_command(
         .args(["agent", "start", "--socket"])
         .arg(socket)
         .env_clear()
-        .envs(environment.iter().map(|(name, value)| (name, value)))
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+        .envs(environment.iter().map(|(name, value)| (name, value)));
     command
 }
 
-/// Starts `command`, writes `input` to its standard input when there is
-/// one, keeps up to `limit` bytes of its standard output, and stops it as
-/// [`op_read`] describes.
-fn run(
-    command: Command,
-    input: Option<Vec<u8>>,
-    limit: usize,
-    deadline: Instant,
-) -> io::Result<OpRun> {
-    match start(command, input, limit)? {
-        Started::Running(running) => running.finish(deadline),
-        Started::NotStarted(error) => Ok(OpRun::NotStarted(error)),
-    }
-}
+/// The standard output that a run keeps, which its copy function fills.
+type Kept = Arc<Mutex<Zeroizing<Vec<u8>>>>;
 
-/// Whether [`start`] started its command.
-enum Started {
-    Running(Running),
-    /// The program could not be started.
-    NotStarted(io::Error),
-}
-
-/// A started child whose streams reader threads read. Dropping it stops
-/// and reaps the child, so no path leaves it running unwatched.
-struct Running {
-    #[expect(
-        clippy::disallowed_types,
-        reason = "PROC-1: Running owns its child, stops it and reaps it"
-    )]
-    child: process::Child,
-    receiver: Receiver<Stream>,
-    limit: usize,
-}
-
-/// Starts `command`, and the threads that read its output and error and
-/// write `input` to its standard input when there is one.
+/// Returns the settings of each operation's run and the buffer that keeps
+/// its standard output: `input` on standard input, at most `limit` bytes
+/// of standard output, the last [`ERROR_LIMIT`] bytes of standard error,
+/// `deadline`, and the program in a process group of its own.
 ///
-/// # Errors
-///
-/// Returns the error of starting a thread, after the child is stopped.
-fn start(mut command: Command, input: Option<Vec<u8>>, limit: usize) -> io::Result<Started> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "PROC-1: start starts the command of each operation of this module"
-    )]
-    let mut child = match command.spawn() {
-        Ok(child) => child,
-        Err(error) => return Ok(Started::NotStarted(error)),
-    };
-    let (sender, receiver) = mpsc::channel();
-    let (stdin, stdout, stderr) = (child.stdin.take(), child.stdout.take(), child.stderr.take());
-    // From here a failure drops `running`, which stops the child.
-    let running = Running {
-        child,
-        receiver,
-        limit,
-    };
-    stdout.map_or(Ok(()), |pipe| read_output(pipe, limit, sender.clone()))?;
-    stderr.map_or(Ok(()), |pipe| read_error(pipe, sender))?;
-    if let (Some(pipe), Some(input)) = (stdin, input) {
-        write_input(pipe, input)?;
-    }
-    Ok(Started::Running(running))
+/// RUST-10: standard output reaches [`stdout_copy`] through an 8 KiB
+/// buffer on the stack of `crumbkit_process`'s reader thread, which that
+/// crate never clears, so the last chunk of a secret that `op` printed can
+/// stay in freed stack memory until the memory is reused. This module
+/// clears the buffer it owns and cannot reach that one. A capture in
+/// crumbkit-process that clears its chunk buffer replaces this note.
+fn options(input: Input, limit: usize, deadline: Instant) -> (RunOptions, Kept) {
+    let kept: Kept = Arc::new(Mutex::new(Zeroizing::new(Vec::with_capacity(
+        limit.saturating_add(1),
+    ))));
+    let cancel = Cancel::new();
+    let options = RunOptions::new()
+        .stdin(input)
+        .stdout(Capture::discard())
+        .stderr(Capture::tail(ERROR_LIMIT))
+        .deadline(deadline)
+        .cancel(&cancel)
+        .scope(Scope::Group)
+        .stdout_copy(stdout_copy(Arc::clone(&kept), limit, cancel));
+    (options, kept)
 }
 
-impl Running {
-    /// Waits until both streams close, the output passes its limit or
-    /// `deadline` passes, then stops and reaps the child and returns how it
-    /// ended.
-    ///
-    /// # Errors
-    ///
-    /// Returns the error of waiting for the child.
-    fn finish(mut self, deadline: Instant) -> io::Result<OpRun> {
-        let mut output = Zeroizing::new(Vec::new());
-        let mut error = Vec::new();
-        loop {
-            let left = deadline.saturating_duration_since(Instant::now());
-            match self.receiver.recv_timeout(left) {
-                Ok(Stream::Output(bytes)) if bytes.len() > self.limit => {
-                    stop(&mut self.child)?;
-                    return Ok(OpRun::TooLong);
-                }
-                Ok(Stream::Output(bytes)) => output = bytes,
-                Ok(Stream::Error(bytes)) => error = bytes,
-                Err(RecvTimeoutError::Timeout) => {
-                    stop(&mut self.child)?;
-                    return Ok(OpRun::Deadline);
-                }
-                // Both readers have sent their stream.
-                Err(RecvTimeoutError::Disconnected) => break,
-            }
-        }
-        let status = stop(&mut self.child)?;
-        if status.success() {
-            Ok(OpRun::Printed(output))
-        } else {
-            Ok(OpRun::Failed {
-                status,
-                message: String::from_utf8_lossy(&error).into_owned(),
-            })
+/// Returns the function that keeps each chunk of standard output in `kept`
+/// up to one byte over `limit`, and calls `cancel` once it holds more than
+/// `limit`, which stops the run. `kept` holds `limit` plus one byte from
+/// the start, so it never reallocates and leaves no copy of a secret
+/// behind.
+fn stdout_copy(kept: Kept, limit: usize, cancel: Cancel) -> impl Fn(&[u8]) + Send + Sync {
+    move |chunk| {
+        let mut bytes = kept.lock().unwrap_or_else(PoisonError::into_inner);
+        let room = limit.saturating_add(1).saturating_sub(bytes.len());
+        bytes.extend_from_slice(chunk.get(..room).unwrap_or(chunk));
+        if bytes.len() > limit {
+            cancel.cancel();
         }
     }
 }
 
-impl Drop for Running {
-    fn drop(&mut self) {
-        // `finish` has already reaped a child that it stopped, and a
-        // second wait returns the status it kept, so this stops only a
-        // child that `finish` never saw. A failure here has no caller to
-        // report to.
-        let _ = stop(&mut self.child);
+/// Runs `command` with `input` on its standard input, keeps up to `limit`
+/// bytes of its standard output, and stops it as [`op_read`] describes.
+fn run(command: Command, input: Input, limit: usize, deadline: Instant) -> io::Result<OpRun> {
+    let (options, kept) = options(input, limit, deadline);
+    let finished = match crumbkit_process::run(command, &options) {
+        Ok(finished) => finished,
+        Err(RunError::Start(error)) => return Ok(OpRun::NotStarted(error)),
+        Err(RunError::Run(error)) => return Err(error),
+        Err(error) => return Err(io::Error::other(error)),
+    };
+    let output = std::mem::take(&mut *kept.lock().unwrap_or_else(PoisonError::into_inner));
+    Ok(match finished.outcome() {
+        Outcome::TimedOut => OpRun::Deadline,
+        // op may exit before the run sees the cancel, so the length
+        // decides, and every stop that the cancel caused has it.
+        _ if output.len() > limit => OpRun::TooLong,
+        Outcome::Ended(Status::Code(0)) => OpRun::Printed(output),
+        Outcome::Ended(status) => OpRun::Failed {
+            status: exit_status(status),
+            message: String::from_utf8_lossy(finished.stderr().bytes()).into_owned(),
+        },
+        // The cancel is this module's own and fires only over the limit.
+        outcome => {
+            return Err(io::Error::other(format!(
+                "the run stopped the program for a reason this module never gives: {outcome:?}"
+            )));
+        }
+    })
+}
+
+/// Returns `status` as the standard library's exit status, whose text,
+/// such as `exit status: 3`, the messages of a failed run show.
+#[cfg(unix)]
+fn exit_status(status: Status) -> ExitStatus {
+    use std::os::unix::process::ExitStatusExt as _;
+    match status {
+        // A wait status holds the exit code in its second byte.
+        Status::Code(code) => ExitStatus::from_raw((code & 0xff) << 8),
+        Status::Signal(signal) => ExitStatus::from_raw(signal & 0x7f),
+        // A status that crumbkit-process adds later reads as exit code 1.
+        _ => ExitStatus::from_raw(1 << 8),
+    }
+}
+
+/// Returns `status` as the standard library's exit status, as on Unix.
+#[cfg(windows)]
+fn exit_status(status: Status) -> ExitStatus {
+    use std::os::windows::process::ExitStatusExt as _;
+    match status {
+        Status::Code(code) => ExitStatus::from_raw(u32::from_ne_bytes(code.to_ne_bytes())),
+        // Only Unix has a signal status, and a status that
+        // crumbkit-process adds later reads as exit code 1.
+        _ => ExitStatus::from_raw(1),
     }
 }
 
 /// Returns the command of `op read` for `reference`, which [`op_read`]
-/// starts.
+/// starts. The run sets its standard streams.
 fn read_command(program: &Path, reference: &str) -> Command {
     #[expect(
         clippy::disallowed_methods,
         reason = "PROC-1: op_read is an operation that starts op"
     )]
     let mut command = Command::new(program);
-    command
-        .args(["read", "--no-newline", "--", reference])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+    command.args(["read", "--no-newline", "--", reference]);
     command
 }
 
-/// Returns the command of `op inject`, which [`op_inject`] starts.
+/// Returns the command of `op inject`, which [`op_inject`] starts. The run
+/// sets its standard streams.
 fn inject_command(program: &Path) -> Command {
     #[expect(
         clippy::disallowed_methods,
         reason = "PROC-1: op_inject is an operation that starts op"
     )]
     let mut command = Command::new(program);
+    command.arg("inject");
     command
-        .arg("inject")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    command
-}
-
-/// Kills `child`, waits for it, and returns its exit status. The child is
-/// reaped whatever the kill returns.
-#[expect(
-    clippy::disallowed_types,
-    reason = "PROC-1: run owns its child and stops it"
-)]
-fn stop(child: &mut process::Child) -> io::Result<ExitStatus> {
-    // A kill fails only for a child that is already reaped, which the wait
-    // then reports.
-    let _ = child.kill();
-    child.wait()
-}
-
-/// Writes `input` to standard input on a new thread and then closes it, so
-/// a large template cannot block the operation past its deadline.
-fn write_input(mut pipe: impl Write + Send + 'static, input: Vec<u8>) -> io::Result<()> {
-    thread::Builder::new().spawn(move || {
-        // A write fails when op exits without reading its input, and the
-        // exit status then reports the failure.
-        let _ = pipe.write_all(&input);
-    })?;
-    Ok(())
-}
-
-/// Reads standard output on a new thread, up to one byte over `most`, and
-/// sends it when the pipe closes or the limit is passed. The buffer holds
-/// the limit from the start, so reading never moves the secret and leaves
-/// a copy behind.
-fn read_output(
-    pipe: impl Read + Send + 'static,
-    most: usize,
-    sender: Sender<Stream>,
-) -> io::Result<()> {
-    let most = most.saturating_add(1);
-    thread::Builder::new().spawn(move || {
-        let mut bytes = Zeroizing::new(Vec::with_capacity(most));
-        // A read that fails keeps the bytes read until then, and the exit
-        // status reports the failure.
-        let _ = pipe.take(limit(most)).read_to_end(&mut bytes);
-        // The operation stops listening when it stops the child, so a
-        // failed send is not a problem.
-        let _ = sender.send(Stream::Output(bytes));
-    })?;
-    Ok(())
-}
-
-/// Reads standard error on a new thread, up to [`ERROR_LIMIT`] bytes, and
-/// sends what it read when the pipe closes or the limit is reached.
-fn read_error(pipe: impl Read + Send + 'static, sender: Sender<Stream>) -> io::Result<()> {
-    thread::Builder::new().spawn(move || {
-        let mut bytes = Vec::new();
-        // A read that fails keeps the bytes read until then.
-        let _ = pipe.take(limit(ERROR_LIMIT)).read_to_end(&mut bytes);
-        let _ = sender.send(Stream::Error(bytes));
-    })?;
-    Ok(())
-}
-
-/// Returns `bytes` as the limit of [`Read::take`].
-fn limit(bytes: usize) -> u64 {
-    u64::try_from(bytes).unwrap_or(u64::MAX)
 }

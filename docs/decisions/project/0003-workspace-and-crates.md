@@ -1,7 +1,7 @@
 # ADR-0003. Workspace and crates
 
 - Date: 2026-10-30
-- Status: accepted
+- Status: amended by ADR-0004
 
 ## Context
 
