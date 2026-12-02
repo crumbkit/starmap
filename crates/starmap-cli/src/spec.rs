@@ -6,7 +6,7 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crumbkit::{Code, Failure, Field, FieldValue, Recovery, Spelling};
+use crumbkit::{Code, Failure, Field, FieldValue, Recovery};
 use miette::{Diagnostic, LabeledSpan, NamedSource, SourceCode};
 use starmap::{Pointer, Spec, SpecError, SpecProblemKind};
 
@@ -14,10 +14,12 @@ use crate::cli::SpecFile;
 use crate::codes;
 use crate::files;
 
+mod listed;
 mod masked;
 #[cfg(test)]
 mod tests;
 
+use listed::{code, hint};
 use masked::masked;
 
 /// The spec that `--spec` names, read through its pointer when it holds
@@ -475,69 +477,5 @@ impl Failure for SpecFailure {
 
     fn diagnostic(&self) -> Option<&dyn Diagnostic> {
         Some(self)
-    }
-}
-
-/// Returns the code of a spec problem of `kind`: the code in
-/// [`codes::ALL`] that spells as [`SpecProblemKind::code`]. A kind that a
-/// later release of starmap adds reports as a syntax problem until
-/// `codes` declares its code.
-fn code(kind: SpecProblemKind) -> Code<'static> {
-    codes::ALL
-        .iter()
-        .copied()
-        .find(|code| Spelling::COLONS.spell(*code) == kind.code())
-        .unwrap_or(codes::SPEC_SYNTAX)
-}
-
-/// Returns the next step for a spec problem of `kind`.
-fn hint(kind: SpecProblemKind) -> &'static str {
-    match kind {
-        SpecProblemKind::TooLarge => {
-            "remove the variables the application does not read, so the file is at most 256 KiB"
-        }
-        SpecProblemKind::UnknownField => "use one of the fields the failure lists",
-        SpecProblemKind::MissingField => "add the field the failure names",
-        SpecProblemKind::BadValue => "set a value the field takes, as the failure lists",
-        SpecProblemKind::BadName => {
-            "rename the variable with ASCII letters, digits and underscores"
-        }
-        SpecProblemKind::Guess => "confirm or correct each guess and delete its ?",
-        SpecProblemKind::BadDefault => "set a default the type accepts",
-        SpecProblemKind::BadRange => "swap or correct the bounds",
-        SpecProblemKind::BadPattern => {
-            "write a pattern of at most 1024 bytes in the syntax of the Rust regex crate"
-        }
-        SpecProblemKind::EmptyEnumeration => "list at least one value, and each value once",
-        SpecProblemKind::ShownSecret => "set show = \"withheld\"",
-        SpecProblemKind::WithheldType => "set type = \"string\"",
-        SpecProblemKind::WithheldDefault => {
-            "remove the default: set a secret to unset = \"required\" with a 1Password bind or no bind so that starmap run asks for it, drop it from a generated variable because starmap creates the value, and give a withheld setting its value in the shell"
-        }
-        SpecProblemKind::BindMismatch => "change the source or the bind, as the failure lists",
-        SpecProblemKind::BadBytes => {
-            "set bytes from 16 to 1024 on a generated string variable, give a bytes type a length from 1 to 1024, and give a generated variable's bytes type a length from 16 to 1024 and leave out bytes"
-        }
-        SpecProblemKind::UnknownPlaceholder => "use {workspace}, {checkout} or {home}",
-        SpecProblemKind::ModeUndeclared => "declare the mode variable",
-        SpecProblemKind::ModeSource => "make the mode variable a setting",
-        SpecProblemKind::PointerDeclares => {
-            "move the declarations to the file that spec names, or remove spec, src and dotenv"
-        }
-        SpecProblemKind::PointerChain => "point spec at the file that declares the variables",
-        SpecProblemKind::EnumerationUndeclared => {
-            "declare the enumeration in an [enumerations.<name>] table, or correct the name"
-        }
-        SpecProblemKind::GroupUndeclared => {
-            "declare the variable, or remove it from the group's variables"
-        }
-        SpecProblemKind::BadGroup => {
-            "list at least two variables in each group, each once and in one group only, and none with a default, a generated value or a family"
-        }
-        SpecProblemKind::BadFamily => {
-            "give the family no default, list its keys before it is required, make it a setting without a bind or inherited, and give no other variable or family one of its member names"
-        }
-        // `Syntax`, and any kind that a later release adds.
-        _ => "fix the line the failure points at",
     }
 }
