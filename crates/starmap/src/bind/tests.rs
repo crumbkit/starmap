@@ -264,6 +264,32 @@ fn a_one_password_ref_refuses_any_other_text() {
     }
 }
 
+#[test]
+fn a_one_password_ref_error_names_what_is_wrong_without_the_text() {
+    for (text, says) in [
+        (
+            "https://acme-vault/harness-client/password",
+            "does not start with op://",
+        ),
+        ("op://acme-vault/harness-client", "has 2 parts after op://"),
+        (
+            "op://acme-vault/harness-client/a/b/password",
+            "has 5 parts after op://",
+        ),
+        ("op://acme-vault//password", "has an empty part"),
+        (
+            "op://acme-vault/harness\u{7}client/password",
+            "has a control character",
+        ),
+    ] {
+        let message = text.parse::<OnePasswordRef>().unwrap_err().to_string();
+
+        assert!(message.contains(says), "{text:?}: {message}");
+        assert!(!message.contains("acme-vault"), "{text:?}: {message}");
+        assert!(!message.contains("harness"), "{text:?}: {message}");
+    }
+}
+
 // ByteCount
 
 #[test]

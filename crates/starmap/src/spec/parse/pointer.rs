@@ -24,9 +24,7 @@ pub(in crate::spec) fn parse_pointer(text: &str) -> Result<Option<Pointer>, Spec
     if parser.problems.is_empty() {
         Ok(pointer)
     } else {
-        Err(SpecError {
-            problems: parser.problems,
-        })
+        Err(SpecError::new(parser.problems, parser.references))
     }
 }
 

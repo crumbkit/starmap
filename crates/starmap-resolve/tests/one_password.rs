@@ -292,3 +292,114 @@ bind = { one-password = "op://Personal/shelf mirror/token" }
         failure.problem
     );
 }
+
+#[test]
+fn an_unrecognised_op_read_failure_names_op_s_problem_without_the_reference() {
+    let program = fake_op(
+        "names-reference",
+        r#"echo "[ERROR] could not read secret '$4': the account was archived" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(!message.contains("shelf mirror"), "{message}");
+    assert!(!message.contains("Personal"), "{message}");
+    assert!(message.contains("the account was archived"), "{message}");
+}
+
+#[test]
+fn an_unrecognised_op_read_failure_without_a_reference_keeps_op_s_line() {
+    let program = fake_op(
+        "no-reference",
+        r#"echo "[ERROR] the account was archived" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(
+        message.ends_with("[ERROR] the account was archived"),
+        "{message}"
+    );
+}
+
+#[test]
+fn a_reference_that_holds_a_quote_is_dropped_up_to_the_quote_that_opened_it() {
+    let program = fake_op(
+        "quote-inside",
+        r#"echo "[ERROR] could not read secret \"op://Ops' vault/harness-client/password\": the account was archived" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(!message.contains("harness-client"), "{message}");
+    assert!(!message.contains("vault"), "{message}");
+    assert!(
+        message.ends_with("\": the account was archived"),
+        "{message}"
+    );
+}
+
+#[test]
+fn a_reference_that_no_quote_opened_is_dropped_to_the_end_of_the_line() {
+    let program = fake_op(
+        "unquoted",
+        r#"echo "[ERROR] the account was archived: op://Ops vault/harness-client/password" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(!message.contains("harness-client"), "{message}");
+    assert!(
+        message.ends_with("[ERROR] the account was archived: (a reference)"),
+        "{message}"
+    );
+}
+
+#[test]
+fn op_s_single_quoted_reference_with_an_apostrophe_is_dropped_whole() {
+    let program = fake_op(
+        "single-quoted-apostrophe",
+        r#"echo "[ERROR] 2026/12/02 10:00:00 could not read secret 'op://Acme's vault/harness-client/password': error initializing client: connection reset" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(!message.contains("harness-client"), "{message}");
+    assert!(!message.contains("vault"), "{message}");
+    assert!(
+        message.ends_with(
+            "could not read secret '(a reference)': error initializing client: connection reset"
+        ),
+        "{message}"
+    );
+}
+
+#[test]
+fn op_s_single_quoted_reference_without_an_apostrophe_keeps_the_reason() {
+    let program = fake_op(
+        "single-quoted",
+        r#"echo "[ERROR] 2026/12/02 10:00:00 could not read secret 'op://Ops vault/harness-client/password': error initializing client: connection reset" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(!message.contains("harness-client"), "{message}");
+    assert!(
+        message.ends_with(
+            "could not read secret '(a reference)': error initializing client: connection reset"
+        ),
+        "{message}"
+    );
+}

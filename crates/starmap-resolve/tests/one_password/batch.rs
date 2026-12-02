@@ -579,3 +579,53 @@ fn two_threads_that_share_one_resolver_each_keep_the_values_they_prepared() {
     });
     assert_eq!(fake.runs(), ["inject", "inject"]);
 }
+
+#[test]
+fn an_unrecognised_batch_failure_that_names_a_reference_drops_it() {
+    let fake = Fake::new(
+        "batch-names-reference",
+        "echo \"[ERROR] could not inject 'op://Dev_vault/catalogue_api.v2/key': the account was archived\" >&2; exit 1",
+        "{read}",
+    );
+    let resolution = fake.resolve(&spec(&THREE), Instant::now() + PATIENT);
+
+    assert_eq!(fake.runs(), ["inject"]);
+    assert_eq!(resolution.failures.len(), 3);
+    for failure in &resolution.failures {
+        let ResolveProblem::Secret(SecretError::Program(error)) = &failure.problem else {
+            panic!("{failure:?}");
+        };
+        let message = error.to_string();
+        assert!(message.starts_with("op inject exited with"), "{message}");
+        assert!(!message.contains("catalogue_api"), "{message}");
+        assert!(
+            message.ends_with("'(a reference)': the account was archived"),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn a_batch_failure_in_op_s_single_quoted_shape_with_an_apostrophe_drops_the_reference() {
+    let fake = Fake::new(
+        "batch-single-quoted-apostrophe",
+        "echo \"[ERROR] 2026/12/02 10:00:00 could not read secret 'op://Acme's vault/catalogue_api.v2/key': error initializing client: connection reset\" >&2; exit 1",
+        "{read}",
+    );
+    let resolution = fake.resolve(&spec(&THREE), Instant::now() + PATIENT);
+
+    assert_eq!(fake.runs(), ["inject"]);
+    assert_eq!(resolution.failures.len(), 3);
+    for failure in &resolution.failures {
+        let ResolveProblem::Secret(SecretError::Program(error)) = &failure.problem else {
+            panic!("{failure:?}");
+        };
+        let message = error.to_string();
+        assert!(!message.contains("catalogue_api"), "{message}");
+        assert!(!message.contains("vault"), "{message}");
+        assert!(
+            message.ends_with("'(a reference)': error initializing client: connection reset"),
+            "{message}"
+        );
+    }
+}
