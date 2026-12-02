@@ -178,3 +178,57 @@ fn a_withheld_default_after_another_problem_is_never_printed() {
         "hunter2",
     );
 }
+
+/// Returns a `starmap.toml` whose secret `SHELF_TOKEN` has the bind
+/// `bind`, and whose setting `SHELF_PORT` has the source `source`.
+fn with_secret_bind(bind: &str, source: &str) -> String {
+    format!(
+        "[variables.SHELF_TOKEN]\npurpose = \"The token.\"\ntype = \"string\"\n\
+         unset = \"required\"\nshow = \"withheld\"\nsource = \"secret\"\nbind = {bind}\n\n\
+         [variables.SHELF_PORT]\npurpose = \"The port.\"\ntype = \"port\"\n\
+         unset = \"required\"\nshow = \"shown\"\nsource = {source}\n"
+    )
+}
+
+#[test]
+fn a_malformed_secret_reference_is_never_printed_in_the_failure_or_its_json() {
+    for bind in [
+        "{ one-password = \"op://acme-vault/harness-client\" }",
+        "{ one-password = \"op://acme-vault/harness-client/password?\" }",
+    ] {
+        refuses_without_printing(&with_secret_bind(bind, "\"setting\""), "harness-client");
+    }
+}
+
+#[test]
+fn a_secret_reference_beside_another_problem_is_never_printed() {
+    refuses_without_printing(
+        &with_secret_bind(
+            "{ one-password = \"op://acme-vault/harness-client/password\", cache = \"no\" }",
+            "\"setting\"",
+        ),
+        "harness-client",
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let spec = with_secret_bind(
+        "{ one-password = \"op://acme-vault/harness-client/password\", cache = \"no\" }",
+        "\"setting\"",
+    );
+    fs::write(dir.path().join("starmap.toml"), spec).unwrap();
+    let text = starmap(dir.path(), dir.path(), &["check"]).code(1);
+    let stderr = String::from_utf8_lossy(&text.get_output().stderr).into_owned();
+    assert!(stderr.contains("cache = \"no\""), "{stderr}");
+}
+
+#[test]
+fn a_problem_near_a_secret_reference_still_prints_its_excerpt() {
+    let dir = tempfile::tempdir().unwrap();
+    let spec = with_secret_bind(
+        "{ one-password = \"op://acme-vault/harness-client/password\" }",
+        "\"settting\"",
+    );
+    fs::write(dir.path().join("starmap.toml"), spec).unwrap();
+    let text = starmap(dir.path(), dir.path(), &["check"]).code(1);
+    let stderr = String::from_utf8_lossy(&text.get_output().stderr).into_owned();
+    assert!(stderr.contains("source = \"settting\""), "{stderr}");
+}

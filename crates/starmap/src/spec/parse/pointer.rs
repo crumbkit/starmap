@@ -26,6 +26,7 @@ pub(in crate::spec) fn parse_pointer(text: &str) -> Result<Option<Pointer>, Spec
     } else {
         Err(SpecError {
             problems: parser.problems,
+            references: parser.references,
         })
     }
 }

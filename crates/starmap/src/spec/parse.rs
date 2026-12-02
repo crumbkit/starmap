@@ -27,6 +27,7 @@ mod groups;
 mod lists;
 mod mode;
 mod pointer;
+mod secret;
 mod tool;
 
 use lists::list;
@@ -72,6 +73,7 @@ pub(super) fn parse(text: &str) -> Result<Spec, SpecError> {
     } else {
         Err(SpecError {
             problems: parser.problems,
+            references: parser.references,
         })
     }
 }
@@ -144,12 +146,16 @@ impl<'a> Field<'a> {
     }
 }
 
-/// The parser's state: the problems it has found so far, and the
-/// enumerations the file declares, which a variable's type may name.
+/// The parser's state: the problems it has found so far, the
+/// enumerations the file declares, which a variable's type may name, the
+/// span of each secret reference it has read, and the offset of each
+/// line's first byte.
 #[derive(Default)]
 struct Parser {
     problems: Vec<SpecProblem>,
     enumerations: enumerations::Declared,
+    references: Vec<Range<usize>>,
+    line_starts: Vec<usize>,
 }
 
 impl Parser {
@@ -173,6 +179,7 @@ impl Parser {
             variables: Vec::new(),
             tools: Vec::new(),
         };
+        self.line_starts = secret::line_starts(text);
         let Some(document) = self.toml(text) else {
             return spec;
         };
@@ -770,20 +777,19 @@ impl Parser {
                 };
                 self.known(table, &field.path, known);
                 let value = field.child(table, kind)?;
-                let text = self.confirmed(&value)?;
-                let (at, path) = (value.span(), value.path.as_str());
                 if *kind == "path" {
+                    let text = self.confirmed(&value)?;
                     let template = text.parse::<PathTemplate>();
                     let problem = match template {
                         Err(PathTemplateError::Empty) => Kind::BadValue,
                         _ => Kind::UnknownPlaceholder,
                     };
-                    self.checked(at, path, text, problem, template)
+                    self.checked(value.span(), &value.path, text, problem, template)
                         .map(Bind::Path)
                 } else {
+                    let text = self.reference_text(&value)?;
                     let cache = self.cache(field, table);
-                    let reference = text.parse::<OnePasswordRef>();
-                    let reference = self.checked(at, path, text, Kind::BadValue, reference);
+                    let reference = self.one_password(&value, text);
                     Some(Bind::OnePassword(reference?, cache?))
                 }
             }

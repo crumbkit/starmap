@@ -453,19 +453,20 @@ impl FromStr for OnePasswordRef {
     ///
     /// Returns [`OnePasswordRefError`] for any other text.
     fn from_str(text: &str) -> Result<Self, Self::Err> {
-        let parts = text.strip_prefix("op://").map(|rest| rest.split('/'));
-        let fits = parts.is_some_and(|parts| {
-            let parts: Vec<&str> = parts.collect();
-            (3..=4).contains(&parts.len())
-                && parts
-                    .iter()
-                    .all(|part| !part.is_empty() && !part.chars().any(char::is_control))
-        });
-        if fits {
-            Ok(Self(text.to_owned()))
-        } else {
-            Err(OnePasswordRefError(()))
+        let Some(rest) = text.strip_prefix("op://") else {
+            return Err(OnePasswordRefError(Malformed::Scheme));
+        };
+        let parts: Vec<&str> = rest.split('/').collect();
+        if !(3..=4).contains(&parts.len()) {
+            return Err(OnePasswordRefError(Malformed::Parts(parts.len())));
         }
+        if parts.iter().any(|part| part.is_empty()) {
+            return Err(OnePasswordRefError(Malformed::EmptyPart));
+        }
+        if parts.iter().any(|part| part.chars().any(char::is_control)) {
+            return Err(OnePasswordRefError(Malformed::Control));
+        }
+        Ok(Self(text.to_owned()))
     }
 }
 
@@ -475,15 +476,39 @@ impl fmt::Display for OnePasswordRef {
     }
 }
 
-/// The reason text is not a [`OnePasswordRef`].
+/// The reason text is not a [`OnePasswordRef`]. It says what is wrong with
+/// the text and never holds the text, because a reference names a vault,
+/// an item and a field that a message must not reveal.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OnePasswordRefError(());
+pub struct OnePasswordRefError(Malformed);
+
+/// What is wrong with text that is not a [`OnePasswordRef`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Malformed {
+    /// The text does not start with `op://`.
+    Scheme,
+    /// The text has this many parts after `op://`, which is not 3 or 4.
+    Parts(usize),
+    /// A part is empty.
+    EmptyPart,
+    /// A part holds a control character.
+    Control,
+}
 
 impl fmt::Display for OnePasswordRefError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.0 {
+            Malformed::Scheme => formatter.write_str("the reference does not start with op://")?,
+            Malformed::Parts(1) => formatter.write_str("the reference has 1 part after op://")?,
+            Malformed::Parts(count) => {
+                write!(formatter, "the reference has {count} parts after op://")?;
+            }
+            Malformed::EmptyPart => formatter.write_str("the reference has an empty part")?,
+            Malformed::Control => formatter.write_str("the reference has a control character")?,
+        }
         formatter.write_str(
-            "a 1password reference is op://vault/item/field or op://vault/item/section/field, \
-             and each part is not empty and holds no control character",
+            ", and a 1password reference is op://vault/item/field or \
+             op://vault/item/section/field",
         )
     }
 }

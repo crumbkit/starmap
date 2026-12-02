@@ -551,7 +551,7 @@ module Starmap
       when ["one-password"]
         known(table, field.path, %w[one-password cache])
         value = field.child(table, "one-password")
-        text = confirmed(value) or return nil
+        text = reference_text(value) or return nil
         cache = cache(field.child(table, "cache"))
         reference = one_password(value, text)
         ["one-password", [["one-password", reference], *(cache == false ? [["cache", false]] : [])]] if reference && !cache.nil?
@@ -585,12 +585,37 @@ module Starmap
       nil
     end
 
-    def one_password(field, text)
-      parts = text.start_with?("op://") ? text.delete_prefix("op://").split("/", -1) : []
-      return text if parts.length.between?(3, 4) && parts.none? { |part| part.empty? || part.match?(/[[:cntrl:]]/) }
+    # Returns the text of a one-password reference, or reports it when it is
+    # not text or still ends in the ? that starmap init wrote. A reference
+    # names a vault, an item and a field, so no message quotes it.
+    def reference_text(field)
+      text = string(field) or return nil
+      if text.end_with?("?")
+        report(:guess, "`#{field.path}` still ends in the ? that starmap init wrote")
+        return nil
+      end
+      text
+    end
 
-      report(:bad_value, "`#{field.path}` is #{text.inspect}, and a one-password reference is op://vault/item/field")
+    def one_password(field, text)
+      problem = reference_problem(text)
+      return text unless problem
+
+      report(:bad_value, "`#{field.path}` does not fit, because the reference #{problem}, and a 1password " \
+                         "reference is op://vault/item/field or op://vault/item/section/field")
       nil
+    end
+
+    # Returns what is wrong with the reference +text+, in the order the Rust
+    # parser checks, or nil for a well-formed reference.
+    def reference_problem(text)
+      return "does not start with op://" unless text.start_with?("op://")
+
+      parts = text.delete_prefix("op://").split("/", -1)
+      return "has #{parts.length} #{parts.length == 1 ? "part" : "parts"} after op://" unless parts.length.between?(3, 4)
+      return "has an empty part" if parts.any?(&:empty?)
+
+      "has a control character" if parts.any? { |part| part.match?(/[[:cntrl:]]/) }
     end
 
     def cache(field)

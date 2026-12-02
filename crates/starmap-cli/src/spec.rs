@@ -111,7 +111,7 @@ pub(crate) fn locate(path: &Path) -> Result<Located, SpecFailure> {
             })
         }
         Err(error) => Err(SpecFailure::Invalid {
-            source: NamedSource::new(file.clone(), text),
+            source: NamedSource::new(file.clone(), masked(text, &error)),
             file,
             error,
         }),
@@ -165,10 +165,23 @@ pub(crate) fn parse(file: String, bytes: Vec<u8>) -> Result<Spec, SpecFailure> {
 /// Parses `text`, the text of the spec that `file` names.
 fn parse_text(file: String, text: String) -> Result<Spec, SpecFailure> {
     Spec::parse(&text).map_err(|error| SpecFailure::Invalid {
-        source: NamedSource::new(file.clone(), text),
+        source: NamedSource::new(file.clone(), masked(text, &error)),
         file,
         error,
     })
+}
+
+/// Returns `text` with each secret reference that `error` found replaced
+/// by as many `*` as it has bytes, so an excerpt of the file prints no
+/// reference and every problem's span still points at the same bytes.
+fn masked(mut text: String, error: &SpecError) -> String {
+    for span in error.reference_spans() {
+        if let Some(reference) = text.get(span.clone()) {
+            let mask = "*".repeat(reference.len());
+            text.replace_range(span.clone(), &mask);
+        }
+    }
+    text
 }
 
 /// A spec file that cannot be read or parsed.

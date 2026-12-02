@@ -292,3 +292,36 @@ bind = { one-password = "op://Personal/shelf mirror/token" }
         failure.problem
     );
 }
+
+#[test]
+fn an_unrecognised_op_read_failure_names_op_s_problem_without_the_reference() {
+    let program = fake_op(
+        "names-reference",
+        r#"echo "[ERROR] could not read secret '$4': the account was archived" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(!message.contains("shelf mirror"), "{message}");
+    assert!(!message.contains("Personal"), "{message}");
+    assert!(message.contains("the account was archived"), "{message}");
+}
+
+#[test]
+fn an_unrecognised_op_read_failure_without_a_reference_keeps_op_s_line() {
+    let program = fake_op(
+        "no-reference",
+        r#"echo "[ERROR] the account was archived" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(
+        message.ends_with("[ERROR] the account was archived"),
+        "{message}"
+    );
+}

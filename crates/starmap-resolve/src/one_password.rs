@@ -400,9 +400,31 @@ fn failure(command: &str, status: ExitStatus, message: &str) -> SecretError {
             .rfind(|line| !line.is_empty());
         SecretError::Program(io::Error::other(format!(
             "{command} exited with {status}: {}",
-            last.unwrap_or("it printed no message")
+            last.map_or_else(|| "it printed no message".to_owned(), without_references)
         )))
     }
+}
+
+/// Returns `line` with each 1Password reference replaced by `(a
+/// reference)`, because `op` names the reference it failed on, and a
+/// reference names a vault, an item and a field.
+///
+/// A reference runs from `op://` to the next quote, or to the end of the
+/// line when no quote follows, because `op` quotes the references it names
+/// and a reference may hold spaces. A reference that `op` names without the
+/// `op://` prefix, or one that holds a quote, is missed. A machine-readable
+/// error from `op` would replace this scan.
+fn without_references(line: &str) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some((before, after)) = rest.split_once("op://") {
+        out.push_str(before);
+        out.push_str("(a reference)");
+        let end = after.find(['\'', '"', '`']).unwrap_or(after.len());
+        rest = after.get(end..).unwrap_or_default();
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Returns a [`SecretError::Program`] for output that `op` should not have
