@@ -3,7 +3,9 @@
 require_relative "test_helper"
 
 # A problem with a secret's one-password reference names the field and what
-# is wrong, and never quotes the reference, as the Rust parser does.
+# is wrong, and never quotes the reference, as the Rust parser does. The
+# Rust message also names the line, which the gem cannot, because its TOML
+# reader gives no positions.
 class SecretReferenceTest < Minitest::Test
   FIELD = "`variables.SHELF_TOKEN.bind.one-password`"
 

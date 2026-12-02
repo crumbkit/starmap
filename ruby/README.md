@@ -38,7 +38,10 @@ withheld variable names only the rule it broke and never holds the value.
 `code`, such as `starmap::variable::missing`. A file that starmap refuses,
 including one with a key that starmap does not know, raises
 `Starmap::SpecError`, whose `problems` have the same codes as the Rust
-parser's. `[tool.*]` tables are accepted and never read.
+parser's. Only the codes are compared. A message about a secret reference
+also matches the Rust parser's, except that the gem's TOML reader gives no
+positions, so the message does not say `on line 7` as the Rust one does.
+`[tool.*]` tables are accepted and never read.
 
 ## Reading values
 
