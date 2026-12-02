@@ -604,3 +604,28 @@ fn an_unrecognised_batch_failure_that_names_a_reference_drops_it() {
         );
     }
 }
+
+#[test]
+fn a_batch_failure_in_op_s_single_quoted_shape_with_an_apostrophe_drops_the_reference() {
+    let fake = Fake::new(
+        "batch-single-quoted-apostrophe",
+        "echo \"[ERROR] 2026/12/02 10:00:00 could not read secret 'op://Acme's vault/catalogue_api.v2/key': error initializing client: connection reset\" >&2; exit 1",
+        "{read}",
+    );
+    let resolution = fake.resolve(&spec(&THREE), Instant::now() + PATIENT);
+
+    assert_eq!(fake.runs(), ["inject"]);
+    assert_eq!(resolution.failures.len(), 3);
+    for failure in &resolution.failures {
+        let ResolveProblem::Secret(SecretError::Program(error)) = &failure.problem else {
+            panic!("{failure:?}");
+        };
+        let message = error.to_string();
+        assert!(!message.contains("catalogue_api"), "{message}");
+        assert!(!message.contains("vault"), "{message}");
+        assert!(
+            message.ends_with("'(a reference)': error initializing client: connection reset"),
+            "{message}"
+        );
+    }
+}

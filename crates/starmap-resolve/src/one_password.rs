@@ -409,12 +409,14 @@ fn failure(command: &str, status: ExitStatus, message: &str) -> SecretError {
 /// reference)`, because `op` names the reference it failed on, and a
 /// reference names a vault, an item and a field.
 ///
-/// A reference that a quote opens runs from `op://` to the next quote of
-/// the same kind, because `op` quotes the references it names and a
-/// reference may hold spaces and the other kind of quote. A reference that
-/// no quote opens runs to the end of the line. A reference that `op` names
-/// without the `op://` prefix is missed. A machine-readable error from
-/// `op` would replace this scan.
+/// `op` quotes a reference, as in `could not read secret 'op://…': …`, and
+/// a reference may hold spaces and its own quote character, as a vault
+/// named `Acme's vault` does. A reference that a quote opens therefore runs
+/// to the last quote of the same kind that is followed by `:` or ends the
+/// line, which may also drop part of the reason. A reference that no such
+/// quote closes, or that no quote opens, runs to the end of the line. A
+/// reference that `op` names without the `op://` prefix is missed. A
+/// machine-readable error from `op` would replace this scan.
 fn without_references(line: &str) -> String {
     let mut out = String::new();
     let mut rest = line;
@@ -425,12 +427,21 @@ fn without_references(line: &str) -> String {
             .chars()
             .next_back()
             .filter(|quote| ['\'', '"', '`'].contains(quote))
-            .and_then(|quote| after.find(quote))
+            .and_then(|quote| closing(after, quote))
             .unwrap_or(after.len());
         rest = after.get(end..).unwrap_or_default();
     }
     out.push_str(rest);
     out
+}
+
+/// Returns the offset in `text` of the last `quote` that is followed by
+/// `:` or ends `text`.
+fn closing(text: &str, quote: char) -> Option<usize> {
+    text.rmatch_indices(quote).map(|(at, _)| at).find(|at| {
+        let next = text.get(at + quote.len_utf8()..).unwrap_or_default();
+        next.is_empty() || next.starts_with(':')
+    })
 }
 
 /// Returns a [`SecretError::Program`] for output that `op` should not have

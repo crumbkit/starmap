@@ -362,3 +362,44 @@ fn a_reference_that_no_quote_opened_is_dropped_to_the_end_of_the_line() {
         "{message}"
     );
 }
+
+#[test]
+fn op_s_single_quoted_reference_with_an_apostrophe_is_dropped_whole() {
+    let program = fake_op(
+        "single-quoted-apostrophe",
+        r#"echo "[ERROR] 2026/12/02 10:00:00 could not read secret 'op://Acme's vault/harness-client/password': error initializing client: connection reset" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(!message.contains("harness-client"), "{message}");
+    assert!(!message.contains("vault"), "{message}");
+    assert!(
+        message.ends_with(
+            "could not read secret '(a reference)': error initializing client: connection reset"
+        ),
+        "{message}"
+    );
+}
+
+#[test]
+fn op_s_single_quoted_reference_without_an_apostrophe_keeps_the_reason() {
+    let program = fake_op(
+        "single-quoted",
+        r#"echo "[ERROR] 2026/12/02 10:00:00 could not read secret 'op://Ops vault/harness-client/password': error initializing client: connection reset" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(!message.contains("harness-client"), "{message}");
+    assert!(
+        message.ends_with(
+            "could not read secret '(a reference)': error initializing client: connection reset"
+        ),
+        "{message}"
+    );
+}
