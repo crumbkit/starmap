@@ -682,9 +682,10 @@ impl SpecError {
         &self.found.problems
     }
 
-    /// Returns the range of bytes of each secret reference that the parser
-    /// read from a bind, such as a `one-password` value with its quotes,
-    /// in file order, whether or not the reference is well formed. No
+    /// Returns the range of bytes of each value of a bind that may hold a
+    /// secret reference, in file order: a `one-password` value with its
+    /// quotes, whatever its type and whether or not it is well formed, and
+    /// the whole value of a bind that is not a table. No
     /// problem's message quotes a reference, and a caller that prints an
     /// excerpt of the file masks these bytes so that the excerpt does not
     /// either. A reference in a part of the file that the parser could not

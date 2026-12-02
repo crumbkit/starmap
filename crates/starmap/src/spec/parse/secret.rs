@@ -1,7 +1,7 @@
 //! The parser's reading of a secret's `one-password` reference. A reference
 //! names a vault, an item and a field, so a problem with one names the
 //! field, its line and what is wrong, and never quotes the reference. The
-//! parser keeps the span of each reference it reads, which
+//! parser keeps the span of each value of a bind that may hold one, which
 //! [`SpecError::reference_spans`](crate::SpecError::reference_spans)
 //! returns, so a caller that prints an excerpt of the file can mask it.
 
@@ -11,12 +11,26 @@ use super::{Field, Kind, Parser};
 use crate::OnePasswordRef;
 
 impl Parser {
-    /// Returns the text of the reference field `field` and keeps its span,
-    /// or reports it when it is not text or still ends in the `?` that
-    /// `starmap init` wrote.
+    /// Keeps the span of each value of the bind `bind` that may hold a
+    /// secret reference, before any of its problems is reported: the
+    /// `one-password` value of a bind table, whatever its type, or the
+    /// whole value of a bind that is not a table, such as a reference
+    /// written without its table.
+    pub(super) fn keep_references(&mut self, bind: &Field<'_>) {
+        match bind.item.as_table_like() {
+            None => self.references.push(bind.span()),
+            Some(table) => {
+                if let Some(value) = bind.child(table, "one-password") {
+                    self.references.push(value.span());
+                }
+            }
+        }
+    }
+
+    /// Returns the text of the reference field `field`, or reports it when
+    /// it is not text or still ends in the `?` that `starmap init` wrote.
     pub(super) fn reference_text<'a>(&mut self, field: &Field<'a>) -> Option<&'a str> {
         let text = self.string(field)?;
-        self.references.push(field.span());
         if text.ends_with('?') {
             let message = format!(
                 "`{}` {} still ends in the ? that starmap init wrote",

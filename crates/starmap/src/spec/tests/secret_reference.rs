@@ -163,3 +163,54 @@ fn a_spec_error_without_a_secret_bind_lists_no_reference_span() {
 
     assert!(error.reference_spans().is_empty());
 }
+
+/// Returns the text of each reference span of `text`, which does not parse.
+fn spans(text: &str) -> Vec<String> {
+    Spec::parse(text)
+        .unwrap_err()
+        .reference_spans()
+        .iter()
+        .map(|span| text[span.clone()].to_owned())
+        .collect()
+}
+
+#[test]
+fn a_bind_that_is_not_a_table_lists_its_value_as_a_reference_span() {
+    let text = secret("\"op://acme-vault/harness-client/password\"");
+
+    assert_eq!(
+        spans(&text),
+        ["\"op://acme-vault/harness-client/password\""]
+    );
+}
+
+#[test]
+fn a_bind_that_names_two_kinds_lists_its_one_password_value_as_a_reference_span() {
+    let text =
+        secret("{ one-password = \"op://acme-vault/harness-client/password\", path = \"x\" }");
+
+    assert_eq!(
+        spans(&text),
+        ["\"op://acme-vault/harness-client/password\""]
+    );
+}
+
+#[test]
+fn a_one_password_value_that_is_not_text_is_listed_as_a_reference_span() {
+    let text = secret("{ one-password = [\"op://acme-vault/harness-client/password\"] }");
+
+    assert_eq!(
+        spans(&text),
+        ["[\"op://acme-vault/harness-client/password\"]"]
+    );
+}
+
+#[test]
+fn a_bind_that_names_two_kinds_without_one_password_lists_no_reference_span() {
+    let text = one(
+        "purpose = \"A file.\"\ntype = \"path\"\nunset = \"optional\"\nshow = \"shown\"\n\
+         source = \"setting\"\nbind = { path = \"{workspace}/books.db\", provided = \"a/b\" }",
+    );
+
+    assert!(spans(&text).is_empty());
+}

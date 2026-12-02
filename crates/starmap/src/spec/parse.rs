@@ -758,6 +758,7 @@ impl Parser {
     /// Parses the `bind` field: a table with exactly one of `provided`,
     /// `path` and `one-password`.
     fn bind(&mut self, field: &Field<'_>) -> Option<(Bind, Range<usize>)> {
+        self.keep_references(field);
         let table = self.table(field)?;
         let named: Vec<&str> = BIND_KINDS
             .iter()
