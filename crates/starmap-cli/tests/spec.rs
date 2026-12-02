@@ -345,3 +345,55 @@ fn a_masked_reference_over_several_lines_keeps_the_line_numbers_of_later_problem
         "{document}"
     );
 }
+
+#[test]
+fn a_literal_reference_that_holds_an_apostrophe_is_never_printed() {
+    masks_and_keeps(
+        &with_secret_bind(
+            "{ one-password = 'op://Acme's vault/harness-client/password' }",
+            "\"setting\"",
+        ),
+        "harness-client",
+        "source = \"secret\"",
+    );
+}
+
+#[test]
+fn a_basic_reference_that_holds_an_escaped_quote_is_never_printed() {
+    masks_and_keeps(
+        &with_secret_bind(
+            "{ one-password = \"op://Ops \\\"blue\\\" vault/harness-client/password\\q\" }",
+            "\"setting\"",
+        ),
+        "harness-client",
+        "source = \"secret\"",
+    );
+}
+
+#[test]
+fn a_multi_line_literal_reference_beside_a_syntax_error_is_never_printed() {
+    let spec = with_secret_bind(
+        "{ one-password = '''op://Acme's vault/harness-client/password'''",
+        "\"setting\"",
+    )
+    .replace("\n\n[variables.SHELF_PORT]", "\n[variables.SHELF_PORT]");
+    refuses_without_printing(&spec, "harness-client");
+}
+
+#[test]
+fn a_multi_line_string_without_a_reference_still_prints_the_excerpt() {
+    let spec = with_secret_bind(
+        "{ one-password = \"op://acme-vault/harness-client/password\" }",
+        "\"setting\"",
+    )
+    .replace(
+        "purpose = \"The port.\"",
+        "purpose = '''The port.'''\ntype = ",
+    );
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("starmap.toml"), spec).unwrap();
+    let text = starmap(dir.path(), dir.path(), &["check"]).code(1);
+    let stderr = String::from_utf8_lossy(&text.get_output().stderr).into_owned();
+    assert!(stderr.contains("purpose = '''The port.'''"), "{stderr}");
+    assert!(!stderr.contains("harness-client"), "{stderr}");
+}

@@ -31,15 +31,57 @@ fn a_span_on_character_boundaries_masks_each_byte() {
 }
 
 #[test]
-fn a_reference_with_no_span_is_masked_up_to_the_quote_that_opened_it() {
+fn a_reference_with_no_span_is_masked_to_the_end_of_its_line() {
     let text =
-        "bind = \"op://Ops' vault/item/field\" # note\nnext = 'op://a/b/c'\nlast op://x/y/z\n";
+        "bind = \"op://Ops' vault/item/field\" # note\r\nnext = 'op://a/b/c'\nlast op://x/y/z\n";
 
     let masked = masked(text.to_owned(), &[]).unwrap();
 
     assert_eq!(
         masked,
-        "bind = \"**************************\" # note\nnext = '**********'\nlast **********\n"
+        format!(
+            "bind = \"{}\r\nnext = '{}\nlast {}\n",
+            "*".repeat(34),
+            "*".repeat(11),
+            "*".repeat(10)
+        )
+    );
+}
+
+#[test]
+fn a_multi_line_string_that_still_holds_op_drops_the_excerpt() {
+    let text = "bind = { one-password = \"\"\"op:\\\n    //acme-vault/harness-client/password\"\"\"\n[next]\n";
+
+    assert_eq!(masked(text.to_owned(), &[]), None);
+}
+
+#[test]
+fn a_multi_line_string_whose_reference_has_a_span_keeps_the_excerpt() {
+    let text = "bind = { one-password = '''op://a/b/c''' }\n";
+    let start = text.find("'''").unwrap();
+    let end = text.rfind("'''").unwrap() + 3;
+
+    let masked = masked(text.to_owned(), std::slice::from_ref(&(start..end))).unwrap();
+
+    assert_eq!(
+        masked,
+        format!("bind = {{ one-password = {} }}\n", "*".repeat(end - start))
+    );
+}
+
+#[test]
+fn a_closed_multi_line_string_without_op_keeps_the_excerpt() {
+    let text = "purpose = \"\"\"The port.\"\"\"\nbind = 'op://a/b/c'\n";
+
+    assert_eq!(
+        masked(text.to_owned(), &[]).as_deref(),
+        Some(
+            format!(
+                "purpose = \"\"\"The port.\"\"\"\nbind = '{}\n",
+                "*".repeat(11)
+            )
+            .as_str()
+        )
     );
 }
 
