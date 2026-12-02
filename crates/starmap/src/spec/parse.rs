@@ -71,10 +71,7 @@ pub(super) fn parse(text: &str) -> Result<Spec, SpecError> {
     if parser.problems.is_empty() {
         Ok(spec)
     } else {
-        Err(SpecError {
-            problems: parser.problems,
-            references: parser.references,
-        })
+        Err(SpecError::new(parser.problems, parser.references))
     }
 }
 

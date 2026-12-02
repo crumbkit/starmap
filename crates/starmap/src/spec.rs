@@ -650,15 +650,36 @@ impl fmt::Display for Digest {
 /// one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpecError {
+    /// The problems and the spans of references, boxed so that an error
+    /// enum that holds a `SpecError` stays small.
+    found: Box<Found>,
+}
+
+/// What the parser found in a file that does not parse.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Found {
     problems: Vec<SpecProblem>,
     references: Vec<Range<usize>>,
+}
+
+impl SpecError {
+    /// Returns the error of `problems`, at least one, in a file that holds
+    /// the secret references at `references`.
+    pub(crate) fn new(problems: Vec<SpecProblem>, references: Vec<Range<usize>>) -> Self {
+        Self {
+            found: Box::new(Found {
+                problems,
+                references,
+            }),
+        }
+    }
 }
 
 impl SpecError {
     /// Returns every problem, in the order the parser found them.
     #[must_use]
     pub fn problems(&self) -> &[SpecProblem] {
-        &self.problems
+        &self.found.problems
     }
 
     /// Returns the range of bytes of each secret reference that the parser
@@ -670,13 +691,13 @@ impl SpecError {
     /// read, such as after a TOML syntax error, has no range here.
     #[must_use]
     pub fn reference_spans(&self) -> &[Range<usize>] {
-        &self.references
+        &self.found.references
     }
 }
 
 impl fmt::Display for SpecError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (index, problem) in self.problems.iter().enumerate() {
+        for (index, problem) in self.found.problems.iter().enumerate() {
             if index > 0 {
                 formatter.write_str("; ")?;
             }
