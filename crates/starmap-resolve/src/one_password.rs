@@ -409,18 +409,24 @@ fn failure(command: &str, status: ExitStatus, message: &str) -> SecretError {
 /// reference)`, because `op` names the reference it failed on, and a
 /// reference names a vault, an item and a field.
 ///
-/// A reference runs from `op://` to the next quote, or to the end of the
-/// line when no quote follows, because `op` quotes the references it names
-/// and a reference may hold spaces. A reference that `op` names without the
-/// `op://` prefix, or one that holds a quote, is missed. A machine-readable
-/// error from `op` would replace this scan.
+/// A reference that a quote opens runs from `op://` to the next quote of
+/// the same kind, because `op` quotes the references it names and a
+/// reference may hold spaces and the other kind of quote. A reference that
+/// no quote opens runs to the end of the line. A reference that `op` names
+/// without the `op://` prefix is missed. A machine-readable error from
+/// `op` would replace this scan.
 fn without_references(line: &str) -> String {
     let mut out = String::new();
     let mut rest = line;
     while let Some((before, after)) = rest.split_once("op://") {
         out.push_str(before);
         out.push_str("(a reference)");
-        let end = after.find(['\'', '"', '`']).unwrap_or(after.len());
+        let end = before
+            .chars()
+            .next_back()
+            .filter(|quote| ['\'', '"', '`'].contains(quote))
+            .and_then(|quote| after.find(quote))
+            .unwrap_or(after.len());
         rest = after.get(end..).unwrap_or_default();
     }
     out.push_str(rest);

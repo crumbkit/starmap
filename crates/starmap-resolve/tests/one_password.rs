@@ -325,3 +325,40 @@ fn an_unrecognised_op_read_failure_without_a_reference_keeps_op_s_line() {
         "{message}"
     );
 }
+
+#[test]
+fn a_reference_that_holds_a_quote_is_dropped_up_to_the_quote_that_opened_it() {
+    let program = fake_op(
+        "quote-inside",
+        r#"echo "[ERROR] could not read secret \"op://Ops' vault/harness-client/password\": the account was archived" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(!message.contains("harness-client"), "{message}");
+    assert!(!message.contains("vault"), "{message}");
+    assert!(
+        message.ends_with("\": the account was archived"),
+        "{message}"
+    );
+}
+
+#[test]
+fn a_reference_that_no_quote_opened_is_dropped_to_the_end_of_the_line() {
+    let program = fake_op(
+        "unquoted",
+        r#"echo "[ERROR] the account was archived: op://Ops vault/harness-client/password" >&2; exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    let SecretError::Program(error) = error else {
+        panic!("{error:?}");
+    };
+    let message = error.to_string();
+    assert!(!message.contains("harness-client"), "{message}");
+    assert!(
+        message.ends_with("[ERROR] the account was archived: (a reference)"),
+        "{message}"
+    );
+}
