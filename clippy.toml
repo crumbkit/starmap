@@ -56,7 +56,7 @@ disallowed-methods = [
 
 disallowed-types = [
     # PROC-1
-    { path = "std::process::Child", reason = "let crates/starmap-resolve/src/process.rs, which holds the children of op, getconf and starmap agent start, or crates/starmap-cli/src/git.rs hold the child, which owns its deadline and cleanup" },
+    { path = "std::process::Child", reason = "run a child with crumbkit_process::run, as crates/starmap-resolve/src/process.rs and crates/starmap-cli/src/git.rs do, which owns its deadline, its process group and its cleanup" },
 ]
 
 # BASE-7: the untyped-error macros of the project's error crates. starmap

@@ -269,6 +269,7 @@ checksum = "265b38b587325da2bc31f4cece3866eb26933306e218035c8617459a16a2d88b"
 dependencies = [
  "process-wrap",
  "rustix",
+ "signal-hook",
  "zeroize",
 ]
 
@@ -1199,6 +1200,7 @@ name = "starmap-resolve"
 version = "0.4.3"
 dependencies = [
  "core-foundation",
+ "crumbkit-process",
  "getrandom",
  "landlock",
  "nix",

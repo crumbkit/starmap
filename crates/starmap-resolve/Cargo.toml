@@ -27,6 +27,11 @@ zeroize = { workspace = true, optional = true }
 # feature. It reads the operating system's random source and adds no
 # generator of its own.
 getrandom = { version = "0.4.3", default-features = false, optional = true }
+# crumbkit-process runs op, getconf and `starmap agent start` in a process
+# group of their own, with a deadline and an output limit, and stops and
+# reaps the whole group, for the `one-password` feature (ADR-0004). It does
+# not depend on crumbkit.
+crumbkit-process = { workspace = true, optional = true }
 
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
 # nix reads the current user's uid and the uid of the process behind the
@@ -66,7 +71,7 @@ core-foundation = { version = "0.10.1", optional = true }
 [features]
 # one-password reads secrets through the 1Password CLI's `op inject` and
 # `op read`.
-one-password = ["dep:zeroize", "dep:getrandom"]
+one-password = ["dep:zeroize", "dep:getrandom", "dep:crumbkit-process"]
 # agent finds the per-user agent's socket, on macOS and Linux. It builds
 # on `one-password`, whose resolver reads what the agent does not hold.
 agent = ["one-password", "dep:nix", "dep:landlock"]

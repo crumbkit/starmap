@@ -7,6 +7,8 @@
 
 #[path = "one_password/batch.rs"]
 mod batch;
+#[path = "one_password/descendants.rs"]
+mod descendants;
 
 use std::fs;
 use std::io;
@@ -190,16 +192,13 @@ fn output_over_the_limit_is_refused_and_stops_op() {
 }
 
 #[test]
-fn op_that_closes_its_streams_and_keeps_running_is_stopped() {
-    // A wait for the child would last the fake's 30 s sleep and then
-    // return the token, so the kill shows as a Program failure. The test
-    // checks the outcome and not the elapsed time (BASE-35).
+fn op_that_closes_its_streams_and_keeps_running_is_stopped_at_the_deadline() {
+    // The run waits for op itself to exit, so a fake that closes its
+    // streams and sleeps for 30 s reaches the deadline and is stopped
+    // there, and its token is not returned.
     let program = fake_op("closed", "printf token; exec >&- 2>&-; sleep 30");
-    let error = read(program, Instant::now() + Duration::from_secs(5)).unwrap_err();
-    let SecretError::Program(error) = error else {
-        panic!("{error:?}");
-    };
-    assert!(error.to_string().contains("signal"), "{error}");
+    let error = read(program, Instant::now() + Duration::from_millis(500)).unwrap_err();
+    assert!(matches!(error, SecretError::Deadline), "{error:?}");
 }
 
 #[test]

@@ -112,9 +112,10 @@ crumbkit-child = "0.6"
 # terminal with echo turned off, so the value never shows on screen.
 rpassword = "7.5.4"
 
-# crumbkit-process runs git for `starmap diff` with a byte limit on each
-# output stream and a deadline, and kills git's process group when it stops
-# it.
+# crumbkit-process runs git for `starmap diff`, and op, getconf and
+# `starmap agent start` for starmap-resolve, with a byte limit on each
+# output stream and a deadline, and kills the child's process group when it
+# stops it (ADR-0004). starmap-cli enables its `forward` feature.
 crumbkit-process = "0.6"
 
 # crumbkit-usage keeps the `starmap` command's local usage log and adds
