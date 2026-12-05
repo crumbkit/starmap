@@ -202,9 +202,9 @@ dependencies = [
 
 [[package]]
 name = "crumbkit"
-version = "0.6.0"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b71ce9d40bdf7fe4e04521e05c33642b61fd967ef4cfc1ff115d1eed2b7e5313"
+checksum = "1c958b4d0862cf893c9dbadfb61c333b0b8a37b936b88549fa5bc7b9c0890452"
 dependencies = [
  "clap",
  "clap_complete",
@@ -222,9 +222,9 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-child"
-version = "0.6.0"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0dd71c876a7c81c091a6077ffe137e4869fdab8be0585ea047a5b629ad8e239f"
+checksum = "73c1674166ce72a744f927bf5b6eddb0b55e6f62fddac3f131a0793fb8c4a478"
 dependencies = [
  "crumbkit",
  "signal-hook",
@@ -232,9 +232,9 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-derive"
-version = "0.6.0"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9b628234d56544dc3e900a19591b05e0a746b501b991f32158b028f6d894474a"
+checksum = "17aceecd67ef1c9db3152eeea29c9aeaac6b2602dc216d5c51068f2541147c6a"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -243,18 +243,18 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-durable"
-version = "0.6.0"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d80551b03aac1261b394355c02cded2bdb2ccc51ff338a735b74c67c74c8bdc"
+checksum = "7a1ae379a485860f3410afd0b6c251893cb39d93f0d392b9469aa1839a316988"
 dependencies = [
  "rustix",
 ]
 
 [[package]]
 name = "crumbkit-markdown"
-version = "0.6.0"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "155895de507fc0780b81b58074330ed8ddf2e251ab5c6c09fe36196aff123b81"
+checksum = "df474cc7d8f446301cfa0744ec41fc7b2983bfc14caaf399d5cefcee875648d5"
 dependencies = [
  "crumbkit",
  "serde",
@@ -263,9 +263,9 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-process"
-version = "0.6.0"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "265b38b587325da2bc31f4cece3866eb26933306e218035c8617459a16a2d88b"
+checksum = "39c1d907048558f379f98fb6c8cc41dd2c9d029c18022f734f9cefbe3d6a877c"
 dependencies = [
  "process-wrap",
  "rustix",
@@ -275,9 +275,9 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-skills"
-version = "0.6.0"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c20b2b253f2b1d73a084084bae7bce94dba83862deb4f5dcef27bb62f28a0113"
+checksum = "7755b4f4e2ddc19b28efda102b9bae376ecbe362b8b6216f67cf9813e5143870"
 dependencies = [
  "clap",
  "crumbkit",
@@ -301,9 +301,9 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-test"
-version = "0.6.0"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f5abeb4104155100f352cd0610bc3779d3b2cfea67d2054c72b9e6c66136ffa8"
+checksum = "b705b35055bb76c77cdbb356093226b62a75c93c205237d9d8a654d34847ffa1"
 dependencies = [
  "clap",
  "crumbkit",
@@ -316,9 +316,9 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-usage"
-version = "0.6.0"
+version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a5eaa36545c8f1ba1039e5f749a9e60cc17f93cf520fe1f3accdc21df3d35ad"
+checksum = "6b8d8d53f76f1ccc531d07044d999ed501786f257a142e23bc4b6be04c5f0a37"
 dependencies = [
  "clap",
  "crumbkit",
@@ -720,6 +720,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "nix"
+version = "0.32.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
+dependencies = [
+ "bitflags",
+ "cfg-if",
+ "cfg_aliases",
+ "libc",
+]
+
+[[package]]
 name = "normalize-line-endings"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -797,12 +809,12 @@ dependencies = [
 
 [[package]]
 name = "process-wrap"
-version = "10.0.1"
+version = "11.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1f21b97672d2dc848e7b25701ab4535618b92f4861c13cc3f7f7bed52ad3c8da"
+checksum = "e3655b18489c90df24f2c401ac65f908b17210e59cf676127f79890f67f3e30e"
 dependencies = [
  "indexmap",
- "nix",
+ "nix 0.32.0",
  "windows",
 ]
 
@@ -1203,7 +1215,7 @@ dependencies = [
  "crumbkit-process",
  "getrandom",
  "landlock",
- "nix",
+ "nix 0.31.3",
  "proptest",
  "security-framework",
  "starmap",

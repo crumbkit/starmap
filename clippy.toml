@@ -1,5 +1,9 @@
 # The union of the clippy.toml fragments of the base, cli and child-process
-# profiles of the Rust standards. Each effect belongs to one owning module,
+# profiles of the Rust standards and of the crumbkit-process profile of
+# crumbkit's standard, which crumbkit-standards.toml adopts. PROC-1's
+# entries hold every entry of crumbkit-process's fragment (KIT-PROC-1) and
+# also refuse std::process::Command::new outside the process owners, as
+# crumbkit's adoption guide asks. Each effect belongs to one owning module,
 # which suppresses the lint with #[expect] and a reason (BASE-5). An entry
 # whose owning module exists names its path in the reason, and the others
 # state the rule until the pull request that adds their owning module.

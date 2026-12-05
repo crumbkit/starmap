@@ -1,0 +1,425 @@
+//! The checks that starmap's standards.toml adopts the Rust standards and
+//! the rules of crumbkit's standard for each crumbkit crate starmap uses,
+//! that scripts/compliance-results.sh gives each rule that the `lane` job
+//! checks that job's result, and that the `lane` job runs the skill check
+//! that KIT-SKILL-1 names.
+
+#![cfg(test)]
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the tests read the repository's declarations, as trew does, and run cargo and the script as CI does"
+)]
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use toml_edit::{DocumentMut, Item, Table, TableLike};
+
+/// The rules of crumbkit's standard that the `lane` job judges, in the
+/// order the script prints them. starmap's lane is one job, whose clippy,
+/// tests and skill check judge every adopted rule but KIT-1 and KIT-3,
+/// which a review in standards.toml judges instead.
+const LANE_RULES: [&str; 7] = [
+    "KIT-2",
+    "KIT-4",
+    "KIT-5",
+    "KIT-6",
+    "KIT-7",
+    "KIT-PROC-1",
+    "KIT-SKILL-1",
+];
+
+/// Each profile of crumbkit 0.6.5 with the prefix of its rule ids. The
+/// `crumbkit` profile's ids are `KIT-<number>`, so it comes last.
+const PROFILES: [(&str, &str); 4] = [
+    ("crumbkit-durable", "KIT-DUR-"),
+    ("crumbkit-process", "KIT-PROC-"),
+    ("crumbkit-skills", "KIT-SKILL-"),
+    ("crumbkit", "KIT-"),
+];
+
+/// The repository's root.
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// Returns the text of the file `name` under the repository root.
+fn text(name: &str) -> String {
+    std::fs::read_to_string(root().join(name))
+        .unwrap_or_else(|error| panic!("{name} is in the repository: {error}"))
+}
+
+/// Returns the document that the TOML file `name` under the repository
+/// root holds.
+fn document(name: &str) -> DocumentMut {
+    text(name)
+        .parse()
+        .unwrap_or_else(|error| panic!("{name} is valid TOML: {error}"))
+}
+
+/// Returns the strings of the array that `table` holds under `key`.
+fn strings(table: &Table, key: &str) -> BTreeSet<String> {
+    table
+        .get(key)
+        .and_then(Item::as_array)
+        .map(|values| {
+            values
+                .iter()
+                .filter_map(|value| value.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Returns the tables of the array of tables `key` in `table`.
+fn tables<'a>(table: &'a Table, key: &str) -> Vec<&'a Table> {
+    table
+        .get(key)
+        .and_then(Item::as_array_of_tables)
+        .map(|values| values.iter().collect())
+        .unwrap_or_default()
+}
+
+/// Returns the string that `table` holds under `key`.
+fn string<'a>(table: &'a dyn TableLike, key: &str) -> &'a str {
+    table
+        .get(key)
+        .and_then(Item::as_str)
+        .unwrap_or_else(|| panic!("the table gives no string `{key}`"))
+}
+
+/// Returns the `standards` table of crumbkit-standards.toml.
+fn map_standards(map: &DocumentMut) -> &dyn TableLike {
+    map.get("standards")
+        .and_then(Item::as_table_like)
+        .expect("the map names its standards")
+}
+
+/// Returns the profile whose rules `rule` belongs to.
+fn profile_of(rule: &str) -> &'static str {
+    PROFILES
+        .iter()
+        .find(|(_, prefix)| {
+            rule.strip_prefix(prefix)
+                .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit()))
+        })
+        .map(|(profile, _)| *profile)
+        .unwrap_or_else(|| panic!("{rule} belongs to no profile of crumbkit 0.6.5"))
+}
+
+/// Returns the ids of the rules that the index standards/crumbkit.toml
+/// lists for the profiles that crumbkit-standards.toml adopts.
+fn adopted_rules() -> BTreeSet<String> {
+    let profiles = strings(&document("crumbkit-standards.toml"), "profiles");
+    let index = document("standards/crumbkit.toml");
+    let rules = index
+        .get("rules")
+        .and_then(Item::as_table)
+        .expect("the index lists its rules under [rules]");
+    rules
+        .iter()
+        .map(|(rule, _)| rule)
+        .filter(|rule| profiles.contains(profile_of(rule)))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Returns the full names of the rules that a `[[review]]` of
+/// standards.toml judges.
+fn reviewed_rules() -> BTreeSet<String> {
+    tables(&document("standards.toml"), "review")
+        .into_iter()
+        .map(|review| string(review, "rule").to_owned())
+        .collect()
+}
+
+#[test]
+fn standards_toml_adopts_the_rust_standards_and_crumbkits_standard_with_their_indexes() {
+    let standards = document("standards.toml");
+    assert_eq!(string(standards.as_table(), "schema"), "trew/standards/v1");
+    assert_eq!(
+        string(standards.as_table(), "repository"),
+        "crumbkit/starmap"
+    );
+    let adopted: Vec<(&str, &str)> = tables(&standards, "adopt")
+        .into_iter()
+        .map(|adopt| (string(adopt, "file"), string(adopt, "index")))
+        .collect();
+    assert_eq!(
+        adopted,
+        [
+            ("rust-standards.toml", "standards/rust-standards.toml"),
+            ("crumbkit-standards.toml", "standards/crumbkit.toml"),
+        ]
+    );
+    let map = document("crumbkit-standards.toml");
+    assert_eq!(string(map.as_table(), "schema"), "crumbkit/adoption/v1");
+    let version = map_standards(&map);
+    assert_eq!(string(version, "version"), "0.6.5");
+    assert_eq!(
+        string(version, "commit"),
+        string(document("standards/crumbkit.toml").as_table(), "commit"),
+        "the map and the index name the same crumbkit commit"
+    );
+}
+
+#[test]
+fn crumbkit_standards_toml_binds_each_rule_of_each_adopted_profile_once() {
+    let map = document("crumbkit-standards.toml");
+    let bound: Vec<String> = tables(&map, "binding")
+        .into_iter()
+        .map(|binding| string(binding, "rule").to_owned())
+        .collect();
+    let unique: BTreeSet<String> = bound.iter().cloned().collect();
+    assert_eq!(
+        bound.len(),
+        unique.len(),
+        "a rule is bound twice: {bound:?}"
+    );
+    assert_eq!(unique, adopted_rules());
+}
+
+/// Returns each crumbkit crate with a profile that a package of the
+/// workspace names as a normal or build dependency: the crates whose
+/// profiles KIT-7 asks starmap to adopt. A dev-dependency such as
+/// crumbkit-test, a crate with no profile such as crumbkit-usage, and a
+/// crate that only another crate brings in, such as crumbkit-durable, need
+/// none.
+fn profiled_dependencies() -> BTreeSet<String> {
+    let output = Command::new(env!("CARGO"))
+        .args([
+            "metadata",
+            "--format-version",
+            "1",
+            "--no-deps",
+            "--offline",
+        ])
+        .current_dir(root())
+        .output()
+        .expect("cargo starts");
+    assert!(output.status.success(), "{output:?}");
+    let metadata: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("cargo metadata prints JSON");
+    let packages = metadata["packages"].as_array().expect("a packages array");
+    packages
+        .iter()
+        .flat_map(|package| package["dependencies"].as_array().into_iter().flatten())
+        .filter(|dependency| dependency["kind"].is_null() || dependency["kind"] == "build")
+        .filter_map(|dependency| dependency["name"].as_str())
+        .filter(|name| PROFILES.iter().any(|(profile, _)| profile == name))
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
+fn crumbkit_standards_toml_adopts_the_profile_of_each_crumbkit_crate_starmap_uses() {
+    assert_eq!(
+        strings(&document("crumbkit-standards.toml"), "profiles"),
+        profiled_dependencies(),
+        "KIT-7: crumbkit-standards.toml's `profiles` names each crumbkit crate with a \
+         profile that a package of the workspace names as a normal or build dependency"
+    );
+}
+
+/// Returns the name of each crumbkit crate that the workspace names from
+/// crates.io, of any kind, with the version Cargo.lock holds for it. The
+/// workspace's own crumbkit-starmap, which Cargo.toml names by path, is
+/// not a crumbkit crate.
+fn locked_crumbkit_crates() -> Vec<(String, String)> {
+    let lock = document("Cargo.lock");
+    let packages = tables(&lock, "package");
+    let workspace = document("Cargo.toml");
+    let named: BTreeSet<String> = workspace
+        .get("workspace")
+        .and_then(|workspace| workspace.get("dependencies"))
+        .and_then(Item::as_table)
+        .expect("Cargo.toml names its workspace dependencies")
+        .iter()
+        .filter(|(name, entry)| {
+            name.starts_with("crumbkit")
+                && !entry
+                    .as_table_like()
+                    .is_some_and(|entry| entry.contains_key("path"))
+        })
+        .map(|(name, _)| name.to_owned())
+        .collect();
+    assert!(!named.is_empty(), "the workspace names no crumbkit crate");
+    named
+        .into_iter()
+        .map(|name| {
+            let versions: Vec<&str> = packages
+                .iter()
+                .filter(|package| string(**package, "name") == name)
+                .map(|package| string(*package, "version"))
+                .collect();
+            assert_eq!(
+                versions.len(),
+                1,
+                "Cargo.lock holds one {name}: {versions:?}"
+            );
+            let version = versions.first().map(|version| (*version).to_owned());
+            (name, version.unwrap_or_default())
+        })
+        .collect()
+}
+
+#[test]
+fn cargo_lock_holds_the_crumbkit_version_that_crumbkit_standards_toml_names() {
+    let map = document("crumbkit-standards.toml");
+    let version = string(map_standards(&map), "version");
+    for (name, locked) in locked_crumbkit_crates() {
+        assert_eq!(
+            locked, version,
+            "Cargo.lock holds {name} {locked}, and crumbkit-standards.toml adopts crumbkit \
+             {version}; move the map, its commit and standards/crumbkit.toml with the crate"
+        );
+    }
+}
+
+/// Returns the full names of the rules that the `lane` job judges.
+fn lane_rules() -> BTreeSet<String> {
+    LANE_RULES
+        .iter()
+        .map(|rule| format!("crumbkit/{rule}"))
+        .collect()
+}
+
+#[test]
+fn each_crumbkit_rule_takes_the_lanes_result_or_a_review_and_never_both() {
+    let lane = lane_rules();
+    let reviewed: BTreeSet<String> = reviewed_rules()
+        .into_iter()
+        .filter(|rule| rule.starts_with("crumbkit/"))
+        .collect();
+    assert!(
+        lane.is_disjoint(&reviewed),
+        "a rule that the lane checks takes the lane's result, not a review: {:?}",
+        lane.intersection(&reviewed).collect::<Vec<_>>()
+    );
+    let judged: BTreeSet<String> = lane.union(&reviewed).cloned().collect();
+    let adopted: BTreeSet<String> = adopted_rules()
+        .into_iter()
+        .map(|rule| format!("crumbkit/{rule}"))
+        .collect();
+    assert_eq!(judged, adopted);
+}
+
+/// Returns the text of the `lane` job of ci.yml, up to the comment that
+/// opens the next job.
+fn lane_job(ci: &str) -> &str {
+    ci.split_once("\n  lane:\n")
+        .and_then(|(_, rest)| rest.split("\n\n  # ").next())
+        .expect("ci.yml has a `lane` job")
+}
+
+#[test]
+fn the_lane_job_runs_the_skill_check_that_kit_skill_1_names() {
+    let ci = text(".github/workflows/ci.yml");
+    let lane = lane_job(&ci);
+    assert!(
+        lane.contains("run: cargo install cargo-crumbkit --version 0.6.5 --locked"),
+        "the `lane` job installs the cargo-crumbkit of the adopted crumbkit release"
+    );
+    assert!(
+        lane.contains("run: cargo crumbkit tool-skill check --bin starmap"),
+        "KIT-SKILL-1: the `lane` job of ci.yml runs `cargo crumbkit tool-skill check --bin starmap`"
+    );
+}
+
+#[test]
+fn ci_yml_runs_on_a_daily_schedule_and_the_lane_job_does_not_skip_it() {
+    let ci = text(".github/workflows/ci.yml");
+    let triggers = ci
+        .split_once("\non:\n")
+        .and_then(|(_, rest)| rest.split("\n\n").next())
+        .expect("ci.yml has an `on` table");
+    assert!(
+        triggers.contains("  schedule:\n    - cron: "),
+        "ci.yml runs on a schedule, so the compliance report judges main daily: {triggers}"
+    );
+    let lane = lane_job(&ci);
+    assert!(
+        !lane.contains("\n    if:"),
+        "the `lane` job runs on every event of ci.yml, the schedule included"
+    );
+}
+
+/// Runs scripts/compliance-results.sh with `args`.
+fn script(args: &[&str]) -> Output {
+    Command::new("sh")
+        .arg(root().join("scripts/compliance-results.sh"))
+        .args(args)
+        .env_clear()
+        .output()
+        .expect("sh starts")
+}
+
+/// Returns the results document that the script prints for `args`.
+fn results(args: &[&str]) -> serde_json::Value {
+    let output = script(args);
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_slice(&output.stdout).expect("the script prints JSON")
+}
+
+/// Returns the entries of `document`, one for each rule.
+fn entries(document: &serde_json::Value) -> Vec<serde_json::Value> {
+    assert_eq!(document["schema"], "trew/results/v1");
+    document["rules"].as_array().expect("a rules array").clone()
+}
+
+#[test]
+fn the_script_gives_each_rule_the_lanes_result() {
+    for (lane, expected) in [("success", "pass"), ("failure", "fail")] {
+        let entries = entries(&results(&[&format!("lane={lane}")]));
+        let ids: Vec<&str> = entries
+            .iter()
+            .map(|entry| entry["id"].as_str().expect("an id"))
+            .collect();
+        let expected_ids: Vec<String> = LANE_RULES
+            .iter()
+            .map(|rule| format!("crumbkit/{rule}"))
+            .collect();
+        assert_eq!(ids, expected_ids);
+        for entry in &entries {
+            assert_eq!(entry["result"], expected, "lane={lane}: {entry}");
+        }
+    }
+}
+
+#[test]
+fn the_script_marks_each_rule_not_run_when_the_lane_did_not_finish() {
+    for result in ["skipped", "cancelled"] {
+        let entries = entries(&results(&[&format!("lane={result}")]));
+        assert_eq!(entries.len(), LANE_RULES.len());
+        for entry in &entries {
+            assert_eq!(entry["result"], "not_run", "lane={result}: {entry}");
+            assert_eq!(
+                entry["code"],
+                format!("starmap::lanes::{result}"),
+                "lane={result}: {entry}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_script_refuses_a_missing_repeated_or_unknown_job_or_result_and_admits_the_lane_once() {
+    for args in [
+        &[][..],
+        &["lane=success", "lane=success"][..],
+        &["lane=success", "advisories=success"][..],
+        &["advisories=success"][..],
+        &["lane=done"][..],
+        &["lane"][..],
+    ] {
+        let output = script(args);
+        assert_eq!(output.status.code(), Some(2), "{args:?}: {output:?}");
+        assert!(output.stdout.is_empty(), "{args:?}: {output:?}");
+        assert!(!output.stderr.is_empty(), "{args:?}: {output:?}");
+    }
+    for args in [&["lane=success"][..], &["lane=skipped"][..]] {
+        let output = script(args);
+        assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
+    }
+}

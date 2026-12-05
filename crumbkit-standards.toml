@@ -1,0 +1,97 @@
+# starmap's adoption map of crumbkit's standard (docs/standards/adoption.md
+# of https://github.com/crumbkit/crumbkit). `standards` names the crumbkit
+# version that starmap's packages name and that version's release tag
+# commit, which is also the commit of the committed index,
+# standards/crumbkit.toml. Taking a new crumbkit release moves Cargo.toml,
+# Cargo.lock, this table and the index together, as tests/standards.rs of
+# crates/starmap-cli checks.
+
+schema = "crumbkit/adoption/v1"
+standards = { version = "0.6.5", commit = "345875840f1149c9655afd554b6c69e1a499e551" }
+
+# crates/starmap-cli/Cargo.toml and crates/crumbkit-starmap/Cargo.toml
+# name crumbkit, crates/starmap-cli/Cargo.toml and
+# crates/starmap-resolve/Cargo.toml name crumbkit-process, and
+# crates/starmap-cli/Cargo.toml names crumbkit-skills, and crumbkit-test as
+# a dev-dependency, which the crumbkit profile covers. crumbkit-child and
+# crumbkit-usage have no profile, and no package names crumbkit-durable,
+# which crumbkit, crumbkit-skills and crumbkit-usage bring in (KIT-7).
+profiles = ["crumbkit", "crumbkit-process", "crumbkit-skills"]
+
+# One binding for each rule of the adopted profiles, so `trew report` lists
+# each rule with where starmap meets it. CI's `lane` job judges every rule
+# but KIT-1 and KIT-3 through scripts/compliance-results.sh, and a review
+# in standards.toml judges those two. starmap's convention suite skips no
+# crumbkit-test check; its opt-outs are Allow and Unprovoked entries with
+# reasons.
+
+[[binding]]
+rule = "KIT-1"
+owners = ["crates/starmap-cli/src/lib.rs", "crates/starmap-cli/src/cli.rs"]
+checks = [
+  "check_mounts, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs",
+  "`starmap commands list --json --full --all --no-input`, `starmap schemas list --json --full --all --no-input` and `starmap schemas show --json --no-input -- <id>...` exit with 0, and `flightdeck open starmap` loads starmap",
+]
+note = "cli.rs mounts crumbkit's commands list, schemas list and schemas show with crumbkit's argument types, and lib.rs runs each through crumbkit::commands::list, crumbkit::schemas::list and crumbkit::schemas::show and prints its document with crumbkit::finish. `starmap --version`, which flightdeck runs first, prints the version."
+
+[[binding]]
+rule = "KIT-2"
+owners = ["crates/starmap-cli/src/lib.rs", "crates/starmap-cli/src/main.rs", "crates/starmap-cli/src/run.rs"]
+checks = ["check_help, check_document_ids and check_listings, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs"]
+note = "`starmap_cli::run` parses with crumbkit::parse_from and prints every command's result through crumbkit::finish, or crumbkit_skills::run, which calls finish. `starmap run` hands the terminal to the program through crumbkit_child::hand_over in run.rs. Its notes and its refusals before the hand-over print otherwise, as the exception below says."
+
+[[binding]]
+rule = "KIT-3"
+owners = ["crates/starmap-cli/src/codes.rs", "crates/starmap-cli/src/check.rs", "crates/starmap-cli/src/clippy.rs", "crates/starmap-cli/src/diff.rs", "crates/starmap-cli/src/dotenv.rs", "crates/starmap-cli/src/explain.rs", "crates/starmap-cli/src/run.rs", "crates/starmap-cli/src/scan.rs", "crates/starmap-cli/src/spec.rs", "crates/starmap-resolve/src/agent.rs", "crates/crumbkit-starmap/src/lib.rs"]
+checks = ["check_recoveries and check_twins, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs, and review of each new code's area"]
+note = "Each failure derives or implements crumbkit's Failure, and codes.rs and agent.rs name every code as starmap::<area>::<name>. Each area is a noun from starmap's domain: spec, variable, family, group, secret, bind (the spec's `bind` table), source, dotenv, clippy (an application's clippy.toml), revision and agent. crumbkit-starmap's one code, crumbkit::environment::spec_invalid, belongs to the `self environment list` command it gives a crumbkit tool, and its area is environment."
+
+[[binding]]
+rule = "KIT-4"
+owners = ["crates/starmap-cli/tests/golden/schemas"]
+checks = ["check_schema_goldens, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs"]
+note = "Each document's schema is pinned in a golden file under crates/starmap-cli/tests/golden/schemas."
+
+[[binding]]
+rule = "KIT-5"
+owners = ["crates/starmap-cli/src/cli.rs"]
+checks = ["check_help, check_effects and check_examples, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs"]
+note = "starmap's Help gives every visible leaf an example, its effects and its document. The examples that need a git repository, a secret store, a checkout without a spec or the machine's usage log are opt-outs with a reason in tests/conventions.rs, and each is run in its own integration test."
+
+[[binding]]
+rule = "KIT-6"
+owners = ["crates/starmap-cli/tests/conventions.rs"]
+checks = ["crumbkit_test::conventions! runs every crumbkit-test check, and check_opt_outs pins the opt-outs in crates/starmap-cli/tests/golden/opt-outs.txt"]
+note = "One Suite holds every check's inputs, and each opt-out is an Allow or an Unprovoked entry with a reason. The suite skips no check."
+
+[[binding]]
+rule = "KIT-7"
+owners = ["crumbkit-standards.toml", "crates/starmap-cli/Cargo.toml", "crates/starmap-resolve/Cargo.toml", "crates/crumbkit-starmap/Cargo.toml"]
+checks = ["crates/starmap-cli/tests/standards.rs compares `profiles` with the crumbkit crates with a profile that `cargo metadata --format-version 1 --no-deps` lists as normal or build dependencies, and requires a binding for each rule of the adopted profiles"]
+note = "profiles names crumbkit, crumbkit-process and crumbkit-skills, the crumbkit crates with a profile that starmap's packages name."
+
+[[binding]]
+rule = "KIT-PROC-1"
+owners = ["crates/starmap-resolve/src/process.rs", "crates/starmap-cli/src/git.rs", "crates/starmap-cli/src/run/child.rs"]
+checks = ["the PROC-1 entries of clippy.toml, which cover the KIT-PROC-1 entries and also refuse std::process::Command::new outside the process owners"]
+note = "process.rs runs `op read`, `op inject`, `getconf` and `starmap agent start`, and git.rs runs git for `starmap diff`, each through crumbkit_process::run with a deadline and bounded output. run/child.rs builds the command of the program that `starmap run` starts, which crumbkit_child::hand_over starts. The tests that run a built binary or a fake program carry #[expect] with a reason. xtask's git run starts otherwise, as the exception below says."
+
+[[binding]]
+rule = "KIT-SKILL-1"
+owners = ["crates/starmap-cli/skill/SKILL.md"]
+checks = ["`cargo crumbkit tool-skill check --bin starmap`, the `skill check` step of the `lane` job in .github/workflows/ci.yml"]
+note = "Every command line in starmap's embedded skill parses against starmap's command tree. The `skill draft` step after it also fails when a generated section of the skill differs from what the binary's commands produce."
+
+[[exception]]
+rule = "KIT-2"
+paths = ["crates/starmap-cli/src/lib.rs", "crates/starmap-cli/src/run.rs"]
+owner = "the owner"
+reason = "`starmap run` writes its notes, such as the mode it chose, the .env keys it ignores and where it saved a typed secret, straight to standard error before the program takes the terminal, and prints the failures that stop the program from starting through crumbkit's Run::print_failure and crumbkit::events::ended. crumbkit_child::hand_over only starts a command, and the refusals come after the run has read the spec and asked the secret stores, so they do not go through crumbkit::finish."
+correction = "a later starmap change prints the notes and refusals through crumbkit::finish once crumbkit-child offers a refusal before the hand-over, or crumbkit's standard comes to cover the output of a command that hands the terminal over"
+
+[[exception]]
+rule = "KIT-PROC-1"
+paths = ["xtask/src/main.rs"]
+owner = "the owner"
+reason = "xtask, the repository's own check tool, runs `git ls-files` with std::process::Command::output under #[expect] with a reason, because xtask does not depend on crumbkit-process. git lists the repository's files once and exits; the run has no deadline and no output limit."
+correction = "a later starmap change runs xtask's git through crumbkit_process::run"
