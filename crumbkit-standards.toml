@@ -44,7 +44,7 @@ note = "`starmap_cli::run` parses with crumbkit::parse_from and prints every com
 rule = "KIT-3"
 owners = ["crates/starmap-cli/src/codes.rs", "crates/starmap-cli/src/check.rs", "crates/starmap-cli/src/clippy.rs", "crates/starmap-cli/src/diff.rs", "crates/starmap-cli/src/dotenv.rs", "crates/starmap-cli/src/explain.rs", "crates/starmap-cli/src/run.rs", "crates/starmap-cli/src/scan.rs", "crates/starmap-cli/src/spec.rs", "crates/starmap-resolve/src/agent.rs", "crates/crumbkit-starmap/src/lib.rs"]
 checks = ["check_recoveries and check_twins, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs, and review of each new code's area"]
-note = "Each failure derives or implements crumbkit's Failure, and codes.rs and agent.rs name every code as starmap::<area>::<name>. Each area is a noun from starmap's domain: spec, variable, family, group, secret, bind (the spec's `bind` table), source, dotenv, clippy (an application's clippy.toml), revision and agent. crumbkit-starmap's one code, crumbkit::environment::spec_invalid, belongs to the `self environment list` command it gives a crumbkit tool, and its area is environment."
+note = "Each failure derives or implements crumbkit's Failure, and codes.rs and agent.rs name every code starmap defines as starmap::<area>::<name>. crumbkit's built-in commands print their own codes under starmap's name, such as starmap::schemas::not_found. Each area is a noun from starmap's domain: spec, variable, family, group, secret, bind (the spec's `bind` table), source, dotenv, clippy (an application's clippy.toml), revision and agent. crumbkit-starmap's one code, crumbkit::environment::spec_invalid, belongs to the `self environment list` command it gives a crumbkit tool, and its area is environment."
 
 [[binding]]
 rule = "KIT-4"
@@ -87,7 +87,7 @@ rule = "KIT-2"
 paths = ["crates/starmap-cli/src/lib.rs", "crates/starmap-cli/src/run.rs"]
 owner = "the owner"
 reason = "`starmap run` writes its notes, such as the mode it chose, the .env keys it ignores and where it saved a typed secret, straight to standard error before the program takes the terminal, and prints the failures that stop the program from starting through crumbkit's Run::print_failure and crumbkit::events::ended. crumbkit_child::hand_over only starts a command, and the refusals come after the run has read the spec and asked the secret stores, so they do not go through crumbkit::finish."
-correction = "a later starmap change prints the notes and refusals through crumbkit::finish once crumbkit-child offers a refusal before the hand-over, or crumbkit's standard comes to cover the output of a command that hands the terminal over"
+correction = "a later starmap change prints the notes and refusals through crumbkit once crumbkit offers a way to print notes before a command hands the terminal over, or once KIT-2 names Run::print_failure or Run::fail as an allowed way to print a failure"
 
 [[exception]]
 rule = "KIT-PROC-1"
