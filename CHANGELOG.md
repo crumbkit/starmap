@@ -5,10 +5,34 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+## [0.4.4](https://github.com/crumbkit/starmap/compare/v0.4.3...v0.4.4) - 2026-12-06
+### Added
+
+- `SpecError::reference_spans` returns the byte range of every bind value that
+  may hold a secret reference, so a caller can mask it in an excerpt.
 
 ### Changed
 
 - starmap takes crumbkit 0.6.5.
+- starmap-resolve's `agent` feature takes nix 0.32, and Cargo.lock takes the
+  patch releases of clap, regex, zeroize, syn, rpassword and landlock.
+- starmap-resolve's `one-password` feature takes crumbkit-process.
+
+### Fixed
+
+- A malformed `one-password` reference no longer appears in starmap's
+  messages. The parse error names the field, its line and the problem (no
+  `op://` prefix, the wrong number of parts, an empty part or a control
+  character), `starmap check` masks every reference in the excerpt it prints,
+  and a failed `op` lookup's message replaces each reference with
+  `(a reference)`. `OnePasswordRefError` says which problem the text has and
+  never holds the text.
+- A 1Password lookup, a `getconf` run or a `starmap agent start` run that
+  times out, passes its output limit or is stopped with Ctrl-C now stops every
+  process it started, where it stopped only the direct child. An `op` that
+  closes its output and keeps running is stopped at the deadline, and a failed
+  lookup's message comes from the last 16 KiB of `op`'s standard error, where
+  it came from the first 16 KiB.
 
 ## [0.4.3](https://github.com/crumbkit/starmap/compare/v0.4.2...v0.4.3) - 2026-11-27
 ### Added
