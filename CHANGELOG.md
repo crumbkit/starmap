@@ -9,6 +9,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - starmap takes crumbkit 0.6.5.
+- starmap-resolve's `agent` feature takes nix 0.32, and Cargo.lock takes the
+  patch releases of clap, regex, zeroize, syn, rpassword and landlock.
 
 ## [0.4.3](https://github.com/crumbkit/starmap/compare/v0.4.2...v0.4.3) - 2026-11-27
 ### Added
