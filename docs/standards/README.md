@@ -20,7 +20,7 @@ cite its rules by ID, such as KIT-2 or KIT-PROC-1.
 under [standards/](../../standards), which trew's `scripts/write-index`
 writes. The `compliance` job in ci.yml runs trew over it on main and
 uploads the report that the compliance page reads, with the lane's result
-for each crumbkit rule from
+for each crumbkit rule and for the suite `gates` from
 [scripts/compliance-results.sh](../../scripts/compliance-results.sh).
 
 The pull-request lane in [ci.yml](../../.github/workflows/ci.yml) runs the
