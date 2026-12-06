@@ -1,0 +1,16 @@
+Check that an env file gives each variable of starmap.toml a value that fits
+
+Usage: starmap verify [OPTIONS] --env-file <FILE>
+
+Options:
+      --env-file <FILE>  Check this env file, which holds NAME=value lines
+      --mode <MODE>      Check the file for this mode; default: the mode that the file decides [possible values: local, production]
+      --spec <FILE>      Read the spec from this file [default: starmap.toml]
+  -h, --help             Print help (see more with '--help')
+
+Examples:
+  starmap verify --env-file .env
+  starmap verify --env-file .env.staging --mode production
+
+Effects: read-only, closed-world.
+Global flags: --json, --no-input. `starmap verify --help` describes them.

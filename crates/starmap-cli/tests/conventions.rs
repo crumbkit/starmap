@@ -36,16 +36,25 @@ const SOURCE_FIXTURES: &str = "tests/fixtures";
 /// to this package.
 const RUN_FIXTURES: &str = "tests/fixtures/run";
 
+/// The directory that holds the specs and env files of `verify`, relative
+/// to this package.
+const VERIFY_FIXTURES: &str = "tests/fixtures/verify";
+
 /// The reason that the examples of `run` do not run in the example
 /// directory.
 const RUN_RESOLVES: &str = "The example directory's spec reads a secret through op and keeps a generated value in the Keychain, which a test must not touch, and the examples run cargo, so tests/run.rs runs the command against fixtures without either and checks what the program receives.";
 
-/// The reason that the failures of `run` have no twin here.
+/// The reason that the one failure that only `run` has before resolution
+/// has no twin here.
 const RUN_TWINS: &str = "The twin check runs each admitted line with --json, which run refuses after it reads the spec, .env and --set, because the program takes the terminal, so src/run/tests.rs pins each refusal of run beside an admitted line that differs in one value.";
 
 /// The reason that the failures of `run` after resolution are not
 /// provoked here.
 const RUN_RESOLVES_FIRST: &str = "The recovery and twin checks run each line with --json, which run refuses before it asks a secret store, so only a text run reaches this failure, and src/run/tests.rs provokes it beside an admitted line.";
+
+/// The reason that the examples of `verify` do not run in the example
+/// directory.
+const VERIFY_NEEDS_A_FILE: &str = "The example directory holds no env file, so tests/verify.rs runs verify against the env files of tests/fixtures/verify and pins its output.";
 
 /// The reason that the examples of `init` do not run in the example
 /// directory.
@@ -67,10 +76,13 @@ const ALLOW: &[Allow] = &[
     Allow::example("init", &[], INIT_RUNS_ELSEWHERE),
     Allow::example("init", &["--dry-run"], INIT_RUNS_ELSEWHERE),
     Allow::example("diff", &["main"], DIFF_NEEDS_GIT),
+    Allow::example("verify", &["--env-file", ".env"], VERIFY_NEEDS_A_FILE),
+    Allow::example(
+        "verify",
+        &["--env-file", ".env.staging", "--mode", "production"],
+        VERIFY_NEEDS_A_FILE,
+    ),
     Allow::example("run", &["--", "cargo", "run"], RUN_RESOLVES),
-    Allow::untwinned(STARTS[25], RUN_TWINS),
-    Allow::untwinned(STARTS[26], RUN_TWINS),
-    Allow::untwinned(STARTS[27], RUN_TWINS),
     Allow::untwinned(STARTS[28], RUN_TWINS),
     Allow::new(
         Rule::Items,
@@ -137,7 +149,10 @@ fn the_root_help_lists_the_commands_under_six_goal_headings_in_order() {
     assert_eq!(
         goals,
         [
-            ("Write and check starmap.toml", &["init", "check"][..]),
+            (
+                "Write and check starmap.toml",
+                &["init", "check", "verify"][..],
+            ),
             ("Run a program with its environment", &["run"][..]),
             ("Read the variables", &["explain", "diff"][..]),
             ("Explore commands", &["commands", "schemas", "self"][..]),
@@ -165,8 +180,14 @@ const fn run(code: Code<'static>, words: &'static [&'static str]) -> Failing<'st
     Failing::new(code, words).dir(RUN_FIXTURES)
 }
 
-/// The command lines that fail, one for each declared code that a command
-/// line provokes. Each spec failure checks one fixture of
+/// Returns the command line `words`, which runs in [`VERIFY_FIXTURES`] and
+/// fails with `code`.
+const fn verify(code: Code<'static>, words: &'static [&'static str]) -> Failing<'static> {
+    Failing::new(code, words).dir(VERIFY_FIXTURES)
+}
+
+/// The command lines that fail, at least one for each declared code that a
+/// command line provokes. Each spec failure checks one fixture of
 /// [`SPEC_FIXTURES`], whose first problem has the failure's kind. The
 /// failures that lead to `init` run in a fresh copy of [`EXAMPLE`], so the
 /// file that init writes is gone after the chain.
@@ -340,6 +361,60 @@ const STARTS: &[Failing<'static>] = &[
             "clippy-unwritable/starmap.toml",
         ],
     ),
+    verify(
+        codes::VARIABLE_MISSING,
+        &["verify", "--env-file", ".env.missing"],
+    ),
+    verify(
+        codes::VARIABLE_INVALID,
+        &["verify", "--env-file", ".env.invalid"],
+    ),
+    verify(
+        codes::DOTENV_SECRET,
+        &["verify", "--env-file", ".env.secret"],
+    ),
+    verify(
+        codes::DOTENV_SYNTAX,
+        &["verify", "--env-file", ".env.syntax"],
+    ),
+    verify(
+        codes::DOTENV_UNREADABLE,
+        &["verify", "--env-file", ".env.stagin"],
+    ),
+    verify(
+        codes::DOTENV_MODE_DIFFERS,
+        &["verify", "--env-file", ".env.local", "--mode", "production"],
+    ),
+    verify(
+        codes::SECRET_UNBOUND,
+        &[
+            "verify",
+            "--env-file",
+            "/dev/null",
+            "--spec",
+            "unbound.toml",
+        ],
+    ),
+    verify(
+        codes::GROUP_INCOMPLETE,
+        &[
+            "verify",
+            "--env-file",
+            ".env.group",
+            "--spec",
+            "groups.toml",
+        ],
+    ),
+    verify(
+        codes::FAMILY_UNLISTED_KEY,
+        &[
+            "verify",
+            "--env-file",
+            ".env.family",
+            "--spec",
+            "groups.toml",
+        ],
+    ),
 ];
 
 /// A revision that starts with `-`, which diff refuses before git runs, so
@@ -358,13 +433,8 @@ const UNPROVOKED: &[Unprovoked<'_>] = &[
         codes::REVISION_UNREADABLE,
         "Only a git that cannot start or cannot read the repository provokes it, which no fixture can set up portably.",
     ),
-    Unprovoked::new(codes::VARIABLE_MISSING, RUN_RESOLVES_FIRST),
-    Unprovoked::new(codes::VARIABLE_INVALID, RUN_RESOLVES_FIRST),
-    Unprovoked::new(codes::GROUP_INCOMPLETE, RUN_RESOLVES_FIRST),
-    Unprovoked::new(codes::FAMILY_UNLISTED_KEY, RUN_RESOLVES_FIRST),
     Unprovoked::new(codes::BIND_NO_PROVIDER, RUN_RESOLVES_FIRST),
     Unprovoked::new(codes::BIND_NO_PLACE, RUN_RESOLVES_FIRST),
-    Unprovoked::new(codes::SECRET_UNBOUND, RUN_RESOLVES_FIRST),
     Unprovoked::new(
         codes::SECRET_UNREADABLE,
         "Only 1Password or the Keychain provokes it, which a test must not touch, so starmap-resolve's tests provoke each SecretError through a fake op program and a fake resolver, and src/run/tests.rs checks how run reports one.",
@@ -401,6 +471,20 @@ const VALID_BAN: &[&str] = &[
 /// The line that each refused `init` twins with in a fresh copy of
 /// [`EXAMPLE`]: init with a spec path that is free and writable.
 const NEW_SPEC: &[&str] = &["init", "--spec", "new.toml"];
+
+/// The line that each refused env file twins with in [`VERIFY_FIXTURES`]:
+/// the same command with an env file that satisfies the spec.
+const VALID_ENV: &[&str] = &["verify", "--env-file", ".env.staging"];
+
+/// The line that each env file that groups.toml refuses twins with in
+/// [`VERIFY_FIXTURES`].
+const VALID_GROUPS: &[&str] = &[
+    "verify",
+    "--env-file",
+    ".env.groups",
+    "--spec",
+    "groups.toml",
+];
 
 /// One twin for each start. Each differs from its refused line in one
 /// word, so that word is the reason for the refusal (TEST-1).
@@ -440,6 +524,27 @@ const PAIRS: &[Twin<'static>] = &[
     Twin::new(STARTS[37], &["check", "--spec", "starmap.toml"]),
     Twin::new(STARTS[38], VALID_BAN),
     Twin::new(STARTS[39], VALID_BAN),
+    Twin::new(STARTS[40], VALID_ENV),
+    Twin::new(STARTS[41], VALID_ENV),
+    Twin::new(STARTS[42], VALID_ENV),
+    Twin::new(STARTS[43], VALID_ENV),
+    Twin::new(STARTS[44], VALID_ENV),
+    Twin::new(
+        STARTS[45],
+        &["verify", "--env-file", ".env.local", "--mode", "local"],
+    ),
+    Twin::new(
+        STARTS[46],
+        &[
+            "verify",
+            "--env-file",
+            "/dev/null",
+            "--spec",
+            "starmap.toml",
+        ],
+    ),
+    Twin::new(STARTS[47], VALID_GROUPS),
+    Twin::new(STARTS[48], VALID_GROUPS),
 ];
 
 /// The settings of the twin check.

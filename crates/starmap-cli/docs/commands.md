@@ -10,6 +10,7 @@ Write, check, explain and run the environment variables that an application decl
 
 - [`starmap init`](#starmap-init): Write starmap.toml with a guess for each variable that src reads
 - [`starmap check`](#starmap-check): Check that starmap.toml follows every rule of the file, and that it declares every variable that src reads
+- [`starmap verify`](#starmap-verify): Check that an env file gives each variable of starmap.toml a value that fits
 - [`starmap explain`](#starmap-explain): Describe each declared variable and the value it has in this shell
 - [`starmap diff`](#starmap-diff): List each variable that was added, changed or removed since a git revision's spec
 - [`starmap run`](#starmap-run): Run a program with the environment that starmap.toml declares
@@ -110,6 +111,38 @@ Scan src/books in place of the default source directories.
 
 ```sh
 starmap check --src src/books
+```
+
+Effects: read-only, closed-world.
+
+## `starmap verify`
+
+Check that an env file gives each variable of starmap.toml a value that fits.
+
+verify judges the env file that --env-file names, and starmap check judges starmap.toml itself. verify takes values from that file alone and reads no variable of the shell. It prints names and line numbers from the file, and never the text after the first = of a line. When a value wraps onto a second line that reads as NAME=value, verify prints that name.
+
+A secret with a bind, a generated value, a value that a host provides, a path bind and a required inherited variable count as supplied when the program starts, and verify looks none of them up. verify fails for a secret or a generated variable that the file sets, and for a required secret without a bind. It names each variable that starmap.toml does not declare, and still passes.
+
+Without --mode, the file decides the mode, as it does for starmap run. With --mode, verify fails when the file decides the other mode.
+
+### Arguments
+
+- `--env-file <FILE>`: Check this env file, which holds NAME=value lines. Required.
+- `--mode <MODE>`: Check the file for this mode; default: the mode that the file decides. One of `local`, `production`.
+- `--spec <FILE>`: Read the spec from this file. Default: `starmap.toml`.
+
+### Examples
+
+Check .env in the mode that the file decides.
+
+```sh
+starmap verify --env-file .env
+```
+
+Check the env file of an environment that runs in production mode.
+
+```sh
+starmap verify --env-file .env.staging --mode production
 ```
 
 Effects: read-only, closed-world.

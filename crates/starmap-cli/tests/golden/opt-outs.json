@@ -43,8 +43,8 @@
     },
     {
       "rule": "examples/run",
-      "applies_to": "starmap run -- cargo run",
-      "reason": "The example directory's spec reads a secret through op and keeps a generated value in the Keychain, which a test must not touch, and the examples run cargo, so tests/run.rs runs the command against fixtures without either and checks what the program receives.",
+      "applies_to": "starmap verify --env-file .env",
+      "reason": "The example directory holds no env file, so tests/verify.rs runs verify against the env files of tests/fixtures/verify and pins its output.",
       "costs": [
         "The example is not run, so help can show an example that fails.",
         "The example's output is not counted, so the command's output weight is too low when this example prints the most."
@@ -52,29 +52,22 @@
       "budget": null
     },
     {
-      "rule": "twins/no-twin",
-      "applies_to": "starmap run --no-input --spec dotenv-secret/starmap.toml -- /usr/bin/true",
-      "reason": "The twin check runs each admitted line with --json, which run refuses after it reads the spec, .env and --set, because the program takes the terminal, so src/run/tests.rs pins each refusal of run beside an admitted line that differs in one value.",
+      "rule": "examples/run",
+      "applies_to": "starmap verify --env-file .env.staging --mode production",
+      "reason": "The example directory holds no env file, so tests/verify.rs runs verify against the env files of tests/fixtures/verify and pins its output.",
       "costs": [
-        "No test shows which word of the command line causes the failure, so a test of the refusal can pass while the command fails for another reason."
+        "The example is not run, so help can show an example that fails.",
+        "The example's output is not counted, so the command's output weight is too low when this example prints the most."
       ],
       "budget": null
     },
     {
-      "rule": "twins/no-twin",
-      "applies_to": "starmap run --no-input --spec dotenv-syntax/starmap.toml -- /usr/bin/true",
-      "reason": "The twin check runs each admitted line with --json, which run refuses after it reads the spec, .env and --set, because the program takes the terminal, so src/run/tests.rs pins each refusal of run beside an admitted line that differs in one value.",
+      "rule": "examples/run",
+      "applies_to": "starmap run -- cargo run",
+      "reason": "The example directory's spec reads a secret through op and keeps a generated value in the Keychain, which a test must not touch, and the examples run cargo, so tests/run.rs runs the command against fixtures without either and checks what the program receives.",
       "costs": [
-        "No test shows which word of the command line causes the failure, so a test of the refusal can pass while the command fails for another reason."
-      ],
-      "budget": null
-    },
-    {
-      "rule": "twins/no-twin",
-      "applies_to": "starmap run --no-input --spec dotenv-unreadable/starmap.toml -- /usr/bin/true",
-      "reason": "The twin check runs each admitted line with --json, which run refuses after it reads the spec, .env and --set, because the program takes the terminal, so src/run/tests.rs pins each refusal of run beside an admitted line that differs in one value.",
-      "costs": [
-        "No test shows which word of the command line causes the failure, so a test of the refusal can pass while the command fails for another reason."
+        "The example is not run, so help can show an example that fails.",
+        "The example's output is not counted, so the command's output weight is too low when this example prints the most."
       ],
       "budget": null
     },
@@ -147,7 +140,7 @@
   "declarations": [
     {
       "declaration": "root-verbs",
-      "applies_to": "starmap init, starmap check, starmap explain, starmap diff, starmap run",
+      "applies_to": "starmap init, starmap check, starmap verify, starmap explain, starmap diff, starmap run",
       "declares": "Each command sits directly under the root as a verb, and root help lists it under the heading of the root goal that names it.",
       "reason": "starmap acts on one file, starmap.toml, so its commands need no resource word."
     },

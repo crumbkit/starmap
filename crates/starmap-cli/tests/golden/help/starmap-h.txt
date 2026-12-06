@@ -5,6 +5,7 @@ Usage: starmap [OPTIONS] <COMMAND>
 Write and check starmap.toml
   init        Write starmap.toml with a guess for each variable that src reads
   check       Check that starmap.toml follows every rule of the file, and that it declares every variable that src reads
+  verify      Check that an env file gives each variable of starmap.toml a value that fits
 
 Run a program with its environment
   run         Run a program with the environment that starmap.toml declares

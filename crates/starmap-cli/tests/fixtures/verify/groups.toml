@@ -1,0 +1,33 @@
+# A spec for starmap verify: a group of two settings, an open family and a
+# family that lists its keys.
+[groups.smtp]
+variables = ["SHELF_SMTP_HOST", "SHELF_SMTP_USER"]
+
+[families.SHELF_DB_URL]
+purpose = "The database of one region, keyed by the region's code."
+type = "url"
+unset = "optional"
+show = "shown"
+source = "setting"
+
+[families.SHELF_TOKEN]
+purpose = "The token of one partner library, keyed by the library."
+type = "string"
+unset = "optional"
+show = "withheld"
+source = "setting"
+keys = ["ACME", "GLOBEX"]
+
+[variables.SHELF_SMTP_HOST]
+purpose = "The host of the mail server that sends overdue notices."
+type = "string"
+unset = "optional"
+show = "shown"
+source = "setting"
+
+[variables.SHELF_SMTP_USER]
+purpose = "The account that shelf signs in to the mail server with."
+type = "string"
+unset = "optional"
+show = "shown"
+source = "setting"

@@ -5,6 +5,16 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+
+- `starmap verify --env-file <FILE>` checks that an env file gives every
+  variable of starmap.toml a value that fits, in the mode that `--mode` names
+  or the file decides, and exits with 1 when it does not. It reads no value
+  from the shell and looks up no secret. It prints the names and line numbers
+  of the file, and none of the text after the first `=` of a line. `--json`
+  prints `starmap/verify/v1`, and a file that decides another mode than
+  `--mode` names fails with the new code `starmap::dotenv::mode_differs`.
+
 ## [0.4.4](https://github.com/crumbkit/starmap/compare/v0.4.3...v0.4.4) - 2026-12-06
 ### Added
 

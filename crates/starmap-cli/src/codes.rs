@@ -100,15 +100,21 @@ pub const REVISION_NOT_FOUND: Code<'static> = Code::from_spelling("starmap::revi
 /// git cannot start, or cannot read the revision that `diff` names.
 pub const REVISION_UNREADABLE: Code<'static> = Code::from_spelling("starmap::revision::unreadable");
 
-/// `.env` sets a secret or generated variable, which only a bind supplies.
+/// An env file sets a secret or generated variable, which only a bind
+/// supplies.
 pub const DOTENV_SECRET: Code<'static> = Code::from_spelling("starmap::dotenv::secret");
-/// `.env` holds a line that the `.env` format does not allow.
+/// An env file holds a line that the `.env` format does not allow.
 pub const DOTENV_SYNTAX: Code<'static> = Code::from_spelling("starmap::dotenv::syntax");
-/// `.env` exists and cannot be read, or is over 256 KiB.
+/// An env file cannot be read, is over 256 KiB or is not UTF-8 text. A
+/// missing `.env` is no failure of `run`, and a missing file that `verify`
+/// is given is one.
 pub const DOTENV_UNREADABLE: Code<'static> = Code::from_spelling("starmap::dotenv::unreadable");
+/// The env file that `verify` checks decides another mode than `--mode`
+/// names.
+pub const DOTENV_MODE_DIFFERS: Code<'static> = Code::from_spelling("starmap::dotenv::mode_differs");
 /// `--set` gives a value to a secret or generated variable.
 pub const VARIABLE_SECRET: Code<'static> = Code::from_spelling("starmap::variable::secret");
-/// A required variable has no value in the run's mode.
+/// A required variable has no value in the mode of the check.
 pub const VARIABLE_MISSING: Code<'static> = Code::from_spelling("starmap::variable::missing");
 /// A variable's value does not fit its type.
 pub const VARIABLE_INVALID: Code<'static> = Code::from_spelling("starmap::variable::invalid");
@@ -122,8 +128,9 @@ pub const FAMILY_UNLISTED_KEY: Code<'static> = Code::from_spelling("starmap::fam
 pub const BIND_NO_PROVIDER: Code<'static> = Code::from_spelling("starmap::bind::no_provider");
 /// A path bind names a place that `run` has no directory for.
 pub const BIND_NO_PLACE: Code<'static> = Code::from_spelling("starmap::bind::no_place");
-/// A required secret has no bind, no value in the shell and no saved
-/// value, and no person can type it.
+/// A required secret has no bind. `run` reports it when the shell and the
+/// Keychain hold no value either and no person can type one, and `verify`
+/// reports it always, because an env file never gives a secret.
 pub const SECRET_UNBOUND: Code<'static> = Code::from_spelling("starmap::secret::unbound");
 /// A secret store could not return a secret: it is locked, has no such
 /// item, was refused, is missing on this platform, failed, or did not
@@ -174,6 +181,7 @@ pub const ALL: &[Code<'static>] = &[
     DOTENV_SECRET,
     DOTENV_SYNTAX,
     DOTENV_UNREADABLE,
+    DOTENV_MODE_DIFFERS,
     VARIABLE_SECRET,
     VARIABLE_MISSING,
     VARIABLE_INVALID,
