@@ -10,10 +10,12 @@
 # `success` is `pass`, `failure` is `fail`, and `cancelled` and `skipped`
 # are `not_run` with the code `starmap::lanes::<result>`. KIT-1 and KIT-3
 # have no lane check in full, so a review in standards.toml judges them.
-# The script refuses an unknown job, an unknown result, and a job that is
-# missing or given twice: it exits with 2, says why on standard error and
-# prints nothing on standard output. Every string it prints is fixed, so
-# it needs no JSON escaping.
+# `lane`, which the ruleset of main requires, is also the one case of
+# standards.toml's suite `gates`, printed last as `gates/lane`. The script
+# refuses an unknown job, an unknown result, and a job that is missing or
+# given twice: it exits with 2, says why on standard error and prints
+# nothing on standard output. Every string it prints is fixed, so it needs
+# no JSON escaping.
 set -eu
 
 # The rules of crumbkit's standard that the `lane` job checks, in the
@@ -34,7 +36,7 @@ for argument in "$@"; do
   result="${argument#*=}"
   case "$job" in
     lane) ;;
-    *) refuse "the job '$job' judges no rule; the one job is lane" ;;
+    *) refuse "the job '$job' judges no rule or case; the one job is lane" ;;
   esac
   if [ -n "${result_lane+set}" ]; then
     refuse "the job '$job' is given twice"
@@ -50,12 +52,20 @@ if [ -z "${result_lane+set}" ]; then
   refuse "the job 'lane' has no result; give lane=<result>"
 fi
 
-entries=""
+# The id of each rule and case that takes the job's result, in the order
+# printed.
+ids=""
 for rule in $lane_rules; do
+  ids="$ids crumbkit/$rule"
+done
+ids="$ids gates/lane"
+
+entries=""
+for id in $ids; do
   case "$result_lane" in
-    success) entry="{\"id\": \"crumbkit/$rule\", \"result\": \"pass\"}" ;;
-    failure) entry="{\"id\": \"crumbkit/$rule\", \"result\": \"fail\", \"output\": \"the lane job failed; its log in this workflow run says why\"}" ;;
-    *) entry="{\"id\": \"crumbkit/$rule\", \"result\": \"not_run\", \"code\": \"starmap::lanes::$result_lane\", \"message\": \"The lane job was $result_lane, so this run did not judge the rule.\"}" ;;
+    success) entry="{\"id\": \"$id\", \"result\": \"pass\"}" ;;
+    failure) entry="{\"id\": \"$id\", \"result\": \"fail\", \"output\": \"the lane job failed; its log in this workflow run says why\"}" ;;
+    *) entry="{\"id\": \"$id\", \"result\": \"not_run\", \"code\": \"starmap::lanes::$result_lane\", \"message\": \"The lane job was $result_lane, so this run did not judge it.\"}" ;;
   esac
   entries="$entries${entries:+,
 }    $entry"
