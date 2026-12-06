@@ -6,7 +6,8 @@
 //! else supplies when the program starts. It prints names and line numbers
 //! from the file and no value: it never reads the quote of a finding, which
 //! holds a shown value, or the mode's note, which holds the value of the
-//! mode variable.
+//! mode variable. When the file sets a declared secret, verify prints no name
+//! that only the file holds, because the name can be part of the secret.
 
 use std::fmt;
 use std::io;
@@ -24,9 +25,10 @@ use crate::spec;
 
 mod finding;
 mod judged;
+mod outside;
 
 use finding::{Files, Finding};
-use judged::{Judged, Origins};
+use judged::{Judged, Judgement, Origins};
 
 /// The document that `starmap verify` prints.
 pub(crate) const VERIFY: Document<Prose<Verified, Finding>> = Document::new(
@@ -49,8 +51,10 @@ pub(crate) struct Verified {
     mode: ModeWord,
     /// How many variables the spec declares.
     variables: u64,
-    /// The names that the env file sets and the spec does not declare, which are no failure.
+    /// The names that the env file sets and the spec does not declare, which are no failure. Empty when the file sets a declared secret.
     undeclared: Vec<String>,
+    /// The numbers of the lines whose names are left out: when the file sets a declared secret, each name that is not in the spec can be part of that secret. Empty when the file sets none.
+    unnamed: Vec<usize>,
     /// Where each declared variable gets its value, when the file satisfies
     /// the spec.
     #[serde(skip)]
@@ -141,7 +145,8 @@ impl From<DotEnvFailure> for EnvFileFailure {
 /// one, and the env file that `--env-file` names, and checks the file's
 /// values in the mode that `--mode` names, or else in the mode that they
 /// decide. The note names each variable of the file that the spec does not
-/// declare.
+/// declare, or gives only the line numbers when the file sets a declared
+/// secret.
 ///
 /// # Errors
 ///
@@ -165,24 +170,22 @@ pub(crate) fn verify(args: &VerifyArgs) -> Result<Prose<Verified, Finding>, crum
         mode: args.mode.unwrap_or(decided),
         files: &files,
     };
-    let findings = judged.findings(decided);
+    let Judgement { findings, outside } = judged.judge(decided);
+    let note = outside.note(&files);
+    let (undeclared, unnamed) = outside.into_lists();
     let verified = Verified {
         file: files.env.clone(),
         spec: files.spec.clone(),
         digest: spec.digest().to_string(),
         mode: judged.mode.into(),
         variables: u64::try_from(spec.variables().count()).unwrap_or(u64::MAX),
-        undeclared: entries.undeclared.clone(),
+        undeclared,
+        unnamed,
         origins: findings.is_empty().then(|| judged.origins()),
     };
     let prose = Prose::with_failures(verified, findings);
-    if entries.undeclared.is_empty() {
-        return Ok(prose);
-    }
-    Ok(prose.note(format!(
-        "{} sets {}, which {} does not declare.",
-        files.env,
-        entries.undeclared.join(", "),
-        files.spec
-    )))
+    Ok(match note {
+        Some(note) => prose.note(note),
+        None => prose,
+    })
 }

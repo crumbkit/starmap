@@ -693,11 +693,20 @@ and the file decides the other, verify fails with
 variable.
 
 verify prints names and line numbers of the file, and never what it reads as
-a value, which is the text after the first `=` of a line. Part of a value can
-still appear in two cases. A value that wraps onto a second line can read as
-a name, which verify lists as undeclared, as `starmap run` does. An env file
-passed to `--spec` by mistake is read as a spec, and the error shows lines of
-it.
+a value, which is the text after the first `=` of a line. A secret that wraps
+onto more lines can have a line that reads as `NAME=value`, where the name is
+part of the secret. When any line of the file sets a secret or generated
+variable, verify therefore prints only names that are in the spec. One note
+gives the line number of each undeclared name and of each refused member of a
+family whose key the spec does not list, and that member has no finding of
+its own. `--json` gives these numbers as `unnamed` and leaves `undeclared`
+empty. When no line sets one, verify lists each undeclared name and reports
+each refused member by name.
+
+Part of a value can still appear in two cases. When no line of the file sets
+a declared secret, a value that wraps onto a line that reads as a name has
+that name printed, as `starmap run` prints it. An env file passed to `--spec`
+by mistake is read as a spec, and the error shows lines of it.
 
 ## built-in variable
 

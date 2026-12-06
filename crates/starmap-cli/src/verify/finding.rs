@@ -1,5 +1,7 @@
 //! The reasons why an env file does not satisfy a spec. No variant holds a
-//! value of the file, so no text or JSON field can print one.
+//! value of the file, so no text or JSON field can print one. A name can be
+//! part of a value too, and [`Judged`](super::judged::Judged) makes no
+//! finding for a name that can be part of a declared secret.
 
 use std::fmt;
 
@@ -253,7 +255,7 @@ fn again(file: &str, given: &str, mode: Mode) -> crumbkit::Call {
 }
 
 /// Returns `texts` as `A`, `A and B`, or `A, B and C`.
-fn listed<T: fmt::Display>(texts: &[T]) -> String {
+pub(super) fn listed<T: fmt::Display>(texts: &[T]) -> String {
     let texts: Vec<String> = texts.iter().map(ToString::to_string).collect();
     match texts.split_last() {
         None => String::new(),

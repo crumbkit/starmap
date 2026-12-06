@@ -119,9 +119,11 @@ Effects: read-only, closed-world.
 
 Check that an env file gives each variable of starmap.toml a value that fits.
 
-verify judges the env file that --env-file names, and starmap check judges starmap.toml itself. verify takes values from that file alone and reads no variable of the shell. It prints names and line numbers from the file, and never the text after the first = of a line. When a value wraps onto a second line that reads as NAME=value, verify prints that name.
+verify judges the env file that --env-file names, and starmap check judges starmap.toml itself. verify takes values from that file alone and reads no variable of the shell. It prints names and line numbers from the file, and never the text after the first = of a line.
 
-A secret with a bind, a generated value, a value that a host provides, a path bind and a required inherited variable count as supplied when the program starts, and verify looks none of them up. verify fails for a secret or a generated variable that the file sets, and for a required secret without a bind. It names each variable that starmap.toml does not declare, and still passes.
+When the file sets a secret or a generated variable, verify prints only names that are in starmap.toml. Any other name can be part of a secret that wraps onto more lines, so verify gives its line number. When the file sets none, verify names each variable that starmap.toml does not declare, which is no failure, and a value that wraps onto a line that reads as NAME=value has that name printed.
+
+A secret with a bind, a generated value, a value that a host provides, a path bind and a required inherited variable count as supplied when the program starts, and verify looks none of them up. verify fails for a secret or a generated variable that the file sets, and for a required secret without a bind.
 
 Without --mode, the file decides the mode, as it does for starmap run. With --mode, verify fails when the file decides the other mode.
 

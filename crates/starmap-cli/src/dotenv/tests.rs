@@ -5,7 +5,7 @@ use std::path::Path;
 use crumbkit::{Failure as _, Recovery};
 use starmap::Spec;
 
-use super::{DotEnvFailure, MAX_BYTES, read};
+use super::{DotEnvFailure, MAX_BYTES, entries, read};
 
 const SPEC: &str = r#"
 [variables.SHELF_DEBUG]
@@ -77,6 +77,26 @@ fn a_declared_setting_is_read_and_an_undeclared_key_is_listed() {
     let dotenv = read_text(b"# a comment\nSHELF_DEBUG=true\nSHELF_THEME='dark'\n").unwrap();
     assert_eq!(dotenv.values, [("SHELF_DEBUG".into(), "true".into())]);
     assert_eq!(dotenv.undeclared, ["SHELF_THEME"]);
+}
+
+#[test]
+fn each_value_secret_and_undeclared_name_has_its_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join(".env");
+    let text = "SHELF_THEME=dark\n# a comment\nSHELF_SESSION_KEY=made-up\n\nSHELF_DEBUG=true\nSHELF_THEME=light\n";
+    std::fs::write(&file, text).unwrap();
+
+    let entries = entries(&file, &spec()).unwrap();
+
+    let values = entries.values.iter().map(|v| (v.name.as_str(), v.line));
+    assert_eq!(values.collect::<Vec<_>>(), [("SHELF_DEBUG", 5)]);
+    let secrets = entries.secrets.iter().map(|s| (s.name.as_str(), s.line));
+    assert_eq!(secrets.collect::<Vec<_>>(), [("SHELF_SESSION_KEY", 3)]);
+    let undeclared = entries.undeclared.iter().map(|u| (u.name.as_str(), u.line));
+    assert_eq!(
+        undeclared.collect::<Vec<_>>(),
+        [("SHELF_THEME", 1), ("SHELF_THEME", 6)]
+    );
 }
 
 #[test]

@@ -56,8 +56,17 @@ pub(crate) struct Entries {
     /// Each line that sets a variable with a secret or generated source, in
     /// the file's order, without its value.
     pub(crate) secrets: Vec<SecretLine>,
-    /// Each name in the file that the spec does not declare.
-    pub(crate) undeclared: Vec<String>,
+    /// Each line whose name the spec does not declare, in the file's order,
+    /// without its value.
+    pub(crate) undeclared: Vec<UndeclaredLine>,
+}
+
+impl Entries {
+    /// Whether a line of the file sets a secret or generated variable. A
+    /// name that the spec does not hold can then be part of that secret.
+    pub(crate) fn sets_secret(&self) -> bool {
+        !self.secrets.is_empty()
+    }
 }
 
 /// One line of an env file that gives a declared variable a value.
@@ -76,6 +85,15 @@ pub(crate) struct Entry {
 pub(crate) struct SecretLine {
     /// The variable.
     pub(crate) name: Name,
+    /// The number of the line, counted from 1.
+    pub(crate) line: usize,
+}
+
+/// One line of an env file whose name the spec does not declare.
+#[derive(Debug)]
+pub(crate) struct UndeclaredLine {
+    /// The name, which is part of a value when a value wraps onto this line.
+    pub(crate) name: String,
     /// The number of the line, counted from 1.
     pub(crate) line: usize,
 }
@@ -164,12 +182,7 @@ pub(crate) fn read(file: &Path, spec: &Spec) -> Result<DotEnv, Vec<DotEnvFailure
         }
         Err(failure) => return Err(vec![failure]),
     };
-    if entries.secrets.is_empty() {
-        Ok(DotEnv {
-            values: entries.values.iter().map(Entry::pair).collect(),
-            undeclared: entries.undeclared,
-        })
-    } else {
+    if entries.sets_secret() {
         let file = file.display().to_string();
         let refused = entries.secrets.into_iter();
         Err(refused
@@ -178,6 +191,12 @@ pub(crate) fn read(file: &Path, spec: &Spec) -> Result<DotEnv, Vec<DotEnvFailure
                 file: file.clone(),
             })
             .collect())
+    } else {
+        let undeclared = entries.undeclared.into_iter();
+        Ok(DotEnv {
+            values: entries.values.iter().map(Entry::pair).collect(),
+            undeclared: undeclared.map(|entry| entry.name).collect(),
+        })
     }
 }
 
@@ -234,7 +253,10 @@ pub(crate) fn entries(file: &Path, spec: &Spec) -> Result<Entries, DotEnvFailure
             Some((name, secret))
         });
         match declared {
-            None => entries.undeclared.push(key.to_owned()),
+            None => entries.undeclared.push(UndeclaredLine {
+                name: key.to_owned(),
+                line,
+            }),
             Some((name, true)) => entries.secrets.push(SecretLine { name, line }),
             Some((name, false)) => entries.values.push(Entry {
                 name,

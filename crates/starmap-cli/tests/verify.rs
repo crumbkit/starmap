@@ -43,14 +43,31 @@ impl Ran {
         );
     }
 
+    /// Returns the lists `undeclared` and `unnamed` of the JSON document.
+    fn outside(&self) -> (Value, Value) {
+        let mut document: Value = serde_json::from_str(&self.stdout).unwrap();
+        let data = &mut document["data"];
+        (data["undeclared"].take(), data["unnamed"].take())
+    }
+
     /// Returns the code of each failure in the JSON document.
     fn codes(&self) -> Vec<String> {
+        self.failures("code")
+    }
+
+    /// Returns the message of each failure in the JSON document.
+    fn messages(&self) -> Vec<String> {
+        self.failures("message")
+    }
+
+    /// Returns the text `field` of each failure in the JSON document.
+    fn failures(&self, field: &str) -> Vec<String> {
         let document: Value = serde_json::from_str(&self.stdout).unwrap();
         document["failures"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|failure| failure["code"].as_str().unwrap().to_owned())
+            .map(|failure| failure[field].as_str().unwrap().to_owned())
             .collect()
     }
 }
@@ -132,7 +149,7 @@ fn without_a_mode_the_file_decides_it() {
 }
 
 #[test]
-fn each_finding_prints_at_its_line_after_the_undeclared_names() {
+fn each_finding_prints_at_its_line_after_the_lines_of_the_names_left_out() {
     verify(
         Path::new(FIXTURES),
         &["--env-file", ".env.broken", "--mode", "production"],
@@ -141,7 +158,7 @@ fn each_finding_prints_at_its_line_after_the_undeclared_names() {
         1,
         ".env.broken does not satisfy starmap.toml in production mode.\n",
         "\
-.env.broken sets SHELF_COLOUR, which starmap.toml does not declare.
+Line 4 of .env.broken holds a name that is not in starmap.toml. verify does not print it, because it can be part of a secret that the file sets.
 error: .env.broken gives SHELF_CATALOGUE_URL no value, and starmap.toml requires it in production mode
   help:  set SHELF_CATALOGUE_URL in .env.broken
   code:  starmap::variable::missing
@@ -183,7 +200,8 @@ fn the_json_holds_the_names_the_places_and_no_value() {
                 "digest": null,
                 "mode": "production",
                 "variables": 7,
-                "undeclared": ["SHELF_COLOUR"],
+                "undeclared": [],
+                "unnamed": [4],
             },
             "failures": [
                 {
@@ -214,6 +232,7 @@ fn the_json_holds_the_names_the_places_and_no_value() {
     );
     assert_eq!(passing.code, 0);
     assert_eq!(passing.codes(), [""; 0]);
+    assert_eq!(passing.outside(), (json!([]), json!([])));
 }
 
 #[test]
@@ -249,6 +268,63 @@ fn the_second_half_of_a_wrapped_value_that_reads_as_a_name_prints_as_run_prints_
         ".env.staging sets madeupsecondhalf, which starmap.toml does not declare.\n"
     );
     assert!(!ran.stdout.contains("madeup"));
+}
+
+/// What `verify` prints on standard output for an env file that fails in
+/// production mode.
+const FAILS: &str = ".env.staging does not satisfy starmap.toml in production mode.\n";
+
+/// The finding of a secret on line 4 of the env file.
+const SECRET_ON_LINE_4: &str = "\
+error: .env.staging:4 sets SHELF_MIRROR_TOKEN, which starmap.toml declares as a secret
+  help:  remove SHELF_MIRROR_TOKEN from .env.staging
+  code:  starmap::dotenv::secret
+";
+
+#[test]
+fn the_second_half_of_a_wrapped_secret_has_its_line_number_and_no_name() {
+    let args = ["--env-file", ".env.staging", "--mode", "production"];
+    let dir = checkout(
+        SPEC,
+        &format!("{PRODUCTION}SHELF_MIRROR_TOKEN=madeupfirsthalf\nmadeupsecondhalf==\n"),
+    );
+    verify(dir.path(), &args).printed(
+        1,
+        FAILS,
+        &format!(
+            "Line 5 of .env.staging holds a name that is not in starmap.toml. verify does not print it, because it can be part of a secret that the file sets.\n{SECRET_ON_LINE_4}"
+        ),
+    );
+    // The secret alone leaves no name out, so no line number prints.
+    let dir = checkout(
+        SPEC,
+        &format!("{PRODUCTION}SHELF_MIRROR_TOKEN=madeupfirsthalf\n"),
+    );
+    verify(dir.path(), &args).printed(1, FAILS, SECRET_ON_LINE_4);
+}
+
+#[test]
+fn the_lines_of_a_longer_secret_and_of_an_unknown_variable_share_one_sentence() {
+    let args = ["--env-file", ".env.staging", "--mode", "production"];
+    let rest = "madeuptwo=x\nmadeupthree=y\nmadeupfour==\nSHELF_COLOUR=teal\n";
+    let dir = checkout(
+        SPEC,
+        &format!("{PRODUCTION}SHELF_MIRROR_TOKEN=madeupone\n{rest}"),
+    );
+    verify(dir.path(), &args).printed(
+        1,
+        FAILS,
+        &format!(
+            "Lines 5, 6, 7 and 8 of .env.staging hold names that are not in starmap.toml. verify does not print them, because they can be part of a secret that the file sets.\n{SECRET_ON_LINE_4}"
+        ),
+    );
+    // Without a line that sets the secret, the same lines have their names.
+    let dir = checkout(SPEC, &format!("{PRODUCTION}{rest}"));
+    verify(dir.path(), &args).printed(
+        0,
+        PASSES,
+        ".env.staging sets madeuptwo, madeupthree, madeupfour, SHELF_COLOUR, which starmap.toml does not declare.\n",
+    );
 }
 
 #[test]
@@ -713,10 +789,274 @@ fn silent(spec: &str, env: &str) {
                 ("standard error", &ran.stderr),
                 ("the usage log", &ran.log),
             ] {
-                assert!(!text.contains("zq"), "{args:?} of {env} on {place}: {text}");
+                assert!(
+                    !text.to_lowercase().contains("zq"),
+                    "{args:?} of {env} on {place}: {text}"
+                );
             }
         }
     }
+}
+
+/// The spec of the tests of a wrapped secret: [`kinds`], a generated
+/// variable and a listed family whose members are whole numbers.
+fn secrets() -> String {
+    let generated = variable(
+        "SHELF_SESSION_KEY",
+        "\"optional\"",
+        "withheld",
+        "source = \"generated\"",
+    );
+    let limits = "[families.SHELF_LIMIT]\npurpose = \"The most loans of one branch.\"\ntype = { integer = { min = 1, max = 9 } }\nunset = \"optional\"\nshow = \"shown\"\nsource = \"setting\"\nkeys = [\"NORTH\"]\n";
+    format!("{}\n{generated}{limits}", kinds())
+}
+
+/// Runs `verify --json` on `env` against `spec`.
+fn document(spec: &str, env: &str) -> Ran {
+    let dir = checkout(spec, env);
+    verify(dir.path(), &["--env-file", ".env.staging", "--json"])
+}
+
+/// An env file that sets a secret, what `verify` gives for it, and what it
+/// gives for the same file with a comment in place of the secret's lines.
+struct Wrapped {
+    /// The first line of the secret, which starts with its name.
+    secret: &'static str,
+    /// The lines before and after it.
+    around: (&'static str, &'static str),
+    /// The line numbers that stand for the names left out.
+    unnamed: &'static [usize],
+    /// The codes of the findings besides the secret's own.
+    codes: &'static [&'static str],
+    /// The undeclared names of the twin.
+    undeclared: &'static [&'static str],
+    /// The names in the messages of the twin's findings.
+    found: &'static [&'static str],
+}
+
+#[test]
+fn no_part_of_a_declared_secret_prints_and_the_twin_without_the_secret_has_its_names() {
+    const INVALID: &str = "starmap::variable::invalid";
+    let cases = [
+        // A whole value, in each form that the format has.
+        Wrapped {
+            secret: "SHELF_MIRROR_TOKEN=zq1",
+            around: ("", ""),
+            unnamed: &[],
+            codes: &[],
+            undeclared: &[],
+            found: &[],
+        },
+        Wrapped {
+            secret: "export SHELF_MIRROR_TOKEN='zq1 # zq2=zq3'",
+            around: ("", "zq4=zq5\n"),
+            unnamed: &[2],
+            codes: &[],
+            undeclared: &["zq4"],
+            found: &[],
+        },
+        Wrapped {
+            secret: "SHELF_MIRROR_TOKEN=\"zq1\" # zq2",
+            around: ("", "export zq3='zq4'\n"),
+            unnamed: &[2],
+            codes: &[],
+            undeclared: &["zq3"],
+            found: &[],
+        },
+        // Four lines, with a marker in each name and each value.
+        Wrapped {
+            secret: "SHELF_MIRROR_TOKEN=zq1",
+            around: ("", "zq2=zq3\nzq4=zq5\nzq6==\n"),
+            unnamed: &[2, 3, 4],
+            codes: &[],
+            undeclared: &["zq2", "zq4", "zq6"],
+            found: &[],
+        },
+        // A generated variable, and an empty first line.
+        Wrapped {
+            secret: "SHELF_SESSION_KEY=zq1",
+            around: ("", "zq2==\n"),
+            unnamed: &[2],
+            codes: &[],
+            undeclared: &["zq2"],
+            found: &[],
+        },
+        Wrapped {
+            secret: "SHELF_MIRROR_TOKEN=",
+            around: ("", "zq1==\n"),
+            unnamed: &[2],
+            codes: &[],
+            undeclared: &["zq1"],
+            found: &[],
+        },
+        // Names above and below the secret, with blank lines and comments
+        // between them. A copy of the secret can be above it.
+        Wrapped {
+            secret: "SHELF_MIRROR_TOKEN=zq1",
+            around: ("# SHELF_MIRROR_TOKEN=zq1\nzq2==\n\n", "\n# zq3\nzq2==\n"),
+            unnamed: &[2, 7],
+            codes: &[],
+            undeclared: &["zq2", "zq2"],
+            found: &[],
+        },
+        // A later line repeats the value as a name, or as the value of a
+        // variable that passes, that is refused or that decides the mode.
+        Wrapped {
+            secret: "SHELF_MIRROR_TOKEN=zq1",
+            around: ("", "zq1=zq1\nSHELF_TITLE=zq1\n"),
+            unnamed: &[2],
+            codes: &[],
+            undeclared: &["zq1"],
+            found: &[],
+        },
+        Wrapped {
+            secret: "SHELF_MIRROR_TOKEN=zq1",
+            around: ("", "SHELF_PAGE_SIZE=zq1\nSHELF_ENV=zq1\n"),
+            unnamed: &[],
+            codes: &[INVALID, INVALID],
+            undeclared: &[],
+            found: &["SHELF_ENV", "SHELF_PAGE_SIZE"],
+        },
+        // A later line reads as a member of an open family, which is
+        // refused once for each name and can be on two lines.
+        Wrapped {
+            secret: "SHELF_MIRROR_TOKEN=zq1",
+            around: ("SHELF_DB_URL_ZQ2=zq3\n", "zq4=\nSHELF_DB_URL_ZQ2=zq5\n"),
+            unnamed: &[1, 3, 4],
+            codes: &[],
+            undeclared: &["zq4"],
+            found: &["SHELF_DB_URL_ZQ2"],
+        },
+        // A later line reads as a member of a listed family with a key that
+        // the spec does not list.
+        Wrapped {
+            secret: "SHELF_MIRROR_TOKEN=zq1",
+            around: ("", "SHELF_TOKEN_ZQ2=zq3\n"),
+            unnamed: &[2],
+            codes: &[],
+            undeclared: &[],
+            found: &["SHELF_TOKEN_ZQ2"],
+        },
+        // The spec lists the key NORTH, so the member keeps its finding.
+        Wrapped {
+            secret: "SHELF_MIRROR_TOKEN=zq1",
+            around: ("", "SHELF_LIMIT_NORTH=zq2\nSHELF_LIMIT_ZQ3=4\n"),
+            unnamed: &[3],
+            codes: &[INVALID],
+            undeclared: &[],
+            found: &["SHELF_LIMIT_NORTH", "SHELF_LIMIT_ZQ3"],
+        },
+    ];
+    let spec = secrets();
+    assert_eq!(codes(&spec, ""), [""; 0]);
+    let env = |case: &Wrapped| {
+        let (above, below) = case.around;
+        format!("{above}{}\n{below}", case.secret)
+    };
+    for case in &cases {
+        silent(&spec, &env(case));
+    }
+    for case in &cases {
+        let env = env(case);
+        let ran = document(&spec, &env);
+        assert_eq!(ran.code, 1, "{env}");
+        assert_eq!(ran.outside(), (json!([]), json!(case.unnamed)), "{env}");
+        let mut codes = ran.codes();
+        let secret = codes
+            .iter()
+            .position(|code| code == "starmap::dotenv::secret");
+        codes.remove(secret.unwrap());
+        assert_eq!(codes, case.codes, "{env}");
+
+        let (above, below) = case.around;
+        let twin = format!("{above}# no secret\n{below}");
+        let ran = document(&spec, &twin);
+        assert_eq!(ran.code, i32::from(!case.found.is_empty()), "{twin}");
+        assert_eq!(ran.outside(), (json!(case.undeclared), json!([])), "{twin}");
+        let messages = ran.messages();
+        assert_eq!(messages.len(), case.found.len(), "{twin}: {messages:?}");
+        for (message, name) in messages.iter().zip(case.found) {
+            assert!(message.contains(name), "{twin}: {message}");
+        }
+    }
+}
+
+#[test]
+fn a_secret_that_a_malformed_line_cuts_has_only_the_number_of_that_line() {
+    // Each secret is cut on the line that the number names, and its twin
+    // holds the same markers in lines of the format.
+    let cases = [
+        ("SHELF_MIRROR_TOKEN=zq1\nzq2\n", 5, "zq2=\n"),
+        ("SHELF_MIRROR_TOKEN=zq1\nzq2/zq3==\n", 5, "zq2=zq3\n"),
+        ("SHELF_MIRROR_TOKEN=zq1\nzq2=zq3'\n", 5, "zq2='zq3'\n"),
+        ("SHELF_MIRROR_TOKEN=zq1\nzq2=zq3\nzq4 zq5=\n", 6, "zq2=\n"),
+        ("SHELF_MIRROR_TOKEN='zq1\nzq2=zq3'\n", 4, "zq2=zq3\n"),
+        ("SHELF_MIRROR_TOKEN=\"zq1\nzq2\"\n", 4, "zq2=\n"),
+        ("SHELF_MIRROR_TOKEN=\"zq1\\nzq2\"\n", 4, "zq2=\n"),
+        ("SHELF_MIRROR_TOKEN='zq1' zq2\n", 4, "zq2=\n"),
+    ];
+    let spec = secrets();
+    for (secret, line, rest) in cases {
+        let env = format!("{PRODUCTION}{secret}");
+        silent(&spec, &env);
+        let dir = checkout(&spec, &env);
+        verify(dir.path(), &["--env-file", ".env.staging"]).printed(
+            1,
+            "",
+            &format!(
+                "\
+error: .env.staging:{line} is not a line of the .env format
+  help:  write the line as NAME=value on one line, and put a value that holds spaces, # or quotes in single quotes, without escapes
+  code:  starmap::dotenv::syntax
+"
+            ),
+        );
+        let ran = document(&spec, &format!("{PRODUCTION}{rest}"));
+        assert_eq!(ran.code, 0, "{rest}");
+        assert_eq!(ran.outside(), (json!(["zq2"]), json!([])), "{rest}");
+    }
+}
+
+#[test]
+fn a_file_that_cannot_be_read_names_its_path_and_the_cause_and_no_part_of_a_secret() {
+    let secret = "SHELF_MIRROR_TOKEN=zq1\nzq2==\n";
+    let dir = checkout(SPEC, secret);
+    let file = dir.path().join(".env.staging");
+    let args = ["--env-file", ".env.staging"];
+    let over = format!("{secret}{}", "zq3=\n".repeat(256 * 1024 / 5));
+    let bytes = [secret.as_bytes(), b"zq3=\xff\n"].concat();
+    for (text, cause) in [
+        (over.into_bytes(), "the file is over 256 KiB"),
+        (bytes, "the file is not UTF-8 text"),
+    ] {
+        fs::write(&file, text).unwrap();
+        let ran = verify(dir.path(), &args);
+        ran.printed(
+            1,
+            "",
+            &format!(
+                "\
+error: .env.staging cannot be read
+  cause: {cause}
+  help:  give --env-file a readable text file of at most 256 KiB
+  code:  starmap::dotenv::unreadable
+"
+            ),
+        );
+        let json = verify(dir.path(), &["--env-file", ".env.staging", "--json"]);
+        assert!(!json.stdout.contains("zq"), "{}", json.stdout);
+        assert!(!json.log.contains("zq"), "{}", json.log);
+    }
+    fs::write(&file, secret).unwrap();
+    let ran = verify(dir.path(), &args);
+    assert!(
+        ran.stderr.contains("Line 2 of .env.staging")
+            && ran
+                .stderr
+                .contains(".env.staging:1 sets SHELF_MIRROR_TOKEN"),
+        "{}",
+        ran.stderr
+    );
 }
 
 #[test]

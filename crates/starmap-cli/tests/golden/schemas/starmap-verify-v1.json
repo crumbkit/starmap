@@ -667,10 +667,19 @@
           "type": "string"
         },
         "undeclared": {
-          "description": "The names that the env file sets and the spec does not declare, which are no failure.",
+          "description": "The names that the env file sets and the spec does not declare, which are no failure. Empty when the file sets a declared secret.",
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "unnamed": {
+          "description": "The numbers of the lines whose names are left out: when the file sets a declared secret, each name that is not in the spec can be part of that secret. Empty when the file sets none.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0
           }
         },
         "variables": {
@@ -686,7 +695,8 @@
         "digest",
         "mode",
         "variables",
-        "undeclared"
+        "undeclared",
+        "unnamed"
       ]
     }
   }

@@ -2,12 +2,15 @@
 //! [`starmap::check`] refuses, without each finding of a variable that
 //! something else supplies when the program starts.
 
+use std::collections::BTreeSet;
+
 use starmap::{
     Bindings, Bound, Declaration, Empty, GroupName, Mode, Name, Problem, Source, Spec, Unset,
     Variable, Verdict,
 };
 
 use super::finding::{Files, Finding, Gap};
+use super::outside::{Outside, holds_key};
 use crate::dotenv::Entries;
 
 /// How many declared variables get their value from each place. The four
@@ -22,6 +25,14 @@ pub(super) struct Origins {
     pub(super) default: u64,
     /// The variable stays unset.
     pub(super) unset: u64,
+}
+
+/// What verify says about an env file.
+pub(super) struct Judgement {
+    /// Each reason why the file does not satisfy the spec.
+    pub(super) findings: Vec<Finding>,
+    /// The names of the file that the spec does not hold.
+    pub(super) outside: Outside,
 }
 
 /// An env file beside the spec and the mode that it is judged in.
@@ -39,8 +50,10 @@ impl Judged<'_> {
     /// Returns each reason why the file does not satisfy the spec: the
     /// findings of the declared variables in the spec's order, then those
     /// of the members of families, and then the mode when the file decides
-    /// `decided` and the caller named the other one.
-    pub(super) fn findings(&self, decided: Mode) -> Vec<Finding> {
+    /// `decided` and the caller named the other one. A member whose name can
+    /// be part of a secret has its line among the names outside the spec in
+    /// place of a finding.
+    pub(super) fn judge(&self, decided: Mode) -> Judgement {
         let refused: Vec<starmap::Finding> =
             match starmap::check(self.spec, self.bindings, self.mode) {
                 Verdict::Ready(_) => Vec::new(),
@@ -58,10 +71,16 @@ impl Judged<'_> {
                 findings.extend(self.incomplete(name, variable, &refused));
             }
         }
+        let mut unnamed = BTreeSet::new();
         for finding in &refused {
-            if let Some(Declaration::Member { family, key }) = self.spec.declared(&finding.name)
-                && !(matches!(finding.problem, Problem::Missing { .. })
-                    && self.is_supplied(&finding.name, family.variable()))
+            let Some(Declaration::Member { family, key }) = self.spec.declared(&finding.name)
+            else {
+                continue;
+            };
+            if self.entries.sets_secret() && !holds_key(family, key) {
+                unnamed.insert(finding.name.clone());
+            } else if !(matches!(finding.problem, Problem::Missing { .. })
+                && self.is_supplied(&finding.name, family.variable()))
             {
                 let line = self.line(&finding.name, family.variable());
                 findings.push(Finding::member(finding, key, line, self.files));
@@ -70,7 +89,10 @@ impl Judged<'_> {
         if decided != self.mode {
             findings.extend(self.mode_differs(decided));
         }
-        findings
+        Judgement {
+            findings,
+            outside: Outside::new(self.entries, &unnamed),
+        }
     }
 
     /// Returns the finding that the variable `name` has apart from its

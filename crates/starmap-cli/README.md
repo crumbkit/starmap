@@ -21,7 +21,9 @@ decide. `starmap verify --env-file <FILE>` checks that an env file gives
 every variable a value that fits, in the mode that `--mode` names or the
 file decides. It reads no value from the shell and looks up no secret, and
 it prints names and line numbers of the file and none of the text after the
-first `=` of a line. `starmap explain` prints each declared variable with its type,
+first `=` of a line. When the file sets a declared secret, it prints only
+names that are in the spec, because any other name can be part of a secret
+that wraps onto more lines. `starmap explain` prints each declared variable with its type,
 unset rule, source and value in the shell, and prints a withheld value as
 eight dots. `starmap diff <REVISION>` compares `starmap.toml` with the file
 at the same path in a git revision, and lists each variable that was added
