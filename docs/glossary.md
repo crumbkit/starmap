@@ -143,8 +143,8 @@ Each place a value comes from follows the rule:
 
 - The process environment is checked by each variable's type. A variable
   whose name is not Unicode is ignored, as an undeclared name is.
-- A `.env` file must be UTF-8 as a whole, or `starmap run` refuses it as
-  unreadable.
+- A `.env` file must be UTF-8 as a whole, or `starmap run` and
+  `starmap verify` refuse it as unreadable.
 - `starmap run --set` takes only Unicode text, and refuses an argument that
   is not before it reads the spec.
 - A value from a resolver or a provider is text, so it is always Unicode.
@@ -587,7 +587,8 @@ member's whole name has at most 128 bytes. A family's keys are open, so any
 key is a member, unless the file lists them with `keys = ["ACME",
 "GLOBEX"]`. A listed family's members are exactly its keys, and a value
 whose key it does not list is the finding `Problem::UnlistedKey`, which
-`starmap run` reports with the code `starmap::family::unlisted_key`. A
+`starmap run` and `starmap verify` report with the code
+`starmap::family::unlisted_key`. A
 listed key that breaks the key rule fails with `starmap::spec::bad_value`.
 
 No family has a default, because a default would apply to keys that nobody
@@ -654,7 +655,8 @@ group and the members that are set. A member that is missing because it is
 required gets only that finding. A group that is wholly unset or wholly
 set passes. A member may be required in production and optional locally;
 the group is then required in production and all or none locally.
-`starmap run` reports the finding with the code `starmap::group::incomplete`,
+`starmap run` and `starmap verify` report the finding with the code
+`starmap::group::incomplete`,
 and `#[derive(Env)]` refuses the read with the same text when the struct
 reads the unset member, as the [scoped read](#scoped-read) entry says.
 
@@ -666,6 +668,45 @@ members in the file's order. A file without groups keeps its digest.
 column, and `starmap explain --json` leaves the field out for a variable
 without one. `starmap diff` reports a variable that joins, leaves or
 changes group as a change of the field `group`.
+
+## env file
+
+An env file holds `NAME=value` lines that give variables their values in one
+environment, such as `.env` or `.env.staging`. `starmap run` reads the
+`.env` beside the spec, and `starmap verify --env-file <FILE>` checks any
+env file against the spec. Both read the same format: one line for each
+variable, an optional `export ` before the name, a value that may stand in
+single or double quotes, blank lines and `#` comments. A file holds at most
+256 KiB, and a larger one is refused with `starmap::dotenv::unreadable`.
+
+`starmap verify` takes values from the file alone and judges them with
+`starmap::check`, in the mode that `--mode` names or else the mode that the
+file decides. A variable is supplied when the file leaves it out and
+something else gives it a value as the program starts: the bind of a secret,
+a generated value, a provider, a path bind, or the shell for a required
+inherited variable. verify looks none of these up, and a supplied variable
+counts as set in its group. A secret or generated variable that the file
+sets is refused with `starmap::dotenv::secret`, and a required secret
+without a bind with `starmap::secret::unbound`. When `--mode` names one mode
+and the file decides the other, verify fails with
+`starmap::dotenv::mode_differs`, unless the shell supplies the mode
+variable.
+
+verify prints names and line numbers of the file, and never what it reads as
+a value, which is the text after the first `=` of a line. A secret that wraps
+onto more lines can have a line that reads as `NAME=value`, where the name is
+part of the secret. When any line of the file sets a secret or generated
+variable, verify therefore prints only names that are in the spec. One note
+gives the line number of each undeclared name and of each refused member of a
+family whose key the spec does not list, and that member has no finding of
+its own. `--json` gives these numbers as `unnamed` and leaves `undeclared`
+empty. When no line sets one, verify lists each undeclared name and reports
+each refused member by name.
+
+Part of a value can still appear in two cases. When no line of the file sets
+a declared secret, a value that wraps onto a line that reads as a name has
+that name printed, as `starmap run` prints it. An env file passed to `--spec`
+by mistake is read as a spec, and the error shows lines of it.
 
 ## built-in variable
 

@@ -3,7 +3,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use clap::builder::{NonEmptyStringValueParser, TypedValueParser as _};
+use clap::builder::{NonEmptyStringValueParser, PossibleValuesParser, TypedValueParser as _};
 use clap::{Args, Parser, Subcommand};
 use crumbkit::commands::{COMMANDS_LIST, CommandsList};
 use crumbkit::completion::{
@@ -16,13 +16,14 @@ use crumbkit::tool::{Exit, Failures};
 use crumbkit::{Call, DryRun, NoInput, Tool, ViewFlags};
 use crumbkit_skills::{Skill, skills_command};
 use crumbkit_usage::{SELF_USAGE, SelfUsage};
-use starmap::Name;
+use starmap::{Mode, Name};
 use starmap_resolve::WorkspaceName;
 
 use crate::check::CHECK;
 use crate::diff::DIFF;
 use crate::explain::EXPLAIN;
 use crate::init::INIT;
+use crate::verify::VERIFY;
 
 /// Write, check, explain and run the environment variables that an
 /// application declares in starmap.toml.
@@ -44,9 +45,9 @@ pub struct Cli {
 }
 
 /// The `starmap` command's goal headings, root verbs, leaves and their
-/// examples. `init`, `check`, `explain`, `diff` and `run` sit directly under
-/// the root, because a person types `starmap check` as one step of their
-/// work.
+/// examples. `init`, `check`, `verify`, `explain`, `diff` and `run` sit
+/// directly under the root, because a person types `starmap check` as one
+/// step of their work.
 pub const TOOL: Tool = Tool::new().help(HELP).failures(FAILURES);
 
 /// The goal headings, root verbs and leaves of the `starmap` command.
@@ -54,7 +55,10 @@ const HELP: Help = Help::new()
     .groups(&[Group::new(
         &[],
         &[
-            Goal::new("Write and check starmap.toml", &["init", "check"]),
+            Goal::new(
+                "Write and check starmap.toml",
+                &["init", "check", "verify"],
+            ),
             Goal::new("Run a program with its environment", &["run"]),
             Goal::new("Read the variables", &["explain", "diff"]),
             Goal::new("Explore commands", &["commands", "schemas", "self"]),
@@ -63,7 +67,7 @@ const HELP: Help = Help::new()
         ],
     )])
     .root_verbs(
-        &["init", "check", "explain", "diff", "run"],
+        &["init", "check", "verify", "explain", "diff", "run"],
         "starmap acts on one file, starmap.toml, so its commands need no resource word.",
     )
     .leaves(&[
@@ -92,6 +96,19 @@ const HELP: Help = Help::new()
             ])
             .effects(Effects::read_only())
             .document(CHECK),
+        Leaf::new(&["verify"])
+            .examples(&[
+                Example::new(
+                    &["--env-file", ".env"],
+                    "Check .env in the mode that the file decides",
+                ),
+                Example::new(
+                    &["--env-file", ".env.staging", "--mode", "production"],
+                    "Check the env file of an environment that runs in production mode",
+                ),
+            ])
+            .effects(Effects::read_only())
+            .document(VERIFY),
         Leaf::new(&["explain"])
             .examples(&[
                 Example::new(&[], "Explain every variable and its value in this shell"),
@@ -250,6 +267,30 @@ pub(crate) enum Verb {
     /// and printed as typed. A named directory that does not exist fails,
     /// where a missing default src has no reads.
     Check(CheckArgs),
+    /// Check that an env file gives each variable of starmap.toml a value
+    /// that fits.
+    ///
+    /// verify judges the env file that --env-file names, and starmap check
+    /// judges starmap.toml itself. verify takes values from that file alone
+    /// and reads no variable of the shell. It prints names and line numbers
+    /// from the file, and never the text after the first = of a line.
+    ///
+    /// When the file sets a secret or a generated variable, verify prints
+    /// only names that are in starmap.toml. Any other name can be part of a
+    /// secret that wraps onto more lines, so verify gives its line number.
+    /// When the file sets none, verify names each variable that starmap.toml
+    /// does not declare, which is no failure, and a value that wraps onto a
+    /// line that reads as NAME=value has that name printed.
+    ///
+    /// A secret with a bind, a generated value, a value that a host
+    /// provides, a path bind and a required inherited variable count as
+    /// supplied when the program starts, and verify looks none of them up.
+    /// verify fails for a secret or a generated variable that the file
+    /// sets, and for a required secret without a bind.
+    ///
+    /// Without --mode, the file decides the mode, as it does for starmap
+    /// run. With --mode, verify fails when the file decides the other mode.
+    Verify(VerifyArgs),
     /// Describe each declared variable and the value it has in this shell.
     Explain(ExplainArgs),
     /// List each variable that was added, changed or removed since a git
@@ -395,6 +436,31 @@ pub(crate) struct CheckArgs {
     /// Scan this source directory, in place of the default directories; repeat the option to scan several
     #[arg(long, value_name = "DIR", value_parser = NonEmptyStringValueParser::new().map(PathBuf::from))]
     pub(crate) src: Vec<PathBuf>,
+}
+
+/// The arguments of `starmap verify`.
+#[derive(Debug, Args)]
+pub(crate) struct VerifyArgs {
+    /// Check this env file, which holds NAME=value lines
+    #[arg(long, value_name = "FILE")]
+    pub(crate) env_file: PathBuf,
+
+    /// Check the file for this mode; default: the mode that the file decides
+    #[arg(long, value_name = "MODE", value_parser = PossibleValuesParser::new(["local", "production"]).map(|word| parse_mode(&word)))]
+    pub(crate) mode: Option<Mode>,
+
+    /// The file that holds the spec.
+    #[command(flatten)]
+    pub(crate) file: SpecFile,
+}
+
+/// Returns the mode that `word`, a possible value of `--mode`, names.
+fn parse_mode(word: &str) -> Mode {
+    if word == "production" {
+        Mode::Production
+    } else {
+        Mode::Local
+    }
 }
 
 /// The arguments of `starmap explain`.

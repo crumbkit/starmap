@@ -1,6 +1,7 @@
 //! Reading the `.env` file beside the spec, which `starmap run` takes
-//! setting, inherited and provided values from. It is the only module that
-//! opens `.env`, and apps never read the file themselves.
+//! setting, inherited and provided values from, and the env file that
+//! `starmap verify` checks. It is the only module that opens an env file,
+//! and apps never read the file themselves.
 //!
 //! starmap reads a small part of the `.env` format: `NAME=value` lines, an
 //! optional `export ` before the name, values in single or double quotes,
@@ -45,10 +46,62 @@ pub(crate) struct DotEnv {
     pub(crate) undeclared: Vec<String>,
 }
 
-/// A `.env` file that `starmap run` refuses.
+/// What an env file holds, as [`entries`] reads it against a spec. It
+/// refuses no secret, so the caller decides about one.
+#[derive(Debug, Default)]
+pub(crate) struct Entries {
+    /// Each value of a declared variable that an env file may give, in the
+    /// file's order.
+    pub(crate) values: Vec<Entry>,
+    /// Each line that sets a variable with a secret or generated source, in
+    /// the file's order, without its value.
+    pub(crate) secrets: Vec<SecretLine>,
+    /// Each line whose name the spec does not declare, in the file's order,
+    /// without its value.
+    pub(crate) undeclared: Vec<UndeclaredLine>,
+}
+
+impl Entries {
+    /// Whether a line of the file sets a secret or generated variable. A
+    /// name that the spec does not hold can then be part of that secret.
+    pub(crate) fn sets_secret(&self) -> bool {
+        !self.secrets.is_empty()
+    }
+}
+
+/// One line of an env file that gives a declared variable a value.
+#[derive(Debug)]
+pub(crate) struct Entry {
+    /// The variable, or the member of a family.
+    pub(crate) name: Name,
+    /// The value, whose bytes are zeroed when the entry is dropped.
+    pub(crate) value: Zeroizing<String>,
+    /// The number of the line, counted from 1.
+    pub(crate) line: usize,
+}
+
+/// One line of an env file that sets a secret or generated variable.
+#[derive(Debug)]
+pub(crate) struct SecretLine {
+    /// The variable.
+    pub(crate) name: Name,
+    /// The number of the line, counted from 1.
+    pub(crate) line: usize,
+}
+
+/// One line of an env file whose name the spec does not declare.
+#[derive(Debug)]
+pub(crate) struct UndeclaredLine {
+    /// The name, which is part of a value when a value wraps onto this line.
+    pub(crate) name: String,
+    /// The number of the line, counted from 1.
+    pub(crate) line: usize,
+}
+
+/// An env file that starmap refuses.
 #[derive(Debug, Failure)]
 pub(crate) enum DotEnvFailure {
-    /// The file exists and cannot be read, or is over [`MAX_BYTES`].
+    /// The file cannot be read, is over [`MAX_BYTES`] or is not UTF-8 text.
     #[failure(
         code = DOTENV_UNREADABLE,
         hint = "make {file} a readable text file of at most 256 KiB",
@@ -122,32 +175,74 @@ impl std::error::Error for DotEnvFailure {
 /// the file sets, or the one failure of a file that cannot be read or
 /// parsed.
 pub(crate) fn read(file: &Path, spec: &Spec) -> Result<DotEnv, Vec<DotEnvFailure>> {
+    let entries = match entries(file, spec) {
+        Ok(entries) => entries,
+        Err(DotEnvFailure::Unreadable { error, .. }) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok(DotEnv::default());
+        }
+        Err(failure) => return Err(vec![failure]),
+    };
+    if entries.sets_secret() {
+        let file = file.display().to_string();
+        let refused = entries.secrets.into_iter();
+        Err(refused
+            .map(|SecretLine { name, .. }| DotEnvFailure::Secret {
+                name,
+                file: file.clone(),
+            })
+            .collect())
+    } else {
+        let undeclared = entries.undeclared.into_iter();
+        Ok(DotEnv {
+            values: entries.values.iter().map(Entry::pair).collect(),
+            undeclared: undeclared.map(|entry| entry.name).collect(),
+        })
+    }
+}
+
+impl Entry {
+    /// Returns the variable and its value as [`starmap::capture`] takes
+    /// them.
+    pub(crate) fn pair(&self) -> (OsString, OsString) {
+        (
+            OsString::from(self.name.as_str()),
+            OsString::from(self.value.as_str()),
+        )
+    }
+}
+
+/// Reads the env file `file` and returns what it holds for `spec`. The
+/// file's bytes and the value of each secret are zeroed once read.
+///
+/// # Errors
+///
+/// Returns [`DotEnvFailure::Unreadable`] for a file that is missing, cannot
+/// be read, is over [`MAX_BYTES`] or is not UTF-8 text, and
+/// [`DotEnvFailure::Syntax`] for the first line that does not follow the
+/// `.env` format.
+pub(crate) fn entries(file: &Path, spec: &Spec) -> Result<Entries, DotEnvFailure> {
     let shown = file.display().to_string();
     let bytes = match files::read_capped(file, MAX_BYTES + 1) {
         Ok(bytes) => Zeroizing::new(bytes),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(DotEnv::default()),
-        Err(error) => return Err(vec![DotEnvFailure::Unreadable { file: shown, error }]),
+        Err(error) => return Err(DotEnvFailure::Unreadable { file: shown, error }),
     };
     if bytes.len() > MAX_BYTES {
         let error = io::Error::other("the file is over 256 KiB");
-        return Err(vec![DotEnvFailure::Unreadable { file: shown, error }]);
+        return Err(DotEnvFailure::Unreadable { file: shown, error });
     }
     let Ok(text) = std::str::from_utf8(&bytes) else {
         let error = io::Error::other("the file is not UTF-8 text");
-        return Err(vec![DotEnvFailure::Unreadable { file: shown, error }]);
+        return Err(DotEnvFailure::Unreadable { file: shown, error });
     };
-    let mut dotenv = DotEnv::default();
-    let mut secrets = Vec::new();
-    for (number, line) in text.lines().enumerate() {
-        let Some((key, value)) = entry(line).map_err(|()| {
-            let at = format!("{shown}:{}", number + 1);
-            vec![DotEnvFailure::Syntax { at }]
+    let mut entries = Entries::default();
+    for (index, text) in text.lines().enumerate() {
+        let line = index + 1;
+        let Some((key, value)) = entry(text).map_err(|()| DotEnvFailure::Syntax {
+            at: format!("{shown}:{line}"),
         })?
         else {
             continue;
         };
-        let key = key.to_owned();
-        let value = Zeroizing::new(value.to_owned());
         // A member of a family is declared by its family, whose source is
         // never a secret.
         let declared = key.parse::<Name>().ok().and_then(|name| {
@@ -158,21 +253,19 @@ pub(crate) fn read(file: &Path, spec: &Spec) -> Result<DotEnv, Vec<DotEnvFailure
             Some((name, secret))
         });
         match declared {
-            None => dotenv.undeclared.push(key),
-            Some((name, true)) => secrets.push(DotEnvFailure::Secret {
-                name,
-                file: shown.clone(),
+            None => entries.undeclared.push(UndeclaredLine {
+                name: key.to_owned(),
+                line,
             }),
-            Some((_, false)) => dotenv
-                .values
-                .push((OsString::from(key), OsString::from(value.as_str()))),
+            Some((name, true)) => entries.secrets.push(SecretLine { name, line }),
+            Some((name, false)) => entries.values.push(Entry {
+                name,
+                value: Zeroizing::new(value.to_owned()),
+                line,
+            }),
         }
     }
-    if secrets.is_empty() {
-        Ok(dotenv)
-    } else {
-        Err(secrets)
-    }
+    Ok(entries)
 }
 
 /// Returns the name and value of one line of `.env`, or `None` for a

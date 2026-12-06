@@ -22,6 +22,7 @@ mod mode;
 mod run;
 mod scan;
 mod spec;
+mod verify;
 
 use std::ffi::OsString;
 use std::process::ExitCode;
@@ -62,6 +63,7 @@ where
             crumbkit::finish(output, init::INIT, listing)
         }
         Verb::Check(args) => crumbkit::finish(output, check::CHECK, check::check(&args, vars)),
+        Verb::Verify(args) => crumbkit::finish(output, verify::VERIFY, verify::verify(&args)),
         Verb::Explain(args) => {
             crumbkit::finish(output, explain::EXPLAIN, explain::explain(&args, vars))
         }

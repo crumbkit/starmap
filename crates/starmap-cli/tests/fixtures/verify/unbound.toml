@@ -1,0 +1,7 @@
+# A spec for starmap verify: a required secret without a bind.
+[variables.SHELF_UPSTREAM_TOKEN]
+purpose = "The token shelf sends to the upstream catalogue."
+type = "string"
+unset = "required"
+show = "withheld"
+source = "secret"
