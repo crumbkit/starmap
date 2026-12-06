@@ -5,7 +5,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-
+## [0.4.4](https://github.com/crumbkit/starmap/compare/v0.4.3...v0.4.4) - 2026-12-06
 ### Changed
 
 - starmap takes crumbkit 0.6.5.
