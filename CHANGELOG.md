@@ -19,6 +19,11 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   prints `starmap/verify/v1`, and a file that decides another mode than
   `--mode` names fails with the new code `starmap::dotenv::mode_differs`.
 
+### Changed
+
+- Cargo.lock takes serde_json 1.0.157, which fixes RUSTSEC-2026-0649 and
+  RUSTSEC-2026-0650.
+
 ## [0.4.4](https://github.com/crumbkit/starmap/compare/v0.4.3...v0.4.4) - 2026-12-06
 ### Added
 
