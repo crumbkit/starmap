@@ -5,6 +5,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+## [0.4.5](https://github.com/crumbkit/starmap/compare/v0.4.4...v0.4.5) - 2026-12-07
 ### Added
 
 - `starmap verify --env-file <FILE>` checks that an env file gives every
@@ -17,6 +18,11 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   wraps onto more lines appears. `--json`
   prints `starmap/verify/v1`, and a file that decides another mode than
   `--mode` names fails with the new code `starmap::dotenv::mode_differs`.
+
+### Changed
+
+- Cargo.lock takes serde_json 1.0.157, which fixes RUSTSEC-2026-0649 and
+  RUSTSEC-2026-0650.
 
 ## [0.4.4](https://github.com/crumbkit/starmap/compare/v0.4.3...v0.4.4) - 2026-12-06
 ### Added
