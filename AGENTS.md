@@ -32,3 +32,5 @@ Docs, comments and commit messages use plain declarative sentences with a
 named subject. Avoid "not X but Y", fragments, metaphors and closing
 flourishes. A stated limit says what it counts and what happens when it is
 hit. Commit messages describe changed behaviour.
+
+This paragraph exists only to push the file past the word limit so the required check can be seen failing on purpose here today.
