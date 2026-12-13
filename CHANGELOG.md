@@ -5,6 +5,18 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+
+- `starmap verify` gives line numbers in place of undeclared names whenever a
+  line of the env file sets a withheld variable or a member of a withheld
+  family, also with an empty value, where 0.4.5 did so only beside a secret or
+  generated variable. The rest of a wrapped withheld value that reads as a
+  name no longer prints. `--json` gives these lines in `unnamed` and leaves
+  `undeclared` empty. The note says "a withheld value" where it said "a
+  secret". A refused member of a family keeps its finding and its name unless
+  the file sets a secret or generated variable. `starmap run` still prints
+  each undeclared name.
+
 ## [0.4.5](https://github.com/crumbkit/starmap/compare/v0.4.4...v0.4.5) - 2026-12-07
 ### Added
 
@@ -13,9 +25,11 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or the file decides, and exits with 1 when it does not. It reads no value
   from the shell and looks up no secret. It prints the names and line numbers
   of the file, and none of the text after the first `=` of a line. When the
-  file sets a declared secret, it prints only names that are in starmap.toml
-  and gives the line number of each other one, so no part of a secret that
-  wraps onto more lines appears. `--json`
+  file sets a declared secret or generated variable, it prints only names
+  that are in starmap.toml. It gives the line number of each name that
+  starmap.toml does not declare and of each refused member of a family whose
+  key starmap.toml does not list, so no part of a secret that wraps onto more
+  lines appears. A member that the check accepts keeps its name. `--json`
   prints `starmap/verify/v1`, and a file that decides another mode than
   `--mode` names fails with the new code `starmap::dotenv::mode_differs`.
 

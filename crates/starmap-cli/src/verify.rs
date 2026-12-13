@@ -6,8 +6,9 @@
 //! else supplies when the program starts. It prints names and line numbers
 //! from the file and no value: it never reads the quote of a finding, which
 //! holds a shown value, or the mode's note, which holds the value of the
-//! mode variable. When the file sets a declared secret, verify prints no name
-//! that only the file holds, because the name can be part of the secret.
+//! mode variable. When the file sets a withheld variable, verify prints no
+//! name that only the file holds, because the name can be part of the
+//! withheld value.
 
 use std::fmt;
 use std::io;
@@ -35,7 +36,7 @@ pub(crate) const VERIFY: Document<Prose<Verified, Finding>> = Document::new(
     "starmap",
     "verify",
     1,
-    "An env file checked against a spec: both paths, the spec's digest and number of variables, the mode, and the names that the spec does not declare.",
+    "An env file checked against a spec: both paths, the spec's digest and number of variables, the mode, and the names that the spec does not declare or the numbers of the lines that hold them.",
 );
 
 /// An env file that was checked against a spec.
@@ -51,9 +52,9 @@ pub(crate) struct Verified {
     mode: ModeWord,
     /// How many variables the spec declares.
     variables: u64,
-    /// The names that the env file sets and the spec does not declare, which are no failure. Empty when the file sets a declared secret.
+    /// The names that the env file sets and the spec does not declare, which are no failure. Empty when the file sets a withheld variable or a member of a withheld family.
     undeclared: Vec<String>,
-    /// The numbers of the lines whose names are left out: when the file sets a declared secret, each name that is not in the spec can be part of that secret. Empty when the file sets none.
+    /// The numbers of the lines whose names are left out, because each can be part of a withheld value that the file sets: each line that sets a name the spec does not declare, and, when the file sets a secret or a generated variable, each line that sets a refused member of a family whose key the spec does not list. Empty when the file sets no withheld variable.
     unnamed: Vec<usize>,
     /// Where each declared variable gets its value, when the file satisfies
     /// the spec.
@@ -145,8 +146,8 @@ impl From<DotEnvFailure> for EnvFileFailure {
 /// one, and the env file that `--env-file` names, and checks the file's
 /// values in the mode that `--mode` names, or else in the mode that they
 /// decide. The note names each variable of the file that the spec does not
-/// declare, or gives only the line numbers when the file sets a declared
-/// secret.
+/// declare, or gives only the line numbers when the file sets a withheld
+/// variable.
 ///
 /// # Errors
 ///

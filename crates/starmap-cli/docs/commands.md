@@ -121,7 +121,7 @@ Check that an env file gives each variable of starmap.toml a value that fits.
 
 verify judges the env file that --env-file names, and starmap check judges starmap.toml itself. verify takes values from that file alone and reads no variable of the shell. It prints names and line numbers from the file, and never the text after the first = of a line.
 
-When the file sets a secret or a generated variable, verify prints only names that are in starmap.toml. Any other name can be part of a secret that wraps onto more lines, so verify gives its line number. When the file sets none, verify names each variable that starmap.toml does not declare, which is no failure, and a value that wraps onto a line that reads as NAME=value has that name printed.
+A variable that starmap.toml does not declare is no failure. verify prints its name, or only its line number when the file sets a withheld variable, because the name can be part of a withheld value that wraps onto more lines. When the file sets a secret or a generated variable, verify also gives only the line number of a refused member of a family whose key starmap.toml does not list. When the file sets no withheld variable, a value that wraps onto a line that reads as NAME=value has that name printed.
 
 A secret with a bind, a generated value, a value that a host provides, a path bind and a required inherited variable count as supplied when the program starts, and verify looks none of them up. verify fails for a secret or a generated variable that the file sets, and for a required secret without a bind.
 

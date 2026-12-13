@@ -1,11 +1,13 @@
 //! The names of an env file that the spec does not hold. verify prints them
-//! only when no line of the file sets a declared secret.
+//! only when no line of the file sets a withheld variable or a member of a
+//! withheld family.
 //!
-//! A secret that wraps onto more lines can have a line that reads as
-//! `NAME=value`, where the name is part of the secret. No rule tells such a
-//! name from a misspelt variable, so a file that sets a secret has only the
-//! line number of every name that the spec does not hold, also of those
-//! above the secret.
+//! A withheld value that wraps onto more lines can have a line that reads as
+//! `NAME=value`, where the name is part of the value. No rule tells such a
+//! name from a misspelt variable, so a file that sets a withheld variable
+//! has only the line number of every name that the spec does not hold, also
+//! of those above the withheld line. Every secret and generated variable is
+//! withheld.
 
 use std::collections::BTreeSet;
 
@@ -18,21 +20,22 @@ use crate::dotenv::Entries;
 /// them.
 #[derive(Debug)]
 pub(super) enum Outside {
-    /// The file sets no declared secret: each name that the spec does not
+    /// The file sets no withheld variable: each name that the spec does not
     /// declare, in the file's order.
     Named(Vec<String>),
-    /// The file sets a declared secret: the number of each line whose name
-    /// is left out, in the file's order.
+    /// The file sets a withheld variable: the number of each line whose
+    /// name is left out, in the file's order.
     Unnamed(Vec<usize>),
 }
 
 impl Outside {
     /// Returns what verify prints for the undeclared names of `entries` and
     /// for `members`, the refused members of families whose findings are
-    /// left out because the spec does not hold their names.
+    /// left out because the spec does not hold their names. judged.rs
+    /// leaves out such a finding only when the file sets a secret.
     pub(super) fn new(entries: &Entries, members: &BTreeSet<Name>) -> Self {
         let undeclared = entries.undeclared.iter();
-        if !entries.sets_secret() {
+        if !entries.sets_withheld() {
             return Self::Named(undeclared.map(|entry| entry.name.clone()).collect());
         }
         let members = entries
@@ -60,10 +63,10 @@ impl Outside {
             Self::Unnamed(lines) => match lines.as_slice() {
                 [] => None,
                 [line] => Some(format!(
-                    "Line {line} of {env} holds a name that is not in {spec}. verify does not print it, because it can be part of a secret that the file sets."
+                    "Line {line} of {env} holds a name that is not in {spec}. verify does not print it, because it can be part of a withheld value that the file sets."
                 )),
                 lines => Some(format!(
-                    "Lines {} of {env} hold names that are not in {spec}. verify does not print them, because they can be part of a secret that the file sets.",
+                    "Lines {} of {env} hold names that are not in {spec}. verify does not print them, because they can be part of a withheld value that the file sets.",
                     listed(lines)
                 )),
             },

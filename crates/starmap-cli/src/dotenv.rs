@@ -24,7 +24,7 @@ use std::io;
 use std::path::Path;
 
 use crumbkit::{Failure, Recovery};
-use starmap::{Name, Source, Spec};
+use starmap::{Name, Show, Source, Spec};
 use zeroize::Zeroizing;
 
 use crate::codes::{DOTENV_SECRET, DOTENV_SYNTAX, DOTENV_UNREADABLE};
@@ -59,6 +59,11 @@ pub(crate) struct Entries {
     /// Each line whose name the spec does not declare, in the file's order,
     /// without its value.
     pub(crate) undeclared: Vec<UndeclaredLine>,
+    /// The number of each line that sets a variable or a member of a family
+    /// that the spec declares with `show = "withheld"`, in the file's order.
+    /// Every secret and generated variable is withheld, so its line is here
+    /// too.
+    pub(crate) withheld: Vec<usize>,
 }
 
 impl Entries {
@@ -66,6 +71,13 @@ impl Entries {
     /// name that the spec does not hold can then be part of that secret.
     pub(crate) fn sets_secret(&self) -> bool {
         !self.secrets.is_empty()
+    }
+
+    /// Whether a line of the file sets a withheld variable or a member of a
+    /// withheld family, also with an empty value. A name that the spec does
+    /// not hold can then be part of that value.
+    pub(crate) fn sets_withheld(&self) -> bool {
+        !self.withheld.is_empty()
     }
 }
 
@@ -246,13 +258,18 @@ pub(crate) fn entries(file: &Path, spec: &Spec) -> Result<Entries, DotEnvFailure
         // A member of a family is declared by its family, whose source is
         // never a secret.
         let declared = key.parse::<Name>().ok().and_then(|name| {
+            let variable = spec.declared(&name)?.variable();
             let secret = matches!(
-                spec.declared(&name)?.variable().source(),
+                variable.source(),
                 Source::Secret { .. } | Source::Generated { .. }
             );
-            Some((name, secret))
+            let withheld = variable.show() == Show::Withheld;
+            Some((name, secret, withheld))
         });
-        match declared {
+        if let Some((_, _, true)) = declared {
+            entries.withheld.push(line);
+        }
+        match declared.map(|(name, secret, _)| (name, secret)) {
             None => entries.undeclared.push(UndeclaredLine {
                 name: key.to_owned(),
                 line,
