@@ -1,7 +1,6 @@
 //! The repository checks. Each check is a pure function from files to
 //! violations, so its tests need no file system.
 
-mod agents_words;
 mod rust_lines;
 
 use std::fmt;
@@ -47,7 +46,5 @@ impl fmt::Display for Violation {
 /// Runs every check over `files` and returns the violations in the order
 /// of the checks.
 pub(crate) fn run(files: &[File]) -> Vec<Violation> {
-    let mut violations = agents_words::check(files);
-    violations.extend(rust_lines::check(files));
-    violations
+    rust_lines::check(files)
 }

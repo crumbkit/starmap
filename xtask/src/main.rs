@@ -26,8 +26,7 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
 #[derive(Debug, PartialEq, Eq, Parser)]
 #[command(bin_name = "cargo xtask")]
 enum Cli {
-    /// Runs every repository check: the AGENTS.md word limit and the Rust
-    /// file length limit.
+    /// Runs every repository check: the Rust file length limit.
     Check,
 }
 

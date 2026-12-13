@@ -1,0 +1,13 @@
+# starmap's adoption map of repo-standards, the standard that
+# crumbkit/standards holds for every crumbkit repository
+# (https://github.com/crumbkit/standards/blob/177cb9c6615183ea607c649c181918b8943abf2e/adoption.md).
+# standards/repo-standards.toml is its index.
+schema = "repo-standards/adoption/v1"
+
+# Every AGENTS.md that git tracks in the repository has at most 200 words.
+# An agent reads AGENTS.md at the start of every session, so each word costs
+# every session.
+[[binding]]
+rule = "REPO-1"
+owners = ["AGENTS.md"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
