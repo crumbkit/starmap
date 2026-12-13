@@ -1,8 +1,9 @@
 # starmap's standards, which trew reads to write the report that the
 # `compliance` job in .github/workflows/ci.yml uploads from every run of
-# ci.yml on main that is not a pull request.
-# https://github.com/crumbkit/trew/blob/v0.3.0/docs/standards-toml.md
-# describes this file, the index and the suite.
+# ci.yml on main that is not a pull request. The `standards` job runs
+# `trew report --gate` on each pull request.
+# https://github.com/crumbkit/trew/blob/v0.4.0/docs/standards-toml.md
+# describes this file, the indexes and the suite.
 #
 # The rust-standards `index` is written by trew's scripts/write-index at a
 # later commit of rust-standards than the map's `standards.commit`, because
@@ -26,6 +27,14 @@ index = "standards/rust-standards.toml"
 [[adopt]]
 file = "crumbkit-standards.toml"
 index = "standards/crumbkit.toml"
+
+# repo-standards, whose REPO-1 holds each AGENTS.md to 200 words.
+# standards/repo-standards.toml is its index, which trew's
+# scripts/write-index writes from crumbkit/standards at the commit the
+# index names.
+[[adopt]]
+file = "repo-standards.toml"
+index = "standards/repo-standards.toml"
 
 # The job that the ruleset of main requires, as one result, which the report
 # counts in the concern group Tests. CI's `results` job gives the case the

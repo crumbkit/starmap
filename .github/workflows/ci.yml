@@ -104,8 +104,7 @@ jobs:
       - name: skill draft
         run: cargo crumbkit tool-skill draft --bin starmap --check
       # The xtask checks hold the drift rules that a script can check, such
-      # as the file length of BASE-21, and the map's own decisions, such as
-      # the AGENTS.md word limit.
+      # as the file length of BASE-21.
       - name: repository
         run: cargo xtask check
 
@@ -162,6 +161,20 @@ jobs:
     if: ${{ !cancelled() && needs.results.result == 'success' }}
     permissions:
       contents: read # The reusable workflow's actions/checkout reads the repository.
-    uses: crumbkit/trew/.github/workflows/compliance.yml@b33d2ceefe34ea88872a181fe50e2747bf5b5223 # v0.3.0
+    uses: crumbkit/trew/.github/workflows/compliance.yml@cd60456f7be7be10003c1bc1c2ecb1e9f4304a57 # v0.4.0
     with:
       results-artifact: compliance-results
+
+  # trew's gate on each pull request: the reusable workflow runs `trew
+  # validate` and `trew report --gate`, which fails when a rule is failing
+  # or cannot be read, such as an AGENTS.md over the 200 words of
+  # repo-standards' REPO-1. A rule with no results is stale, and stale
+  # rules pass. It uploads nothing. The ruleset of main requires it as
+  # `standards / compliance`.
+  standards:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read # The reusable workflow's actions/checkout reads the repository.
+    uses: crumbkit/trew/.github/workflows/compliance.yml@cd60456f7be7be10003c1bc1c2ecb1e9f4304a57 # v0.4.0
+    with:
+      gate: true

@@ -2,7 +2,8 @@
 //! the rules of crumbkit's standard for each crumbkit crate starmap uses,
 //! that scripts/compliance-results.sh gives each rule that the `lane` job
 //! checks, and the one case of the suite `gates`, that job's result, and
-//! that the `lane` job runs the skill check that KIT-SKILL-1 names.
+//! that the `lane` job runs the skill check that KIT-SKILL-1 names, and
+//! that starmap adopts repo-standards and its pull requests run trew's gate.
 
 #![cfg(test)]
 #![expect(
@@ -15,6 +16,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use toml_edit::{DocumentMut, Item, Table, TableLike};
+
+/// The commit of trew's tag v0.4.0, whose compliance workflow the
+/// `compliance` and `standards` jobs of ci.yml call. v0.4.0 is the first
+/// release that judges a word limit and takes `gate`.
+const TREW_V0_4_0: &str = "cd60456f7be7be10003c1bc1c2ecb1e9f4304a57";
 
 /// The rules of crumbkit's standard that the `lane` job judges, in the
 /// order the script prints them. starmap's lane is one job, whose clippy,
@@ -139,7 +145,7 @@ fn reviewed_rules() -> BTreeSet<String> {
 }
 
 #[test]
-fn standards_toml_adopts_the_rust_standards_and_crumbkits_standard_with_their_indexes() {
+fn standards_toml_adopts_three_standards_with_their_indexes() {
     let standards = document("standards.toml");
     assert_eq!(string(standards.as_table(), "schema"), "trew/standards/v1");
     assert_eq!(
@@ -155,6 +161,7 @@ fn standards_toml_adopts_the_rust_standards_and_crumbkits_standard_with_their_in
         [
             ("rust-standards.toml", "standards/rust-standards.toml"),
             ("crumbkit-standards.toml", "standards/crumbkit.toml"),
+            ("repo-standards.toml", "standards/repo-standards.toml"),
         ]
     );
     let map = document("crumbkit-standards.toml");
@@ -387,7 +394,7 @@ fn ci_yml_runs_on_a_daily_schedule_and_the_lane_job_does_not_skip_it() {
 }
 
 #[test]
-fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_3_0_reports_it() {
+fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_4_0_reports_it() {
     let ci = text(".github/workflows/ci.yml");
     let results = job(&ci, "results");
     assert!(
@@ -398,14 +405,51 @@ fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_3_0_reports
     );
     let compliance = job(&ci, "compliance");
     assert!(
-        compliance.contains(
-            "uses: crumbkit/trew/.github/workflows/compliance.yml@b33d2ceefe34ea88872a181fe50e2747bf5b5223"
-        ),
-        "the `compliance` job calls trew's compliance.yml at v0.3.0: {compliance}"
+        compliance.contains(&format!(
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_4_0} # v0.4.0"
+        )),
+        "the `compliance` job calls trew's compliance.yml at v0.4.0: {compliance}"
     );
     assert!(
         compliance.contains("results-artifact: compliance-results"),
         "the `compliance` job reports with the `results` job's artifact: {compliance}"
+    );
+}
+
+#[test]
+fn the_standards_job_runs_trews_gate_on_each_pull_request() {
+    let ci = text(".github/workflows/ci.yml");
+    let standards = job(&ci, "standards");
+    assert!(
+        standards.contains("    if: github.event_name == 'pull_request'\n"),
+        "the `standards` job runs on pull requests: {standards}"
+    );
+    assert!(
+        standards.contains(&format!(
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_4_0} # v0.4.0"
+        )),
+        "the `standards` job calls trew's compliance.yml at v0.4.0: {standards}"
+    );
+    assert!(
+        standards.contains("      gate: true"),
+        "the `standards` job turns the gate on: {standards}"
+    );
+}
+
+#[test]
+fn repo_standards_toml_binds_repo_1_to_agents_md() {
+    let map = document("repo-standards.toml");
+    assert_eq!(
+        string(map.as_table(), "schema"),
+        "repo-standards/adoption/v1"
+    );
+    let bindings: Vec<(&str, BTreeSet<String>)> = tables(&map, "binding")
+        .into_iter()
+        .map(|binding| (string(binding, "rule"), strings(binding, "owners")))
+        .collect();
+    assert_eq!(
+        bindings,
+        [("REPO-1", BTreeSet::from(["AGENTS.md".to_owned()]))]
     );
 }
 
