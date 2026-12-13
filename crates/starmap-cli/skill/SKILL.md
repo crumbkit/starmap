@@ -31,8 +31,8 @@ file that declares the variables.
   file does not declare, and refuses a guess that still ends in `?`.
   `--src DIR` replaces `src`.
 - `starmap verify --env-file FILE` checks FILE against the spec, without the
-  shell or secrets. `--mode` names the mode. It prints names and line numbers, no
-  text after the first `=`, and no undeclared name if the file sets a secret.
+  shell or secrets. `--mode` names the mode. It prints names and line numbers
+  and no value, and no undeclared name if the file sets a withheld variable.
 - `starmap explain` prints each variable's type, unset rule, source and value
   in this shell. A withheld value prints as eight dots and has no text in
   JSON. `starmap explain NAME` explains one variable.

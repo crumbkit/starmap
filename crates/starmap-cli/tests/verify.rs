@@ -158,7 +158,7 @@ fn each_finding_prints_at_its_line_after_the_lines_of_the_names_left_out() {
         1,
         ".env.broken does not satisfy starmap.toml in production mode.\n",
         "\
-Line 4 of .env.broken holds a name that is not in starmap.toml. verify does not print it, because it can be part of a secret that the file sets.
+Line 4 of .env.broken holds a name that is not in starmap.toml. verify does not print it, because it can be part of a withheld value that the file sets.
 error: .env.broken gives SHELF_CATALOGUE_URL no value, and starmap.toml requires it in production mode
   help:  set SHELF_CATALOGUE_URL in .env.broken
   code:  starmap::variable::missing
@@ -292,7 +292,7 @@ fn the_second_half_of_a_wrapped_secret_has_its_line_number_and_no_name() {
         1,
         FAILS,
         &format!(
-            "Line 5 of .env.staging holds a name that is not in starmap.toml. verify does not print it, because it can be part of a secret that the file sets.\n{SECRET_ON_LINE_4}"
+            "Line 5 of .env.staging holds a name that is not in starmap.toml. verify does not print it, because it can be part of a withheld value that the file sets.\n{SECRET_ON_LINE_4}"
         ),
     );
     // The secret alone leaves no name out, so no line number prints.
@@ -315,7 +315,7 @@ fn the_lines_of_a_longer_secret_and_of_an_unknown_variable_share_one_sentence() 
         1,
         FAILS,
         &format!(
-            "Lines 5, 6, 7 and 8 of .env.staging hold names that are not in starmap.toml. verify does not print them, because they can be part of a secret that the file sets.\n{SECRET_ON_LINE_4}"
+            "Lines 5, 6, 7 and 8 of .env.staging hold names that are not in starmap.toml. verify does not print them, because they can be part of a withheld value that the file sets.\n{SECRET_ON_LINE_4}"
         ),
     );
     // Without a line that sets the secret, the same lines have their names.
@@ -1073,4 +1073,163 @@ fn the_usage_log_names_the_command_its_flags_and_the_first_code_and_no_file_or_v
     for text in [".env", "SHELF", "made-up", "lots", "teal"] {
         assert!(!ran.log.contains(text), "{text}: {}", ran.log);
     }
+}
+
+/// The spec of the tests of a withheld variable: [`SPEC`], the withheld
+/// setting `SHELF_SIGNING_SALT` and the groups of [`GROUPS`], whose family
+/// `SHELF_TOKEN` is withheld and lists the keys ACME and GLOBEX.
+fn withheld() -> String {
+    let salt = variable(
+        "SHELF_SIGNING_SALT",
+        "\"optional\"",
+        "withheld",
+        "source = \"setting\"",
+    );
+    format!("{SPEC}\n{salt}{GROUPS}")
+}
+
+/// An env file that sets a withheld variable, and what `verify --json`
+/// gives for it and for its twin, which has a comment in place of the
+/// withheld line.
+struct Withheld {
+    /// The line that sets the withheld variable.
+    line: &'static str,
+    /// The lines before and after it.
+    around: (&'static str, &'static str),
+    /// The line numbers that stand for the names left out.
+    unnamed: &'static [usize],
+    /// The undeclared names of the twin.
+    undeclared: &'static [&'static str],
+    /// The codes of the findings of the file, which name no marker.
+    codes: &'static [&'static str],
+}
+
+#[test]
+fn no_part_of_a_withheld_value_prints_and_the_twin_without_it_has_its_names() {
+    let cases = [
+        // A setting that wraps onto a second line.
+        Withheld {
+            line: "SHELF_SIGNING_SALT=zq1",
+            around: ("", "zq2==\n"),
+            unnamed: &[2],
+            undeclared: &["zq2"],
+            codes: &[],
+        },
+        // A member of the family with a listed key, and one without.
+        Withheld {
+            line: "SHELF_TOKEN_ACME=zq1",
+            around: ("", "zq2==\n"),
+            unnamed: &[2],
+            undeclared: &["zq2"],
+            codes: &[],
+        },
+        Withheld {
+            line: "SHELF_TOKEN_INITECH=zq1",
+            around: ("", "zq2==\n"),
+            unnamed: &[2],
+            undeclared: &["zq2"],
+            codes: &["starmap::family::unlisted_key"],
+        },
+        // An empty first line, whose value can be on the next line.
+        Withheld {
+            line: "SHELF_SIGNING_SALT=",
+            around: ("", "zq1==\n"),
+            unnamed: &[2],
+            undeclared: &["zq1"],
+            codes: &[],
+        },
+        // An undeclared name above the withheld line.
+        Withheld {
+            line: "SHELF_SIGNING_SALT=zq1",
+            around: ("zq2=zq3\n", "zq4==\n"),
+            unnamed: &[1, 3],
+            undeclared: &["zq2", "zq4"],
+            codes: &[],
+        },
+    ];
+    let spec = withheld();
+    assert_eq!(codes(&spec, ""), [""; 0]);
+    for case in &cases {
+        let (above, below) = case.around;
+        let env = format!("{above}{}\n{below}", case.line);
+        silent(&spec, &env);
+        let ran = document(&spec, &env);
+        assert_eq!(ran.code, i32::from(!case.codes.is_empty()), "{env}");
+        assert_eq!(ran.outside(), (json!([]), json!(case.unnamed)), "{env}");
+        assert_eq!(ran.codes(), case.codes, "{env}");
+
+        let twin = format!("{above}# no withheld variable\n{below}");
+        let ran = document(&spec, &twin);
+        assert_eq!(ran.code, 0, "{twin}");
+        assert_eq!(ran.outside(), (json!(case.undeclared), json!([])), "{twin}");
+    }
+}
+
+#[test]
+fn a_misspelt_name_beside_a_withheld_setting_has_its_line_and_beside_a_shown_one_its_name() {
+    let args = ["--env-file", ".env.staging", "--mode", "production"];
+    let spec = withheld();
+    let dir = checkout(
+        &spec,
+        &format!("{PRODUCTION}SHELF_SIGNING_SALT=madeupsalt\nSHELF_COLOUR=teal\n"),
+    );
+    let ran = verify(dir.path(), &args);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    assert_eq!(
+        ran.stderr,
+        "Line 5 of .env.staging holds a name that is not in starmap.toml. verify does not print it, because it can be part of a withheld value that the file sets.\n"
+    );
+    let dir = checkout(
+        &spec,
+        &format!(
+            "{PRODUCTION}SHELF_SIGNING_SALT=madeupfirsthalf\nmadeupsecondhalf==\nSHELF_COLOUR=teal\n"
+        ),
+    );
+    let ran = verify(dir.path(), &args);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    assert_eq!(
+        ran.stderr,
+        "Lines 5 and 6 of .env.staging hold names that are not in starmap.toml. verify does not print them, because they can be part of a withheld value that the file sets.\n"
+    );
+    let dir = checkout(
+        &spec,
+        &format!("{PRODUCTION}SHELF_TITLE=Shelf\nSHELF_COLOUR=teal\n"),
+    );
+    let ran = verify(dir.path(), &args);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    assert_eq!(
+        ran.stderr,
+        ".env.staging sets SHELF_COLOUR, which starmap.toml does not declare.\n"
+    );
+}
+
+#[test]
+fn a_refused_member_beside_a_withheld_setting_keeps_its_name_and_fails() {
+    let spec = withheld();
+    let dir = checkout(
+        &spec,
+        &format!(
+            "{PRODUCTION}SHELF_SIGNING_SALT=madeupsalt\nSHELF_TOKEN_INITECH=madeuptoken\nSHELF_COLOUR=teal\n"
+        ),
+    );
+    verify(dir.path(), &["--env-file", ".env.staging", "--mode", "production"]).printed(
+        1,
+        FAILS,
+        "\
+Line 6 of .env.staging holds a name that is not in starmap.toml. verify does not print it, because it can be part of a withheld value that the file sets.
+error: SHELF_TOKEN_INITECH is set, and the family SHELF_TOKEN lists only the keys ACME and GLOBEX
+  help:  remove SHELF_TOKEN_INITECH from .env.staging
+  help:  add INITECH to keys in [families.SHELF_TOKEN] in starmap.toml
+  code:  starmap::family::unlisted_key
+",
+    );
+    let dir = checkout(
+        &spec,
+        &format!("{PRODUCTION}SHELF_SIGNING_SALT=madeupsalt\nSHELF_TOKEN_ACME=madeuptoken\n"),
+    );
+    let ran = verify(
+        dir.path(),
+        &["--env-file", ".env.staging", "--mode", "production"],
+    );
+    assert_eq!((ran.code, ran.stderr.as_str()), (0, ""));
 }

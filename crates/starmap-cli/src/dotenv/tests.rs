@@ -211,3 +211,41 @@ fn each_refused_line_names_its_number_only_and_its_twin_is_accepted() {
         assert!(debug_value(admitted).is_ok(), "{admitted}");
     }
 }
+
+#[test]
+fn a_withheld_setting_a_withheld_member_and_a_secret_set_a_withheld_variable() {
+    let spec = Spec::parse(&format!(
+        r#"{SPEC}
+[variables.SHELF_SIGNING_SALT]
+purpose = "Salts the signatures of the web view."
+type = "string"
+unset = "optional"
+show = "withheld"
+source = "setting"
+
+[families.SHELF_TOKEN]
+purpose = "The token of one publisher, keyed by the publisher's code."
+type = "string"
+unset = "optional"
+show = "withheld"
+source = "setting"
+keys = ["ACME"]
+"#
+    ))
+    .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join(".env");
+    for (text, withheld) in [
+        ("SHELF_SIGNING_SALT=made-up\n", true),
+        ("SHELF_SIGNING_SALT=\n", true),
+        ("SHELF_TOKEN_ACME=made-up\n", true),
+        ("SHELF_TOKEN_INITECH=made-up\n", true),
+        ("SHELF_SESSION_KEY=made-up\n", true),
+        ("SHELF_DEBUG=true\nSHELF_THEME=dark\n", false),
+        ("# SHELF_SIGNING_SALT=made-up\n", false),
+    ] {
+        std::fs::write(&file, text).unwrap();
+        let entries = entries(&file, &spec).unwrap();
+        assert_eq!(entries.sets_withheld(), withheld, "{text}");
+    }
+}

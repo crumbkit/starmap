@@ -434,3 +434,37 @@ fn a_variable_that_reads_its_presence_reaches_the_program_as_it_was_set_even_whe
     std::fs::write(root.path().join(".env"), "NO_COLOR=\n").unwrap();
     run(&[]).stdout_eq("");
 }
+
+#[test]
+fn run_prints_each_undeclared_name_beside_a_withheld_setting_and_starts_the_program() {
+    let spec = format!(
+        "{SPEC}\n[variables.SHELF_SIGNING_SALT]\npurpose = \"Salts the signatures of the web view.\"\ntype = \"string\"\nunset = \"optional\"\nshow = \"withheld\"\nsource = \"setting\"\n"
+    );
+    for (dotenv, names) in [
+        (
+            "SHELF_SIGNING_SALT=madeupfirsthalf\nmadeupsecondhalf==\n",
+            "madeupsecondhalf",
+        ),
+        (
+            "SHELF_SIGNING_SALT=madeupsalt\nSHELF_COLOUR=teal\n",
+            "SHELF_COLOUR",
+        ),
+    ] {
+        let dir = checkout(dotenv);
+        std::fs::write(dir.path().join("starmap.toml"), &spec).unwrap();
+        let run = starmap(
+            dir.path(),
+            &["run", "--no-input", "--", "sh", "-c", "echo started"],
+            &[],
+        )
+        .code(0)
+        .stdout_eq("started\n");
+        let stderr = String::from_utf8_lossy(&run.get_output().stderr).into_owned();
+        assert!(
+            stderr.contains(&format!(
+                ".env sets {names}, which starmap.toml does not declare, so the program does not receive it."
+            )),
+            "{stderr}"
+        );
+    }
+}

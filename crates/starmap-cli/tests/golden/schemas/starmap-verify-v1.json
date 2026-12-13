@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "starmap/verify/v1",
-  "description": "An env file checked against a spec: both paths, the spec's digest and number of variables, the mode, and the names that the spec does not declare.",
+  "description": "An env file checked against a spec: both paths, the spec's digest and number of variables, the mode, and the names that the spec does not declare or the numbers of the lines that hold them.",
   "type": "object",
   "properties": {
     "data": {
@@ -667,14 +667,14 @@
           "type": "string"
         },
         "undeclared": {
-          "description": "The names that the env file sets and the spec does not declare, which are no failure. Empty when the file sets a declared secret.",
+          "description": "The names that the env file sets and the spec does not declare, which are no failure. Empty when the file sets a withheld variable or a member of a withheld family.",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "unnamed": {
-          "description": "The numbers of the lines whose names are left out: when the file sets a declared secret, each name that is not in the spec can be part of that secret. Empty when the file sets none.",
+          "description": "The numbers of the lines whose names are left out, because each can be part of a withheld value that the file sets: each line that sets a name the spec does not declare, and, when the file sets a secret or a generated variable, each line that sets a refused member of a family whose key the spec does not list. Empty when the file sets no withheld variable.",
           "type": "array",
           "items": {
             "type": "integer",
