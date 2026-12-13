@@ -5,6 +5,8 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.4.6](https://github.com/crumbkit/starmap/compare/v0.4.5...v0.4.6) - 2026-12-13
 ### Changed
 
 - `starmap verify` gives line numbers in place of undeclared names whenever a
