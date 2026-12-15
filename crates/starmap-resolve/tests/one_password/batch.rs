@@ -606,6 +606,38 @@ fn an_unrecognised_batch_failure_that_names_a_reference_drops_it() {
 }
 
 #[test]
+fn another_batch_failure_on_a_reference_named_after_a_failure_phrase_is_final() {
+    let cases = [
+        ("op://Dev_vault/dismissed/key", "dismissed"),
+        ("op://Dev_vault/isn't an item/key", "item"),
+        ("op://not currently signed in/catalogue_api.v2/key", "vault"),
+    ];
+    for (reference, test) in cases {
+        let fake = Fake::new(
+            &format!("batch-phrase-named-{test}"),
+            &format!(
+                "echo \"[ERROR] 2026/12/15 10:00:00 could not inject '{reference}': error initializing client: connection reset\" >&2; exit 1"
+            ),
+            "{read}",
+        );
+        let resolution = fake.resolve(&spec(&THREE), Instant::now() + PATIENT);
+
+        assert_eq!(fake.runs(), ["inject"], "{reference}");
+        assert_eq!(resolution.failures.len(), 3, "{reference}");
+        for failure in &resolution.failures {
+            let ResolveProblem::Secret(SecretError::Program(error)) = &failure.problem else {
+                panic!("{reference}: {failure:?}");
+            };
+            let message = error.to_string();
+            assert!(
+                message.ends_with("'(a reference)': error initializing client: connection reset"),
+                "{reference}: {message}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_batch_failure_in_op_s_single_quoted_shape_with_an_apostrophe_drops_the_reference() {
     let fake = Fake::new(
         "batch-single-quoted-apostrophe",

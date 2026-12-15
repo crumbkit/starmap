@@ -371,37 +371,90 @@ fn text(mut bytes: Zeroizing<Vec<u8>>, command: &str) -> Result<Secret, SecretEr
 /// Returns the error that `command`, a run of `op`, reported with `status`
 /// and `message`.
 ///
-/// `op` exits with 1 for every failure, so the error is chosen from the
-/// words of its English message. This misses a message that 1Password
-/// rewords, which then reads as [`SecretError::Program`] with the message
-/// itself, so the person still sees what `op` said. A machine-readable
-/// error from `op` would replace the word lists (BASE-37).
+/// The error is chosen from the last line of `message` by [`reported`].
+/// A line that it does not recognise reads as [`SecretError::Program`] with
+/// the line itself, so the person still sees what `op` said.
 fn failure(command: &str, status: ExitStatus, message: &str) -> SecretError {
-    let lower = message.to_lowercase();
-    let says = |phrases: &[&str]| phrases.iter().any(|phrase| lower.contains(phrase));
-    // The item, vault and field names appear in a not-found message, so its
-    // phrases are checked first, so an item named after another phrase,
-    // such as "not currently signed in", still reads as not found.
-    if says(&[
+    let last = message
+        .lines()
+        .map(str::trim)
+        .rfind(|line| !line.is_empty());
+    last.and_then(reported).unwrap_or_else(|| {
+        SecretError::Program(io::Error::other(format!(
+            "{command} exited with {status}: {}",
+            last.map_or_else(|| "it printed no message".to_owned(), without_references)
+        )))
+    })
+}
+
+/// Returns the error that `line`, the last line `op` printed, reports, or
+/// `None` when the line reports none of them.
+///
+/// `op` exits with 1 for every failure and offers no error code, so the
+/// error is chosen from the words of its English message. Those words are
+/// read only after [`without_names`] has taken out each vault, item and
+/// field name, so a reference named after a phrase, such as an item named
+/// "dismissed", cannot change the error. A locked store and a dismissed
+/// prompt are each recognised by a sentence that starts the line or
+/// follows a `: `. A message that 1Password rewords reads as `None`. A
+/// machine-readable error from `op` would replace these word lists
+/// (BASE-37).
+fn reported(line: &str) -> Option<SecretError> {
+    let shape = without_names(line).to_lowercase();
+    let starts = |phrase: &str| {
+        shape.starts_with(phrase) || shape.split(": ").any(|part| part.starts_with(phrase))
+    };
+    let holds = |phrases: &[&str]| phrases.iter().any(|phrase| shape.contains(phrase));
+    if starts("you are not currently signed in") {
+        Some(SecretError::Locked)
+    } else if starts("authorization prompt dismissed") {
+        Some(SecretError::Denied)
+    } else if holds(&[
         "isn't an item",
         "isn't a vault",
         "does not have a field",
         "could not find field",
     ]) {
-        SecretError::NotFound
-    } else if says(&["dismissed"]) {
-        SecretError::Denied
-    } else if says(&["not currently signed in"]) {
-        SecretError::Locked
+        Some(SecretError::NotFound)
     } else {
-        let last = message
-            .lines()
-            .map(str::trim)
-            .rfind(|line| !line.is_empty());
-        SecretError::Program(io::Error::other(format!(
-            "{command} exited with {status}: {}",
-            last.map_or_else(|| "it printed no message".to_owned(), without_references)
-        )))
+        None
+    }
+}
+
+/// Returns `line`, a line `op` printed, with its `[ERROR] <date> <time>`
+/// prefix and every name it holds taken out.
+///
+/// `op` names a vault, item or field in three ways: inside a reference
+/// (`'op://…'`), which [`without_references`] replaces; in double quotes
+/// in its not-found sentences (`"shelf mirror" isn't an item in the
+/// "Personal" vault`); and unquoted after `could not get item `, up to the
+/// next `: `. A name that `op` writes in any other way is missed.
+fn without_names(line: &str) -> String {
+    let line = without_references(without_prefix(line));
+    let line = match line.split_once("could not get item ") {
+        Some((before, after)) => {
+            let rest = after.split_once(": ").map_or("", |(_, rest)| rest);
+            format!("{before}could not get item : {rest}")
+        }
+        None => line,
+    };
+    line.split('"').step_by(2).collect()
+}
+
+/// Returns `line` without the `[ERROR]` tag and the date and time that `op`
+/// puts before each of its messages.
+fn without_prefix(line: &str) -> &str {
+    let Some(rest) = line.strip_prefix("[ERROR]") else {
+        return line;
+    };
+    let rest = rest.trim_start();
+    let stamp = |word: &str, separator: char| {
+        !word.is_empty() && word.chars().all(|c| c.is_ascii_digit() || c == separator)
+    };
+    let mut words = rest.splitn(3, ' ');
+    match (words.next(), words.next(), words.next()) {
+        (Some(date), Some(time), Some(message)) if stamp(date, '/') && stamp(time, ':') => message,
+        _ => rest,
     }
 }
 

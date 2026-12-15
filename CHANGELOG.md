@@ -13,6 +13,14 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   name crumbkit 0.6.10, and `self usage`'s help gives "a test runner" as its
   example program.
 
+### Fixed
+
+- A 1Password failure that names a vault, item or field called after one of
+  op's failure phrases, such as an item named "dismissed" or "isn't an item",
+  now reports its true failure. A network or permission error on such a
+  reference shows op's own reason where it showed "denied", "locked" or "not
+  found".
+
 ## [0.4.6](https://github.com/crumbkit/starmap/compare/v0.4.5...v0.4.6) - 2026-12-13
 ### Changed
 
