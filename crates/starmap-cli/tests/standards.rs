@@ -17,10 +17,11 @@ use std::process::{Command, Output};
 
 use toml_edit::{DocumentMut, Item, Table, TableLike};
 
-/// The commit of trew's tag v0.4.0, whose compliance workflow the
-/// `compliance` and `standards` jobs of ci.yml call. v0.4.0 is the first
-/// release that judges a word limit and takes `gate`.
-const TREW_V0_4_0: &str = "cd60456f7be7be10003c1bc1c2ecb1e9f4304a57";
+/// The commit of trew's tag v0.5.0, whose compliance workflow the
+/// `compliance` and `standards` jobs of ci.yml call. v0.5.0 is the first
+/// release that reads a `trew/standards/v2` standards.toml and a
+/// `trew/index/v3` index.
+const TREW_V0_5_0: &str = "725528da81a527b19b0bca7a61ceaf28d1b570da";
 
 /// The rules of crumbkit's standard that the `lane` job judges, in the
 /// order the script prints them. starmap's lane is one job, whose clippy,
@@ -147,7 +148,7 @@ fn reviewed_rules() -> BTreeSet<String> {
 #[test]
 fn standards_toml_adopts_three_standards_with_their_indexes() {
     let standards = document("standards.toml");
-    assert_eq!(string(standards.as_table(), "schema"), "trew/standards/v1");
+    assert_eq!(string(standards.as_table(), "schema"), "trew/standards/v2");
     assert_eq!(
         string(standards.as_table(), "repository"),
         "crumbkit/starmap"
@@ -164,6 +165,13 @@ fn standards_toml_adopts_three_standards_with_their_indexes() {
             ("repo-standards.toml", "standards/repo-standards.toml"),
         ]
     );
+    for (_, index) in &adopted {
+        assert_eq!(
+            string(document(index).as_table(), "schema"),
+            "trew/index/v3",
+            "{index} is a trew/index/v3 index, which names each rule's profile"
+        );
+    }
     let map = document("crumbkit-standards.toml");
     assert_eq!(string(map.as_table(), "schema"), "crumbkit/adoption/v1");
     let version = map_standards(&map);
@@ -394,7 +402,7 @@ fn ci_yml_runs_on_a_daily_schedule_and_the_lane_job_does_not_skip_it() {
 }
 
 #[test]
-fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_4_0_reports_it() {
+fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_5_0_reports_it() {
     let ci = text(".github/workflows/ci.yml");
     let results = job(&ci, "results");
     assert!(
@@ -406,9 +414,9 @@ fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_4_0_reports
     let compliance = job(&ci, "compliance");
     assert!(
         compliance.contains(&format!(
-            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_4_0} # v0.4.0"
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_5_0} # v0.5.0"
         )),
-        "the `compliance` job calls trew's compliance.yml at v0.4.0: {compliance}"
+        "the `compliance` job calls trew's compliance.yml at v0.5.0: {compliance}"
     );
     assert!(
         compliance.contains("results-artifact: compliance-results"),
@@ -426,9 +434,9 @@ fn the_standards_job_runs_trews_gate_on_each_pull_request() {
     );
     assert!(
         standards.contains(&format!(
-            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_4_0} # v0.4.0"
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_5_0} # v0.5.0"
         )),
-        "the `standards` job calls trew's compliance.yml at v0.4.0: {standards}"
+        "the `standards` job calls trew's compliance.yml at v0.5.0: {standards}"
     );
     assert!(
         standards.contains("      gate: true"),
