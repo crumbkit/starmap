@@ -6,6 +6,13 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- starmap takes the 2026-12-15 cargo group: the crumbkit crates move to
+  0.6.10, sha2 to 0.11.3 and getrandom to 0.4.4. Its adoption map and index
+  name crumbkit 0.6.10, and `self usage`'s help gives "a test runner" as its
+  example program.
+
 ## [0.4.6](https://github.com/crumbkit/starmap/compare/v0.4.5...v0.4.6) - 2026-12-13
 ### Changed
 
