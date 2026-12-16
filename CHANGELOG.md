@@ -20,13 +20,14 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   mistakes the name for the failure. A network or permission error on that
   vault, item or field now shows op's own reason, where starmap showed
   "denied", "locked" or "not found".
-- After a dismissed 1Password prompt or a signed-out answer, starmap runs `op`
-  no more in that run, also when `op`, or a program wrapped around it, prints
-  other lines around the message or words it differently. Each secret that
-  starmap then leaves unread says so and shows the line that stopped it. When
-  `op` fails for another reason on a vault, item or field whose name holds
-  words such as "dismissed" or "sign in", starmap can also leave the remaining
-  secrets unread.
+- After a person dismisses the 1Password prompt, or when they are signed out,
+  starmap does not run `op` again in that run. It now also recognizes this
+  when `op`, or a program wrapped around it, prints other lines around the
+  message. When starmap cannot tell whether the person refused, each secret
+  that it leaves unread says that it was not read and shows the line of `op`'s
+  output that stopped the reads. When `op` fails for another reason and its
+  output holds words such as "dismissed" or "sign in", for example in the name
+  of an item, starmap can also leave the remaining secrets unread.
 
 ## [0.4.6](https://github.com/crumbkit/starmap/compare/v0.4.5...v0.4.6) - 2026-12-13
 ### Changed
