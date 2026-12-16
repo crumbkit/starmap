@@ -19,10 +19,12 @@ use crate::process::{self, OUTPUT_LIMIT, OpRun};
 use crate::{Lookup, Resolver, SecretError};
 
 mod batch;
+mod message;
 #[cfg(test)]
 mod tests;
 
 use batch::{Template, batchable};
+use message::reported;
 
 /// A [`Resolver`] that reads a secret variable's `op://` reference with the
 /// 1Password CLI. It leaves every other lookup, such as a generated value,
@@ -371,38 +373,20 @@ fn text(mut bytes: Zeroizing<Vec<u8>>, command: &str) -> Result<Secret, SecretEr
 /// Returns the error that `command`, a run of `op`, reported with `status`
 /// and `message`.
 ///
-/// `op` exits with 1 for every failure, so the error is chosen from the
-/// words of its English message. This misses a message that 1Password
-/// rewords, which then reads as [`SecretError::Program`] with the message
-/// itself, so the person still sees what `op` said. A machine-readable
-/// error from `op` would replace the word lists (BASE-37).
+/// The error is chosen from the last line of `message` by [`reported`].
+/// A line that it does not recognise reads as [`SecretError::Program`] with
+/// the line itself, so the person still sees what `op` said.
 fn failure(command: &str, status: ExitStatus, message: &str) -> SecretError {
-    let lower = message.to_lowercase();
-    let says = |phrases: &[&str]| phrases.iter().any(|phrase| lower.contains(phrase));
-    // The item, vault and field names appear in a not-found message, so its
-    // phrases are checked first, so an item named after another phrase,
-    // such as "not currently signed in", still reads as not found.
-    if says(&[
-        "isn't an item",
-        "isn't a vault",
-        "does not have a field",
-        "could not find field",
-    ]) {
-        SecretError::NotFound
-    } else if says(&["dismissed"]) {
-        SecretError::Denied
-    } else if says(&["not currently signed in"]) {
-        SecretError::Locked
-    } else {
-        let last = message
-            .lines()
-            .map(str::trim)
-            .rfind(|line| !line.is_empty());
+    let last = message
+        .lines()
+        .map(str::trim)
+        .rfind(|line| !line.is_empty());
+    last.and_then(reported).unwrap_or_else(|| {
         SecretError::Program(io::Error::other(format!(
             "{command} exited with {status}: {}",
             last.map_or_else(|| "it printed no message".to_owned(), without_references)
         )))
-    }
+    })
 }
 
 /// Returns `line` with each 1Password reference replaced by `(a

@@ -102,6 +102,17 @@ exit 1"#,
 }
 
 #[test]
+fn a_missing_field_reads_as_not_found() {
+    let program = fake_op(
+        "missing-field",
+        r#"echo '[ERROR] 2026/12/15 10:00:00 could not read secret '"'"'op://Personal/shelf mirror/tokn'"'"': item '"'"'Personal/shelf mirror'"'"' does not have a field '"'"'tokn'"'"'' >&2
+exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    assert!(matches!(error, SecretError::NotFound), "{error:?}");
+}
+
+#[test]
 fn a_missing_item_named_after_a_locked_or_denied_phrase_reads_as_not_found() {
     for item in ["not currently signed in", "dismissed"] {
         let program = fake_op(
@@ -113,6 +124,43 @@ exit 1"#
         );
         let error = read(program, Instant::now() + PATIENT).unwrap_err();
         assert!(matches!(error, SecretError::NotFound), "{item}: {error:?}");
+    }
+}
+
+#[test]
+fn another_failure_on_a_reference_named_after_a_failure_phrase_reads_as_op_s_reason() {
+    let cases = [
+        (
+            "could not read secret 'op://Personal/dismissed/token'",
+            "dismissed",
+        ),
+        (
+            "could not read secret 'op://Personal/isn't an item/token'",
+            "item",
+        ),
+        (
+            "could not read secret 'op://not currently signed in/shelf mirror/token'",
+            "vault",
+        ),
+        ("could not get item Personal/isn't an item", "unquoted-item"),
+    ];
+    for (context, test) in cases {
+        let program = fake_op(
+            &format!("phrase-named-{test}"),
+            &format!(
+                r#"echo "[ERROR] 2026/12/15 10:00:00 {context}: error initializing client: connection reset" >&2
+exit 1"#
+            ),
+        );
+        let error = read(program, Instant::now() + PATIENT).unwrap_err();
+        let SecretError::Program(error) = error else {
+            panic!("{context}: {error:?}");
+        };
+        let message = error.to_string();
+        assert!(
+            message.ends_with(": error initializing client: connection reset"),
+            "{context}: {message}"
+        );
     }
 }
 

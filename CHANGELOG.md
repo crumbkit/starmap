@@ -13,6 +13,14 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   name crumbkit 0.6.10, and `self usage`'s help gives "a test runner" as its
   example program.
 
+### Fixed
+
+- When a vault, item or field is named after one of op's failure phrases,
+  such as an item named "dismissed" or "isn't an item", starmap no longer
+  mistakes the name for the failure. A network or permission error on that
+  vault, item or field now shows op's own reason, where starmap showed
+  "denied", "locked" or "not found".
+
 ## [0.4.6](https://github.com/crumbkit/starmap/compare/v0.4.5...v0.4.6) - 2026-12-13
 ### Changed
 

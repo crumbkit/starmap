@@ -428,6 +428,18 @@ fn the_same_batch_failure_worded_as_not_found_falls_back_to_op_read() {
 }
 
 #[test]
+fn a_batch_that_op_reports_a_missing_field_reads_each_reference_on_its_own() {
+    let fake = Fake::new(
+        "batch-missing-field",
+        r#"echo "[ERROR] 2026/12/15 10:00:00 could not inject 'op://Dev_vault/catalogue_api.v2/kye': item 'Dev_vault/catalogue_api.v2' does not have a field 'kye'" >&2; exit 1"#,
+        "{read}",
+    );
+    let resolution = fake.resolve(&spec(&THREE), Instant::now() + PATIENT);
+    assert!(resolution.failures.is_empty(), "{:?}", resolution.failures);
+    assert_eq!(fake.runs(), ["inject", "read", "read", "read"]);
+}
+
+#[test]
 fn a_batch_that_cannot_start_op_reads_each_reference_on_its_own() {
     // Each op read fails to start the same missing program, and reports it
     // against its own variable.
@@ -602,6 +614,38 @@ fn an_unrecognised_batch_failure_that_names_a_reference_drops_it() {
             message.ends_with("'(a reference)': the account was archived"),
             "{message}"
         );
+    }
+}
+
+#[test]
+fn another_batch_failure_on_a_reference_named_after_a_failure_phrase_is_final() {
+    let cases = [
+        ("op://Dev_vault/dismissed/key", "dismissed"),
+        ("op://Dev_vault/isn't an item/key", "item"),
+        ("op://not currently signed in/catalogue_api.v2/key", "vault"),
+    ];
+    for (reference, test) in cases {
+        let fake = Fake::new(
+            &format!("batch-phrase-named-{test}"),
+            &format!(
+                "echo \"[ERROR] 2026/12/15 10:00:00 could not inject '{reference}': error initializing client: connection reset\" >&2; exit 1"
+            ),
+            "{read}",
+        );
+        let resolution = fake.resolve(&spec(&THREE), Instant::now() + PATIENT);
+
+        assert_eq!(fake.runs(), ["inject"], "{reference}");
+        assert_eq!(resolution.failures.len(), 3, "{reference}");
+        for failure in &resolution.failures {
+            let ResolveProblem::Secret(SecretError::Program(error)) = &failure.problem else {
+                panic!("{reference}: {failure:?}");
+            };
+            let message = error.to_string();
+            assert!(
+                message.ends_with("'(a reference)': error initializing client: connection reset"),
+                "{reference}: {message}"
+            );
+        }
     }
 }
 
