@@ -9,6 +9,8 @@
 mod batch;
 #[path = "one_password/descendants.rs"]
 mod descendants;
+#[path = "one_password/stop.rs"]
+mod stop;
 
 use std::fs;
 use std::io;

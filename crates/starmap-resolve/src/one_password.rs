@@ -24,7 +24,7 @@ mod message;
 mod tests;
 
 use batch::{Template, batchable};
-use message::reported;
+use message::{refusal, reported};
 
 /// A [`Resolver`] that reads a secret variable's `op://` reference with the
 /// 1Password CLI. It leaves every other lookup, such as a generated value,
@@ -68,8 +68,8 @@ struct Prepared {
     entries: HashMap<String, Vec<Entry>>,
     /// The failure that ends every read still to come, once `op` reported
     /// that 1Password is locked, that the person dismissed its prompt, or
-    /// that the deadline passed. A further run would only show the person
-    /// another prompt.
+    /// that the deadline passed, or printed a line that may say one of the
+    /// first two. A further run would only show the person another prompt.
     stopped: Option<Stop>,
 }
 
@@ -95,15 +95,17 @@ enum Entry {
     Failed(String),
 }
 
-/// A failure that ends the reads of a preparation. It names the three
-/// variants of [`SecretError`] that end a preparation, and exists because
-/// `SecretError` is neither `Copy` nor `Clone`, since `Program` holds an
-/// `io::Error`, while each read still to come returns the same failure.
-#[derive(Debug, Clone, Copy)]
+/// Why the reads of a preparation ended. Each read still to come returns
+/// [`Stop::error`]. It exists because `SecretError` is not `Clone`, since
+/// `Program` holds an `io::Error`.
+#[derive(Debug, Clone)]
 enum Stop {
     Locked,
     Denied,
     Deadline,
+    /// `op` failed and printed this line, which may say that the person
+    /// dismissed the prompt or is signed out. It holds no reference.
+    Unclear(String),
 }
 
 impl Stop {
@@ -122,7 +124,27 @@ impl Stop {
             Self::Locked => SecretError::Locked,
             Self::Denied => SecretError::Denied,
             Self::Deadline => SecretError::Deadline,
+            Self::Unclear(line) => SecretError::Program(io::Error::other(format!(
+                "starmap did not run op for this secret, because an earlier run of op failed \
+                 and printed: {line}"
+            ))),
         }
+    }
+}
+
+/// A failed run of `op`: the error of the reference it read, and the stop
+/// that it brings to the reads still to come, if any. The two are separate,
+/// because a failure that starmap cannot name may still be a dismissed
+/// prompt.
+struct Failure {
+    error: SecretError,
+    stop: Option<Stop>,
+}
+
+impl From<SecretError> for Failure {
+    fn from(error: SecretError) -> Self {
+        let stop = Stop::of(&error);
+        Self { error, stop }
     }
 }
 
@@ -161,7 +183,8 @@ impl OnePassword {
     /// A batch that `op` reports as not found, or that could not start
     /// `op` at all, leaves each reference to its own `op read`, which names
     /// the reference that failed. A locked store, a dismissed prompt or the
-    /// deadline stops every read. Any other failure is final for each
+    /// deadline stops every read, and so does a failure with a line that
+    /// [`refusal`] finds. Any other failure is final for each
     /// reference of the batch, and its message holds the last line `op`
     /// printed on standard error, because a retry could show the person
     /// another prompt. So are output over the limit and output that does
@@ -182,16 +205,17 @@ impl OnePassword {
     }
 
     /// Reads `reference` with its own `op read` by `deadline`.
-    fn read(&self, reference: &str, deadline: Instant) -> Result<Secret, SecretError> {
+    fn read(&self, reference: &str, deadline: Instant) -> Result<Secret, Failure> {
         match process::op_read(&self.program, reference, deadline).map_err(SecretError::Program)? {
-            OpRun::Printed(bytes) => text(bytes, "op read"),
+            OpRun::Printed(bytes) => Ok(text(bytes, "op read")?),
             OpRun::Failed { status, message } => Err(failure("op read", status, &message)),
             OpRun::TooLong => Err(invalid(format!(
                 "op read printed more than {} KiB",
                 OUTPUT_LIMIT / 1024
-            ))),
-            OpRun::Deadline => Err(SecretError::Deadline),
-            OpRun::NotStarted(error) => Err(SecretError::Program(error)),
+            ))
+            .into()),
+            OpRun::Deadline => Err(SecretError::Deadline.into()),
+            OpRun::NotStarted(error) => Err(SecretError::Program(error).into()),
         }
     }
 }
@@ -253,7 +277,10 @@ impl Resolver for OnePassword {
     /// failure, such as output that is not UTF-8 or is over 64 KiB. Once a
     /// prepared reference is locked, denied or past the deadline, every
     /// other prepared reference returns the same error without running
-    /// `op` again.
+    /// `op` again. Once `op` failed with a line that may say that the
+    /// person dismissed the prompt or is signed out, every other prepared
+    /// reference returns [`SecretError::Program`] with that line, also
+    /// without running `op` again.
     fn resolve(&self, lookup: Lookup<'_>, deadline: Instant) -> Result<Secret, SecretError> {
         let Lookup::Reference {
             reference: SecretRef::OnePassword(reference),
@@ -270,7 +297,7 @@ impl Resolver for OnePassword {
         let (entry, stopped) = match self.prepared().get_mut(&thread) {
             Some(prepared) => (
                 prepared.entries.get_mut(reference).and_then(Vec::pop),
-                prepared.stopped,
+                prepared.stopped.clone(),
             ),
             None => (None, None),
         };
@@ -281,15 +308,18 @@ impl Resolver for OnePassword {
                 if let Some(stop) = stopped {
                     return Err(stop.error());
                 }
-                let read = self.read(reference, deadline);
-                if let Some(stop) = read.as_ref().err().and_then(Stop::of)
-                    && let Some(prepared) = self.prepared().get_mut(&thread)
-                {
-                    prepared.stopped = Some(stop);
-                }
-                read
+                self.read(reference, deadline).map_err(|failure| {
+                    if failure.stop.is_some()
+                        && let Some(prepared) = self.prepared().get_mut(&thread)
+                    {
+                        prepared.stopped = failure.stop;
+                    }
+                    failure.error
+                })
             }
-            None => self.read(reference, deadline),
+            None => self
+                .read(reference, deadline)
+                .map_err(|failure| failure.error),
         }
     }
 }
@@ -340,11 +370,14 @@ fn outcome(
                 None,
             ),
         },
-        Ok(OpRun::Failed { status, message }) => match failure("op inject", status, &message) {
-            SecretError::NotFound => (each(&|| Entry::Read), None),
-            SecretError::Program(error) => (each(&|| Entry::Failed(error.to_string())), None),
-            error => (each(&|| Entry::Read), Stop::of(&error)),
-        },
+        Ok(OpRun::Failed { status, message }) => {
+            let Failure { error, stop } = failure("op inject", status, &message);
+            let entries = match error {
+                SecretError::Program(error) => each(&|| Entry::Failed(error.to_string())),
+                _ => each(&|| Entry::Read),
+            };
+            (entries, stop)
+        }
         Ok(OpRun::TooLong) => (
             each(&|| {
                 Entry::Failed(format!(
@@ -370,23 +403,31 @@ fn text(mut bytes: Zeroizing<Vec<u8>>, command: &str) -> Result<Secret, SecretEr
     }
 }
 
-/// Returns the error that `command`, a run of `op`, reported with `status`
-/// and `message`.
+/// Returns the failure that `command`, a run of `op`, reported with
+/// `status` and `message`.
 ///
 /// The error is chosen from the last line of `message` by [`reported`].
 /// A line that it does not recognise reads as [`SecretError::Program`] with
 /// the line itself, so the person still sees what `op` said.
-fn failure(command: &str, status: ExitStatus, message: &str) -> SecretError {
+///
+/// An error that does not end the reads itself still brings a stop when
+/// [`refusal`] finds a line of `message` that may say that the person
+/// dismissed the prompt or is signed out. `message` holds the last 16 KiB
+/// that `op` printed, so a line before those is missed.
+fn failure(command: &str, status: ExitStatus, message: &str) -> Failure {
     let last = message
         .lines()
         .map(str::trim)
         .rfind(|line| !line.is_empty());
-    last.and_then(reported).unwrap_or_else(|| {
+    let error = last.and_then(reported).unwrap_or_else(|| {
         SecretError::Program(io::Error::other(format!(
             "{command} exited with {status}: {}",
             last.map_or_else(|| "it printed no message".to_owned(), without_references)
         )))
-    })
+    });
+    let stop = Stop::of(&error)
+        .or_else(|| refusal(message).map(|line| Stop::Unclear(without_references(line))));
+    Failure { error, stop }
 }
 
 /// Returns `line` with each 1Password reference replaced by `(a
