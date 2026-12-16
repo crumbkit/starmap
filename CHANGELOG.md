@@ -20,18 +20,20 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   mistakes the name for the failure. A network or permission error on that
   vault, item or field now shows op's own reason, where starmap showed
   "denied", "locked" or "not found".
-- Once a person dismisses the 1Password prompt or is signed out, starmap does
-  not run `op` again in that run, as in 0.4.6. It now also recognizes other
-  messages of `op`, such as "sign in to continue" and "signed out", and a
-  dismissal or a signed-out message that `op` prints before or after a "not
-  found" line. Version 0.4.6 could run `op` again for the remaining secrets in
-  those cases. When starmap cannot tell whether the person refused, for
-  example because `op` prints another line after the dismissal, each secret
-  that it did not try to read says that it was not read and shows the line of
-  `op`'s output that stopped the reads. In that example, 0.4.6 said that
-  access was refused. When `op` fails for another reason and its output holds
-  words such as "dismissed" or "sign in", for example in the name of an item,
-  starmap can also leave the remaining secrets unread.
+- When a person dismisses the 1Password prompt or is signed out, starmap runs
+  `op` no more in that run. 0.4.6 did so after "authorization prompt
+  dismissed" or "You are not currently signed in", unless `op` also printed a
+  "not found" line or a name such as "isn't an item". starmap now also does
+  so:
+  - for other messages, such as "sign in to continue" and "signed out";
+  - when a "not found" line comes before or after the message.
+- When starmap cannot tell whether the person refused, for example because
+  `op` prints another line after the dismissal, each secret that it did not
+  try to read says that it was not read and shows the line of `op`'s output
+  that stopped the reads. In that example, 0.4.6 said that access was refused.
+- starmap can also stop by mistake: when `op` fails for another reason and its
+  output holds words such as "dismissed" or "sign in", for example in the name
+  of an item, the remaining secrets can stay unread.
 
 ## [0.4.6](https://github.com/crumbkit/starmap/compare/v0.4.5...v0.4.6) - 2026-12-13
 ### Changed
