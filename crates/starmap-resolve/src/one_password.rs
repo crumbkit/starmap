@@ -125,8 +125,7 @@ impl Stop {
             Self::Denied => SecretError::Denied,
             Self::Deadline => SecretError::Deadline,
             Self::Unclear(line) => SecretError::Program(io::Error::other(format!(
-                "starmap did not run op for this secret, because an earlier run of op failed \
-                 and printed: {line}"
+                "starmap did not read this secret, because a run of op failed and printed: {line}"
             ))),
         }
     }
