@@ -5,8 +5,8 @@
 #
 #   sh scripts/compliance-results.sh lane=success
 #
-# The `lane` job's clippy, tests and skill check judge the rules of
-# crumbkit's standard in `lane_rules`, so each rule takes the job's result.
+# The `lane` job's clippy, tests, skill check and repository check judge the
+# rules in `lane_rules`, so each rule takes the job's result.
 # `success` is `pass`, `failure` is `fail`, and `cancelled` and `skipped`
 # are `not_run` with the code `starmap::lanes::<result>`. KIT-1 and KIT-3
 # have no lane check in full, so a review in standards.toml judges them.
@@ -18,9 +18,12 @@
 # no JSON escaping.
 set -eu
 
-# The rules of crumbkit's standard that the `lane` job checks, in the
-# order printed.
-lane_rules="KIT-2 KIT-4 KIT-5 KIT-6 KIT-7 KIT-PROC-1 KIT-SKILL-1"
+# The rules that the `lane` job checks, in the order printed. `cargo xtask
+# check` checks BASE-21, and clippy, with clippy.toml, checks BASE-24 and
+# PROC-1, as their bindings in rust-standards.toml say.
+lane_rules="crumbkit/KIT-2 crumbkit/KIT-4 crumbkit/KIT-5 crumbkit/KIT-6
+  crumbkit/KIT-7 crumbkit/KIT-PROC-1 crumbkit/KIT-SKILL-1
+  rust-standards/BASE-21 rust-standards/BASE-24 rust-standards/PROC-1"
 
 refuse() {
   echo "compliance-results: $1" >&2
@@ -56,7 +59,7 @@ fi
 # printed.
 ids=""
 for rule in $lane_rules; do
-  ids="$ids crumbkit/$rule"
+  ids="$ids $rule"
 done
 ids="$ids gates/lane"
 
