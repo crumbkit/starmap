@@ -19,10 +19,15 @@ use crate::SecretError;
 /// sentences from their start to the end of the line. A vault, item or
 /// field name can hold a `: `, so a text can start inside a name. A
 /// not-found sentence anywhere in the line therefore decides the error, and
-/// only a line without one can read as locked or denied. Since a name in
-/// any of op's 2.42.0 sentences is followed by more of op's text, or ends a
-/// not-found sentence, no part of a name can make the line read as locked
-/// or denied. A message that 1Password rewords reads as `None`.
+/// only a line without one can read as locked or denied. A name that more of
+/// op's text follows cannot make the line read as locked or denied.
+///
+/// Some of op's 2.42.0 sentences end with a bare name and are not among the
+/// not-found sentences, such as `could not find item <item> in vault
+/// <vault>`. In such a sentence, a name that ends with `: ` and the whole
+/// locked or dismissed sentence, such as a vault named `x: authorization
+/// prompt dismissed`, reads as locked or denied. A message that 1Password
+/// rewords reads as `None`.
 pub(super) fn reported(line: &str) -> Option<SecretError> {
     let message = without_prefix(line.trim()).to_lowercase();
     let mut found = None;
@@ -108,7 +113,7 @@ fn locked(text: &str) -> bool {
             .strip_prefix(
                 "you are not currently signed in this account. use 'eval $(op signin --account ",
             )
-            .and_then(|rest| rest.strip_suffix(")' before running this command"))
+            .and_then(|rest| rest.strip_suffix(")' before running this command again"))
             .is_some()
 }
 

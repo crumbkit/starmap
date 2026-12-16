@@ -1,7 +1,8 @@
 //! Tests of which error each line that `op` 2.42.0 can print reads as.
 //! The lines follow the message formats in the `op` 2.42.0 binary, with
 //! names chosen so that a name holds one of the phrases the classifier
-//! looks for.
+//! looks for. The binary holds no `could not inject '<reference>': `; that
+//! context stands for any text that `op` puts before an error.
 
 use super::reported;
 
@@ -38,10 +39,6 @@ fn each_failure_op_prints_reads_as_its_error() {
             LOCKED,
         ),
         ("You are not currently signed in.", LOCKED),
-        (
-            "You are not currently signed in this account. Use 'eval $(op signin --account acme)' before running this command",
-            LOCKED,
-        ),
         ("authorization prompt dismissed, please try again", DENIED),
         ("authorization prompt dismissed", DENIED),
         (
@@ -88,6 +85,24 @@ fn each_failure_op_prints_reads_as_its_error() {
         (
             "could not read secret 'op://Personal/shelf/token': error initializing client: connection reset",
             OWN,
+        ),
+    ]);
+}
+
+#[test]
+fn the_signed_out_sentence_that_names_an_account_reads_as_locked() {
+    assert_reads(&[
+        (
+            "You are not currently signed in this account. Use 'eval $(op signin --account acme)' before running this command again.",
+            LOCKED,
+        ),
+        (
+            "could not read secret 'op://Personal/shelf/token': You are not currently signed in this account. Use 'eval $(op signin --account acme)' before running this command again.",
+            LOCKED,
+        ),
+        (
+            "error initializing client: You are not currently signed in this account. Use 'eval $(op signin --account acme)' before running this command again.",
+            LOCKED,
         ),
     ]);
 }
