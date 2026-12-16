@@ -1,4 +1,5 @@
-//! Which error a line that `op` printed reports.
+//! Which error a line that `op` printed reports, and whether what it
+//! printed may say that the person refused or is signed out.
 //!
 //! `op` exits with 1 for every failure and offers no error code: with `op`
 //! 2.42.0, `--format json` and `OP_FORMAT=json` still print the same plain
@@ -44,6 +45,27 @@ pub(super) fn reported(line: &str) -> Option<SecretError> {
         Shape::NotFound => SecretError::NotFound,
         Shape::Locked => SecretError::Locked,
         Shape::Denied => SecretError::Denied,
+    })
+}
+
+/// The words, lowercased, that [`refusal`] looks for. Each is a part of a
+/// sentence that `op` 2.42.0 holds for a dismissed prompt or an account
+/// that is signed out, or of a likely rewording of one.
+const REFUSAL_WORDS: [&str; 4] = ["dismiss", "signed in", "signed out", "sign in"];
+
+/// Returns the first line of `message`, all that `op` printed, that may
+/// say that the person dismissed the prompt or is signed out.
+///
+/// It decides only whether `op` runs again, and [`reported`] decides which
+/// error a person reads. It therefore errs towards finding a refusal: any
+/// line that holds one of [`REFUSAL_WORDS`] counts, also when a vault, item
+/// or field name holds them. A line that [`reported`] reads as not found
+/// does not count, because op's own sentence says what failed there.
+pub(super) fn refusal(message: &str) -> Option<&str> {
+    message.lines().map(str::trim).find(|line| {
+        let lowercase = line.to_lowercase();
+        REFUSAL_WORDS.iter().any(|words| lowercase.contains(words))
+            && !matches!(reported(line), Some(SecretError::NotFound))
     })
 }
 

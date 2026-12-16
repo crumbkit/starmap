@@ -53,7 +53,7 @@ fn canary() -> String {
 
 /// A fake `op` for the test `test`, which answers `op inject` with
 /// `inject` and `op read` with `read`, and the canary it prints.
-struct Fake {
+pub(super) struct Fake {
     program: PathBuf,
     canary: String,
 }
@@ -62,7 +62,7 @@ impl Fake {
     /// Writes the fake. `{inject}` in `inject` runs [`INJECT_AWK`] on the
     /// template, and `{read}` in `read` prints what `op read` would print
     /// for the reference.
-    fn new(test: &str, inject: &str, read: &str) -> Self {
+    pub(super) fn new(test: &str, inject: &str, read: &str) -> Self {
         let canary = canary();
         let script = format!(
             r#"echo "$1" >> '{{dir}}/runs'
@@ -108,18 +108,18 @@ esac"#
     }
 
     /// Returns each subcommand the fake ran, in order.
-    fn runs(&self) -> Vec<String> {
+    pub(super) fn runs(&self) -> Vec<String> {
         self.file("runs").lines().map(str::to_owned).collect()
     }
 
     /// Returns the value the fake gives the reference that ends in `part`.
-    fn value(&self, part: &str) -> String {
+    pub(super) fn value(&self, part: &str) -> String {
         format!("{}-{part}", self.canary)
     }
 
     /// Resolves `spec` in local mode with this fake as the 1Password CLI,
     /// by `deadline`.
-    fn resolve(&self, spec: &Spec, deadline: Instant) -> Resolution {
+    pub(super) fn resolve(&self, spec: &Spec, deadline: Instant) -> Resolution {
         let one_password = OnePassword::new(self.program.clone());
         let caller = starmap::Bindings::new();
         let context = Context::new(Places::new(PathBuf::from("/checkout")), &caller, deadline)
@@ -189,7 +189,7 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 /// Returns a spec with one withheld secret for each `(name, reference)`.
-fn spec(variables: &[(&str, &str)]) -> Spec {
+pub(super) fn spec(variables: &[(&str, &str)]) -> Spec {
     let text: String = variables
         .iter()
         .map(|(name, reference)| {
@@ -210,7 +210,7 @@ bind = {{ one-password = "{reference}" }}
 }
 
 /// Returns the text bound to `name`.
-fn bound(resolution: &Resolution, name: &str) -> String {
+pub(super) fn bound(resolution: &Resolution, name: &str) -> String {
     match resolution.bindings.get(&name.parse().unwrap()) {
         Some(Bound::Secret(secret)) => text(secret).to_owned(),
         other => panic!("{name}: {other:?}"),
@@ -218,7 +218,7 @@ fn bound(resolution: &Resolution, name: &str) -> String {
 }
 
 /// Returns each failed variable and its problem, as text.
-fn failures(resolution: &Resolution) -> Vec<(String, String)> {
+pub(super) fn failures(resolution: &Resolution) -> Vec<(String, String)> {
     resolution
         .failures
         .iter()
@@ -242,7 +242,7 @@ fn files(directory: &Path) -> Vec<PathBuf> {
 
 /// Three references a template can hold, the last of which has a value of
 /// three lines.
-const THREE: [(&str, &str); 3] = [
+pub(super) const THREE: [(&str, &str); 3] = [
     ("SHELF_MIRROR_TOKEN", "op://Personal/shelf-mirror/token"),
     ("SHELF_API_KEY", "op://Dev_vault/catalogue_api.v2/key"),
     ("SHELF_CERTIFICATE", "op://Personal/shelf-tls/lines"),
