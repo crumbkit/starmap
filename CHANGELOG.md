@@ -5,7 +5,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-
+## [0.4.7](https://github.com/crumbkit/starmap/compare/v0.4.6...v0.4.7) - 2026-12-16
 ### Changed
 
 - starmap takes the 2026-12-15 cargo group: the crumbkit crates move to
