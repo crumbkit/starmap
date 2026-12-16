@@ -428,6 +428,18 @@ fn the_same_batch_failure_worded_as_not_found_falls_back_to_op_read() {
 }
 
 #[test]
+fn a_batch_that_op_reports_a_missing_field_reads_each_reference_on_its_own() {
+    let fake = Fake::new(
+        "batch-missing-field",
+        r#"echo "[ERROR] 2026/12/15 10:00:00 could not inject 'op://Dev_vault/catalogue_api.v2/kye': item 'Dev_vault/catalogue_api.v2' does not have a field 'kye'" >&2; exit 1"#,
+        "{read}",
+    );
+    let resolution = fake.resolve(&spec(&THREE), Instant::now() + PATIENT);
+    assert!(resolution.failures.is_empty(), "{:?}", resolution.failures);
+    assert_eq!(fake.runs(), ["inject", "read", "read", "read"]);
+}
+
+#[test]
 fn a_batch_that_cannot_start_op_reads_each_reference_on_its_own() {
     // Each op read fails to start the same missing program, and reports it
     // against its own variable.

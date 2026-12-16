@@ -15,11 +15,11 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- A 1Password failure that names a vault, item or field called after one of
-  op's failure phrases, such as an item named "dismissed" or "isn't an item",
-  now reports its true failure. A network or permission error on such a
-  reference shows op's own reason where it showed "denied", "locked" or "not
-  found".
+- When a vault, item or field is named after one of op's failure phrases,
+  such as an item named "dismissed" or "isn't an item", starmap no longer
+  mistakes the name for the failure. A network or permission error on that
+  vault, item or field now shows op's own reason, where starmap showed
+  "denied", "locked" or "not found".
 
 ## [0.4.6](https://github.com/crumbkit/starmap/compare/v0.4.5...v0.4.6) - 2026-12-13
 ### Changed

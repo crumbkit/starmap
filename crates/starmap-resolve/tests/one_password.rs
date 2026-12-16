@@ -102,6 +102,17 @@ exit 1"#,
 }
 
 #[test]
+fn a_missing_field_reads_as_not_found() {
+    let program = fake_op(
+        "missing-field",
+        r#"echo '[ERROR] 2026/12/15 10:00:00 could not read secret '"'"'op://Personal/shelf mirror/tokn'"'"': item '"'"'Personal/shelf mirror'"'"' does not have a field '"'"'tokn'"'"'' >&2
+exit 1"#,
+    );
+    let error = read(program, Instant::now() + PATIENT).unwrap_err();
+    assert!(matches!(error, SecretError::NotFound), "{error:?}");
+}
+
+#[test]
 fn a_missing_item_named_after_a_locked_or_denied_phrase_reads_as_not_found() {
     for item in ["not currently signed in", "dismissed"] {
         let program = fake_op(
