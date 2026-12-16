@@ -201,7 +201,7 @@ class LoadTest < Minitest::Test
 
       error = assert_raises(Starmap::SpecError) { load({}) }
       assert_equal ["starmap::spec::bad_path"], error.problems.map(&:code)
-      assert_equal "`spec` holds the character #{code}, and it takes a path without control or invisible characters",
+      assert_equal "`spec` holds the character #{code}, and a path there cannot hold a control or invisible character",
                    error.problems.first.message
     end
   end

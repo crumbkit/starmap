@@ -1347,8 +1347,8 @@ fn the_refusal_of_a_path_names_the_setting_and_shows_the_character_as_its_code()
 
     assert_eq!(
         error.to_string(),
-        "`src[1]` holds the character \\u{a}, and it takes a path without control or invisible \
-         characters"
+        "`src[1]` holds the character \\u{a}, and a path there cannot hold a control or \
+         invisible character"
     );
 }
 

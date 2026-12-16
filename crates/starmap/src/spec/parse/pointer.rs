@@ -120,8 +120,8 @@ impl Parser {
             return true;
         };
         let message = format!(
-            "`{path}` holds the character {}, and it takes a path without control or invisible \
-             characters",
+            "`{path}` holds the character {}, and a path there cannot hold a control or invisible \
+             character",
             character.escape_unicode()
         );
         self.report(at, Kind::BadPath, message);

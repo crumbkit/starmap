@@ -185,8 +185,8 @@ module Starmap
     def shows(path, at)
       character = path[NOT_IN_PATH] or return
 
-      report(:bad_path, "`#{at}` holds the character \\u{#{character.ord.to_s(16)}}, and it takes a path without " \
-                        "control or invisible characters")
+      report(:bad_path, "`#{at}` holds the character \\u{#{character.ord.to_s(16)}}, and a path there cannot " \
+                        "hold a control or invisible character")
     end
 
     def known(table, path, fields)

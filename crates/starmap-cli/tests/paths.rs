@@ -107,7 +107,7 @@ fn a_spec_path_that_holds_a_control_character_is_refused_with_its_code() {
         .code(1)
         .stdout_eq("")
         .stderr_eq(snapbox::str![[r#"
-error: starmap.toml: `spec` holds the character \u{a}, and it takes a path without control or invisible characters
+error: starmap.toml: `spec` holds the character \u{a}, and a path there cannot hold a control or invisible character
   at:    starmap.toml:1:8: here
      1 | spec = "one\ntwo.toml"
        |        ^^^^^^^^^^^^^^^
