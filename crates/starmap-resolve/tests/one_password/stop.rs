@@ -119,8 +119,8 @@ fn an_unclear_refusal_of_an_op_read_ends_the_remaining_reads_and_shows_op_s_line
                 assert_eq!(
                     *message,
                     format!(
-                        "starmap did not run op for this secret, because an earlier run of op \
-                         failed and printed: {refusal}"
+                        "starmap did not read this secret, because a run of op failed and \
+                         printed: {refusal}"
                     ),
                     "{batch} {test}"
                 );
