@@ -23,19 +23,27 @@ use toml_edit::{DocumentMut, Item, Table, TableLike};
 /// `trew/index/v3` index.
 const TREW_V0_5_0: &str = "725528da81a527b19b0bca7a61ceaf28d1b570da";
 
-/// The rules of crumbkit's standard that the `lane` job judges, in the
-/// order the script prints them. starmap's lane is one job, whose clippy,
-/// tests and skill check judge every adopted rule but KIT-1 and KIT-3,
-/// which a review in standards.toml judges instead.
-const LANE_RULES: [&str; 7] = [
-    "KIT-2",
-    "KIT-4",
-    "KIT-5",
-    "KIT-6",
-    "KIT-7",
-    "KIT-PROC-1",
-    "KIT-SKILL-1",
+/// The rules that the `lane` job judges, in the order the script prints
+/// them. starmap's lane is one job. Its clippy, tests and skill check judge
+/// every adopted rule of crumbkit's standard but KIT-1 and KIT-3, which a
+/// review in standards.toml judges instead. `cargo xtask check` judges the
+/// Rust standards' BASE-21, and clippy judges BASE-24 and PROC-1.
+const LANE_RULES: [&str; 10] = [
+    "crumbkit/KIT-2",
+    "crumbkit/KIT-4",
+    "crumbkit/KIT-5",
+    "crumbkit/KIT-6",
+    "crumbkit/KIT-7",
+    "crumbkit/KIT-PROC-1",
+    "crumbkit/KIT-SKILL-1",
+    "rust-standards/BASE-21",
+    "rust-standards/BASE-24",
+    "rust-standards/PROC-1",
 ];
+
+/// The rule bound in rust-standards.toml that `trew report` judges by the
+/// version pin in its index.
+const PINNED_RULE: &str = "rust-standards/BASE-58";
 
 /// The one case of the suite `gates`: the job that the ruleset of main
 /// requires.
@@ -329,17 +337,19 @@ fn cargo_lock_holds_the_crumbkit_version_that_crumbkit_standards_toml_names() {
     }
 }
 
-/// Returns the full names of the rules that the `lane` job judges.
-fn lane_rules() -> BTreeSet<String> {
+/// Returns the full names of the rules of `standard` that the `lane` job
+/// judges.
+fn lane_rules(standard: &str) -> BTreeSet<String> {
     LANE_RULES
         .iter()
-        .map(|rule| format!("crumbkit/{rule}"))
+        .filter(|rule| rule.starts_with(&format!("{standard}/")))
+        .map(|rule| (*rule).to_owned())
         .collect()
 }
 
 #[test]
 fn each_crumbkit_rule_takes_the_lanes_result_or_a_review_and_never_both() {
-    let lane = lane_rules();
+    let lane = lane_rules("crumbkit");
     let reviewed: BTreeSet<String> = reviewed_rules()
         .into_iter()
         .filter(|rule| rule.starts_with("crumbkit/"))
@@ -355,6 +365,36 @@ fn each_crumbkit_rule_takes_the_lanes_result_or_a_review_and_never_both() {
         .map(|rule| format!("crumbkit/{rule}"))
         .collect();
     assert_eq!(judged, adopted);
+}
+
+#[test]
+fn each_bound_rust_rule_takes_the_lanes_result_or_its_pins() {
+    let map = document("rust-standards.toml");
+    let bound: BTreeSet<String> = tables(&map, "binding")
+        .into_iter()
+        .map(|binding| format!("rust-standards/{}", string(binding, "rule")))
+        .collect();
+    let mut judged = lane_rules("rust-standards");
+    assert!(
+        judged.insert(PINNED_RULE.to_owned()),
+        "trew refuses a result for a rule that it judges by a pin"
+    );
+    assert_eq!(judged, bound);
+}
+
+#[test]
+fn the_lane_job_runs_the_checks_that_the_rust_rules_name() {
+    let ci = text(".github/workflows/ci.yml");
+    let lane = job(&ci, "lane");
+    for (step, rules) in [
+        (
+            "run: cargo clippy --locked --workspace --all-targets --all-features\n",
+            "BASE-24 and PROC-1",
+        ),
+        ("run: cargo xtask check", "BASE-21"),
+    ] {
+        assert!(lane.contains(step), "{rules}: the `lane` job runs `{step}`");
+    }
 }
 
 /// Returns the text of the job `name` of ci.yml, up to the comment that
@@ -495,7 +535,7 @@ fn the_script_gives_each_rule_and_the_case_the_lanes_result() {
             .collect();
         let expected_ids: Vec<String> = LANE_RULES
             .iter()
-            .map(|rule| format!("crumbkit/{rule}"))
+            .map(|rule| (*rule).to_owned())
             .chain([format!("gates/{GATE}")])
             .collect();
         assert_eq!(ids, expected_ids);
