@@ -17,6 +17,14 @@ on:
 # Each job grants only the permissions it needs.
 permissions: {}
 
+# The release-plz version that both jobs run, and the SHA-256 of its
+# x86_64-unknown-linux-gnu archive (BASE-26). Change the two together. The
+# jobs do not use release-plz/action, because it downloads release-plz
+# without a checksum and can take the musl build instead.
+env:
+  RELEASE_PLZ_VERSION: 0.4.3
+  RELEASE_PLZ_SHA256: f4b0cc404cd9a58cd1b33f49e439bba65186773f63e323ea47f3ea57e557a3d3
+
 jobs:
   advisories:
     if: github.repository == 'crumbkit/starmap' && vars.RELEASE_ENABLED == 'true'
@@ -62,14 +70,29 @@ jobs:
       # rustup installs the toolchain that rust-toolchain.toml pins, and
       # cargo publish builds each crate with it.
       - run: rustup toolchain install
-      - id: release-plz
-        uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
-        with:
-          command: release
-          # The release-plz version is pinned (BASE-26).
-          version: 0.4.0
+      # A failed download or a wrong checksum stops the job here. Later steps
+      # run the program by its path, so no other copy can run in its place.
+      - name: install release-plz
+        run: |
+          archive="$RUNNER_TEMP/release-plz.tar.gz"
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 5 -o "$archive" \
+            "https://github.com/release-plz/release-plz/releases/download/release-plz-v$RELEASE_PLZ_VERSION/release-plz-x86_64-unknown-linux-gnu.tar.gz"
+          sha256sum --check --strict <<< "$RELEASE_PLZ_SHA256  $archive"
+          tar -xzf "$archive" -C "$RUNNER_TEMP" release-plz
+      # git-config sets git's user to the token's account.
+      - uses: release-plz/git-config@59144859caf016f8b817a2ac9b051578729173c4 # v0.1.2
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # The output `releases` is a JSON array of the released packages.
+      - id: release-plz
+        shell: bash # This shell sets pipefail.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          output=$("$RUNNER_TEMP/release-plz" release --git-token "$GITHUB_TOKEN" --forge github -o json)
+          echo "$output"
+          releases=$(jq -c .releases <<< "$output")
+          echo "releases=$releases" >> "$GITHUB_OUTPUT"
       # The tag that release-plz pushed for the starmap crate, or nothing
       # when this push released nothing.
       - id: tag
@@ -117,6 +140,19 @@ jobs:
       # rustup installs the toolchain that rust-toolchain.toml pins.
       # release-plz and cargo-semver-checks build the crates with it.
       - run: rustup toolchain install
+      # This is the same step as in `publish`.
+      - name: install release-plz
+        run: |
+          archive="$RUNNER_TEMP/release-plz.tar.gz"
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 5 -o "$archive" \
+            "https://github.com/release-plz/release-plz/releases/download/release-plz-v$RELEASE_PLZ_VERSION/release-plz-x86_64-unknown-linux-gnu.tar.gz"
+          sha256sum --check --strict <<< "$RELEASE_PLZ_SHA256  $archive"
+          tar -xzf "$archive" -C "$RUNNER_TEMP" release-plz
+      # release-plz skips the semver check when cargo-semver-checks is missing.
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-semver-checks@0.52.0
+          fallback: none
       # The token can write only this repository's contents and pull
       # requests, and the action revokes it when the job ends.
       - id: app-token
@@ -126,10 +162,12 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
-      - uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
-        with:
-          command: release-pr
-          # The release-plz version is pinned (BASE-26).
-          version: 0.4.0
+      # git-config sets git's user to the token's account.
+      - uses: release-plz/git-config@59144859caf016f8b817a2ac9b051578729173c4 # v0.1.2
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+      - env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: >-
+          "$RUNNER_TEMP/release-plz" release-pr --git-token "$GITHUB_TOKEN"
+          --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --forge github -o json
