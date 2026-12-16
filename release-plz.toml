@@ -60,6 +60,8 @@ name = "starmap"
 version_group = "starmap"
 changelog_update = true
 changelog_path = "./CHANGELOG.md"
+# A commit that changes only these crates also starts a new version's heading.
+changelog_include = ["starmap-derive", "starmap-test", "starmap-resolve", "crumbkit-starmap", "starmap-cli"]
 git_tag_enable = true
 git_tag_name = "v{{ version }}"
 git_release_enable = true
