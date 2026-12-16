@@ -20,17 +20,20 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   mistakes the name for the failure. A network or permission error on that
   vault, item or field now shows op's own reason, where starmap showed
   "denied", "locked" or "not found".
-- When a person dismisses the 1Password prompt or is signed out, starmap runs
-  `op` no more in that run. 0.4.6 did so after "authorization prompt
-  dismissed" or "You are not currently signed in", unless `op` also printed a
-  "not found" line or a name such as "isn't an item". starmap now also does
-  so:
+- When `op`'s message shows that a person dismissed the 1Password prompt or is
+  signed out, starmap does not run `op` again in that run. If starmap does not
+  recognize the message, it may run `op` again. 0.4.6 stopped after
+  "authorization prompt dismissed" or "You are not currently signed in",
+  unless `op` also printed a "not found" line or a name such as "isn't an
+  item". starmap now also does so:
   - for other messages, such as "sign in to continue" and "signed out";
   - when a "not found" line comes before or after the message.
 - When starmap cannot tell whether the person refused, for example because
   `op` prints another line after the dismissal, each secret that it did not
   try to read says that it was not read and shows the line of `op`'s output
-  that stopped the reads. In that example, 0.4.6 said that access was refused.
+  that stopped the reads. In that example, 0.4.6 said that access was refused,
+  or, when the other line was a "not found" line, that the store has no such
+  item or field.
 - starmap can also stop by mistake: when `op` fails for another reason and its
   output holds words such as "dismissed" or "sign in", for example in the name
   of an item, the remaining secrets can stay unread.
