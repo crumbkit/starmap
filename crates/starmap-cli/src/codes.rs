@@ -61,6 +61,9 @@ pub const SPEC_POINTER_DECLARES: Code<'static> =
     Code::from_spelling("starmap::spec::pointer_declares");
 /// A pointer names a file that is a pointer too.
 pub const SPEC_POINTER_CHAIN: Code<'static> = Code::from_spelling("starmap::spec::pointer_chain");
+/// A pointer's `spec` or an entry of its `src` holds a control or invisible
+/// character.
+pub const SPEC_BAD_PATH: Code<'static> = Code::from_spelling("starmap::spec::bad_path");
 /// A variable's type names an enumeration the file does not declare.
 pub const SPEC_ENUMERATION_UNDECLARED: Code =
     Code::from_spelling("starmap::spec::enumeration_undeclared");
@@ -164,6 +167,7 @@ pub const ALL: &[Code<'static>] = &[
     SPEC_MODE_SOURCE,
     SPEC_POINTER_DECLARES,
     SPEC_POINTER_CHAIN,
+    SPEC_BAD_PATH,
     SPEC_ENUMERATION_UNDECLARED,
     SPEC_GROUP_UNDECLARED,
     SPEC_BAD_GROUP,

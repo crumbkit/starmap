@@ -89,6 +89,7 @@ use std::str::FromStr as _;
 
 use crumbkit::{Failure, Recovery};
 use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
+use starmap::__private::escaped;
 use starmap::Name;
 
 use crate::codes::SOURCE_UNREADABLE;
@@ -212,7 +213,8 @@ enum Presence {
 
 /// The source directories of a scan, which print as `src`, as `src and
 /// bin` when there are several, and as `no source directory` when a
-/// pointer lists none.
+/// pointer lists none. A directory shows its control and invisible
+/// characters escaped.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Dirs<'a>(pub(crate) &'a [PathBuf]);
 
@@ -231,7 +233,11 @@ impl Dirs<'_> {
 
 impl fmt::Display for Dirs<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let names: Vec<String> = self.0.iter().map(|dir| dir.display().to_string()).collect();
+        let names: Vec<String> = self
+            .0
+            .iter()
+            .map(|dir| escaped(&dir.display().to_string()).into_owned())
+            .collect();
         match names.split_last() {
             None => formatter.write_str("no source directory"),
             Some((last, [])) => formatter.write_str(last),

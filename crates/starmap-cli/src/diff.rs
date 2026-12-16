@@ -11,6 +11,7 @@ use std::path::Path;
 use crumbkit::{Document, Failure, Listing, Row};
 use schemars::JsonSchema;
 use serde::Serialize;
+use starmap::__private::escaped;
 use starmap::{Name, Source, Spec, Type, Variable};
 
 use crate::cli::DiffArgs;
@@ -167,7 +168,8 @@ pub(crate) fn diff(args: &DiffArgs) -> Result<Listing<Change>, crumbkit::Error> 
     })?;
     let label = format!("{revision}:{file}");
     let short: String = at.commit.chars().take(7).collect();
-    let mut note = format!("Compared {file} with {revision} ({short}).");
+    let (shown, shown_revision) = (escaped(&file), escaped(revision));
+    let mut note = format!("Compared {shown} with {shown_revision} ({short}).");
     let was = match at.entry {
         Entry::File(bytes) => Some(spec::parse(label, bytes)?),
         Entry::Missing => None,
@@ -184,7 +186,7 @@ pub(crate) fn diff(args: &DiffArgs) -> Result<Listing<Change>, crumbkit::Error> 
     };
     if was.is_none() {
         note.push_str(&format!(
-            " {revision} has no {file}, so every variable counts as added."
+            " {shown_revision} has no {shown}, so every variable counts as added."
         ));
     }
     let changes = changes(was.as_ref(), &now);

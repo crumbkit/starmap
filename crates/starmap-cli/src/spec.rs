@@ -366,6 +366,20 @@ impl Diagnostic for SpecFailure {
             {
                 None
             }
+            // The message shows the character as a code, so a line that
+            // holds a line or paragraph separator itself is left out.
+            Self::Invalid {
+                error,
+                source: Some(source),
+                ..
+            } if source.inner().contains(['\u{2028}', '\u{2029}'])
+                && error
+                    .problems()
+                    .iter()
+                    .any(|problem| problem.kind() == SpecProblemKind::BadPath) =>
+            {
+                None
+            }
             Self::Invalid { source, .. } => source.as_ref().map(|source| source as &dyn SourceCode),
             Self::NotFound { .. }
             | Self::Exists { .. }

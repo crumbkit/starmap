@@ -235,7 +235,10 @@ impl Spec {
 /// pointer file, and the host joins it to that directory. `src` lists the
 /// directories whose source `starmap check` and `starmap init` scan, where
 /// an empty list scans nothing, and
-/// `dotenv` names the file that `starmap run` reads values from.
+/// `dotenv` names the file that `starmap run` reads values from. `spec` and
+/// the entries of `src` hold no control character, no line or paragraph
+/// separator, and no format character other than the zero-width joiner and
+/// non-joiner, which some scripts and emoji need.
 ///
 /// ```
 /// let pointer = starmap::Pointer::parse("spec = \"config/environment.toml\"\n")?
@@ -269,7 +272,9 @@ impl Pointer {
     /// Returns [`SpecError`] when the text is over [`Spec::MAX_BYTES`] or
     /// is not TOML, and for a pointer that also declares variables
     /// ([`SpecProblemKind::PointerDeclares`]), holds a key that a pointer
-    /// does not take, or gives a path that is not text or is empty.
+    /// does not take, gives a path that is not text or is empty, or whose
+    /// `spec` or `src` holds a control or invisible character
+    /// ([`SpecProblemKind::BadPath`]).
     pub fn parse(text: &str) -> Result<Option<Self>, SpecError> {
         parse::parse_pointer(text)
     }
@@ -816,6 +821,10 @@ pub enum SpecProblemKind {
     /// a member with a declared variable, another family or the mode
     /// variable.
     BadFamily,
+    /// A [`Pointer`]'s `spec` or an entry of its `src` holds a control
+    /// character, a format character other than the zero-width joiner and
+    /// non-joiner, or a line or paragraph separator.
+    BadPath,
 }
 
 impl SpecProblemKind {
@@ -844,6 +853,7 @@ impl SpecProblemKind {
             Self::ModeSource => "starmap::spec::mode_source",
             Self::PointerDeclares => "starmap::spec::pointer_declares",
             Self::PointerChain => "starmap::spec::pointer_chain",
+            Self::BadPath => "starmap::spec::bad_path",
             Self::EnumerationUndeclared => "starmap::spec::enumeration_undeclared",
             Self::GroupUndeclared => "starmap::spec::group_undeclared",
             Self::BadGroup => "starmap::spec::bad_group",

@@ -72,7 +72,10 @@ fn each_problem_fixture_fails_with_the_code_its_first_problem_kind_names() {
             continue;
         }
         let text = fs::read_to_string(&path).unwrap();
-        let kind = Spec::parse(&text).unwrap_err().problems()[0].kind();
+        let error = starmap::Pointer::parse(&text)
+            .err()
+            .unwrap_or_else(|| Spec::parse(&text).unwrap_err());
+        let kind = error.problems()[0].kind();
         let failure = load(&path).unwrap_err();
         assert_eq!(
             Spelling::COLONS.spell(failure.code()),

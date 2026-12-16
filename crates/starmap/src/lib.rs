@@ -46,6 +46,7 @@ use std::fmt;
 
 mod bind;
 mod built_in;
+mod characters;
 mod check;
 mod deferred;
 mod env;
@@ -127,10 +128,11 @@ pub use starmap_derive::Enumeration;
 #[cfg(feature = "derive")]
 pub use starmap_derive::Env;
 
-/// The items that the derives' generated code names. They are not part of
-/// starmap's public API, and any release may change them (LIB-7).
+/// The items that the derives' generated code names, and the escape of the
+/// `starmap` command's text. They are not part of starmap's public API, and any release may change them (LIB-7).
 #[doc(hidden)]
 pub mod __private {
+    pub use crate::characters::escaped;
     pub use crate::family::read_family;
     pub use crate::field::{FieldType, ReadField, Rule, read_choice, run_check};
 }

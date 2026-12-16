@@ -14,7 +14,7 @@ module Starmap
     too_large syntax unknown_field missing_field bad_value bad_name guess
     bad_default bad_range bad_pattern empty_enumeration shown_secret
     withheld_type withheld_default bind_mismatch bad_bytes unknown_placeholder
-    mode_undeclared mode_source pointer_declares pointer_chain
+    mode_undeclared mode_source pointer_declares pointer_chain bad_path
     enumeration_undeclared group_undeclared bad_group bad_family
   ].to_h { |kind| [kind, "starmap::spec::#{kind}"] }.freeze
 

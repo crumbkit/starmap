@@ -10,7 +10,7 @@ use crate::codes;
 /// `SpecProblemKind` is `#[non_exhaustive]`, so the compiler cannot check
 /// this list; the test of the declared codes below catches a kind it lacks
 /// once `codes` declares that kind's code.
-const KINDS: [SpecProblemKind; 25] = [
+const KINDS: [SpecProblemKind; 26] = [
     SpecProblemKind::TooLarge,
     SpecProblemKind::Syntax,
     SpecProblemKind::UnknownField,
@@ -32,6 +32,7 @@ const KINDS: [SpecProblemKind; 25] = [
     SpecProblemKind::ModeSource,
     SpecProblemKind::PointerDeclares,
     SpecProblemKind::PointerChain,
+    SpecProblemKind::BadPath,
     SpecProblemKind::EnumerationUndeclared,
     SpecProblemKind::GroupUndeclared,
     SpecProblemKind::BadGroup,

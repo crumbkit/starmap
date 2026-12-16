@@ -16,6 +16,7 @@ use std::io;
 use crumbkit::{Document, Failure, Prose};
 use schemars::JsonSchema;
 use serde::Serialize;
+use starmap::__private::escaped;
 use starmap::Mode;
 
 use crate::check::ModeWord;
@@ -63,7 +64,9 @@ pub(crate) struct Verified {
 }
 
 /// Prints one sentence that says whether the file satisfies the spec, and
-/// a second that counts where the variables come from when it does.
+/// a second that counts where the variables come from when it does. A path
+/// shows its control and invisible characters escaped, and the JSON document
+/// holds it as it is.
 impl fmt::Display for Verified {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let Self {
@@ -72,6 +75,7 @@ impl fmt::Display for Verified {
             variables,
             ..
         } = self;
+        let (file, spec) = (escaped(file), escaped(spec));
         let mode = match self.mode {
             ModeWord::Local => Mode::Local,
             ModeWord::Production => Mode::Production,

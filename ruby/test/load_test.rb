@@ -194,4 +194,31 @@ class LoadTest < Minitest::Test
     error = assert_raises(Starmap::SpecError) { load({}) }
     assert_equal ["starmap::spec::bad_value"], error.problems.map(&:code)
   end
+
+  def test_a_pointer_whose_spec_holds_a_control_or_invisible_character_is_refused
+    { '\n' => '\u{a}', '\u00AD' => '\u{ad}', '\u202E' => '\u{202e}', '\u2028' => '\u{2028}' }.each do |in_toml, code|
+      File.write(@spec, %(spec = "one#{in_toml}two.toml"\n))
+
+      error = assert_raises(Starmap::SpecError) { load({}) }
+      assert_equal ["starmap::spec::bad_path"], error.problems.map(&:code)
+      assert_equal "`spec` holds the character #{code}, and a path there cannot hold a control or invisible character",
+                   error.problems.first.message
+    end
+  end
+
+  def test_a_pointer_reports_each_src_entry_that_holds_a_control_character
+    File.write(@spec, %(spec = "real.toml"\nsrc = ["a\\nb", "app", "c\\td"]\n))
+
+    error = assert_raises(Starmap::SpecError) { load({}) }
+    assert_equal ["starmap::spec::bad_path"] * 2, error.problems.map(&:code)
+    assert_match(/\A`src\[0\]` .*`src\[2\]` /m, error.problems.map(&:message).join(" "))
+  end
+
+  def test_a_pointer_takes_a_path_with_spaces_other_scripts_and_joiners
+    ["my shelf", "B\u00FCcher", "\u672C\u68DA", "a\u200Cb", "a\u200Db"].each do |name|
+      pointer = %(spec = "#{name}/spec.toml"\nsrc = ["#{name}"]\n)
+
+      assert_equal "#{name}/spec.toml", Starmap::Parser.pointer(pointer)
+    end
+  end
 end

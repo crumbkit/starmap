@@ -1,11 +1,13 @@
 //! The parser of a pointer file, and the refusal of a pointer where a file
 //! that declares variables belongs.
 
+use std::ops::Range;
 use std::path::PathBuf;
 
 use toml_edit::TableLike;
 
 use super::{Field, Kind, Parser, entries, list, root_field, span};
+use crate::characters::refused_in_path;
 use crate::spec::{Pointer, SpecError};
 
 /// The keys of a pointer file's top-level table. The key `spec` makes a
@@ -74,14 +76,17 @@ impl Parser {
                 self.report(span(key.span()), Kind::UnknownField, message);
             }
         }
-        let target = self.path(&spec);
+        let target = self
+            .path(&spec)
+            .filter(|text| self.shows(&spec.path, spec.span(), text))
+            .map(PathBuf::from);
         let src = match root_field(root, "src") {
             None => Some(vec![PathBuf::from(Pointer::SRC)]),
             Some(field) => self.paths(&field),
         };
         let dotenv = match root_field(root, "dotenv") {
             None => Some(PathBuf::from(Pointer::DOTENV)),
-            Some(field) => self.path(&field),
+            Some(field) => self.path(&field).map(PathBuf::from),
         };
         let tools = match root_field(root, "tool") {
             None => Some(Vec::new()),
@@ -97,27 +102,49 @@ impl Parser {
 
     /// Returns the field's text as a path, or reports that it is not text
     /// or is empty.
-    fn path(&mut self, field: &Field<'_>) -> Option<PathBuf> {
+    fn path<'f>(&mut self, field: &Field<'f>) -> Option<&'f str> {
         let text = self.string(field)?;
         if text.is_empty() {
             let message = format!("`{}` is empty, and it takes a path", field.path);
             self.report(field.span(), Kind::BadValue, message);
             return None;
         }
-        Some(PathBuf::from(text))
+        Some(text)
+    }
+
+    /// Returns whether a person can see every character of `text`, the path
+    /// that `path` names at `at`, or reports the first character that a
+    /// path does not take.
+    fn shows(&mut self, path: &str, at: Range<usize>, text: &str) -> bool {
+        let Some(character) = refused_in_path(text) else {
+            return true;
+        };
+        let message = format!(
+            "`{path}` holds the character {}, and a path there cannot hold a control or invisible \
+             character",
+            character.escape_unicode()
+        );
+        self.report(at, Kind::BadPath, message);
+        false
     }
 
     /// Returns the field's list of paths, or reports that it is not a list
-    /// of text or holds an empty path.
+    /// of text, holds an empty path, or holds a path with a character that a
+    /// path does not take.
     fn paths(&mut self, field: &Field<'_>) -> Option<Vec<PathBuf>> {
         let Some(array) = field.item.as_array() else {
             self.wrong_type(field, "a list of paths");
             return None;
         };
         let mut paths = Vec::new();
-        for value in array {
+        for (index, value) in array.iter().enumerate() {
             match value.as_str() {
-                Some(text) if !text.is_empty() => paths.push(PathBuf::from(text)),
+                Some(text) if !text.is_empty() => {
+                    let entry = format!("{}[{index}]", field.path);
+                    if self.shows(&entry, span(value.span()), text) {
+                        paths.push(PathBuf::from(text));
+                    }
+                }
                 _ => {
                     let message = format!(
                         "`{}` holds {}, and each entry is a path",
@@ -129,6 +156,6 @@ impl Parser {
                 }
             }
         }
-        Some(paths)
+        (paths.len() == array.len()).then_some(paths)
     }
 }

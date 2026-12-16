@@ -8,6 +8,7 @@ use std::fmt;
 use crumbkit::{Document, Failure, FieldValue, Prose, Recovery};
 use schemars::JsonSchema;
 use serde::Serialize;
+use starmap::__private::escaped;
 use starmap::{Declaration, Mode, Name};
 
 use crate::cli::{CheckArgs, SpecFile};
@@ -80,10 +81,12 @@ impl From<Mode> for ModeWord {
 
 /// Prints one sentence, such as `starmap.toml declares 9 variables, and src
 /// reads all 9.`, and a second that names each unresolved read when there
-/// is one.
+/// is one. A path shows its control and invisible characters escaped, and
+/// the JSON document holds it as it is.
 impl fmt::Display for Checked {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (declared, read) = (self.variables, self.read);
+        let spec = escaped(&self.spec);
         let noun = if declared == 1 {
             "variable"
         } else {
@@ -92,8 +95,7 @@ impl fmt::Display for Checked {
         if self.scanned_nothing {
             return write!(
                 formatter,
-                "{} declares {declared} {noun}, and no source directory is scanned.",
-                self.spec
+                "{spec} declares {declared} {noun}, and no source directory is scanned."
             );
         }
         let reads = match read {
@@ -104,10 +106,11 @@ impl fmt::Display for Checked {
         };
         write!(
             formatter,
-            "{} declares {declared} {noun}, and {} {} {reads}.",
-            self.spec, self.src, self.src_verb
+            "{spec} declares {declared} {noun}, and {} {} {reads}.",
+            self.src, self.src_verb
         )?;
-        match self.unresolved.split_last() {
+        let unresolved: Vec<_> = self.unresolved.iter().map(|at| escaped(at)).collect();
+        match unresolved.split_last() {
             None => Ok(()),
             Some((last, [])) => write!(formatter, " check cannot resolve the name read at {last}."),
             Some((last, rest)) => write!(
@@ -263,6 +266,7 @@ pub(crate) fn check(
     let bindings = starmap::capture(&spec, vars);
     let (mode, note) = mode::decide(&spec, &bindings);
     let src = Dirs(dirs);
+    let shown = escaped(&file);
     let mut notes = vec![note];
     let mut checks_without_sentence = Vec::new();
     for (name, at) in &checks {
@@ -271,7 +275,8 @@ pub(crate) fn check(
             .is_some_and(|variable| variable.check().is_none())
         {
             notes.push(format!(
-                "{at} checks {name} in code, and {file} states no check sentence for it."
+                "{} checks {name} in code, and {shown} states no check sentence for it.",
+                escaped(at)
             ));
             checks_without_sentence.push(name.to_string());
         }
@@ -283,7 +288,7 @@ pub(crate) fn check(
             .filter(|(name, variable)| variable.check().is_some() && !checks.contains_key(*name))
         {
             notes.push(format!(
-                "{file} states a check sentence for {name}, and no field in {src} names a check for it."
+                "{shown} states a check sentence for {name}, and no field in {src} names a check for it."
             ));
             sentences_without_check.push(name.to_string());
         }

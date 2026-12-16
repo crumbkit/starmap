@@ -58,7 +58,7 @@ where
             let listing = if args.clippy {
                 init::ban(&args, dry_run)
             } else {
-                init::init(&args, dry_run)
+                init::init(&args, dry_run, output.is_json())
             };
             crumbkit::finish(output, init::INIT, listing)
         }

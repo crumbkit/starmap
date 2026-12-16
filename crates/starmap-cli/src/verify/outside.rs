@@ -11,6 +11,7 @@
 
 use std::collections::BTreeSet;
 
+use starmap::__private::escaped;
 use starmap::{FamilyDeclaration, Name};
 
 use super::finding::{Files, listed};
@@ -53,7 +54,7 @@ impl Outside {
     /// Returns the note that gives the names or the line numbers, or `None`
     /// when there are none.
     pub(super) fn note(&self, files: &Files) -> Option<String> {
-        let Files { env, spec, .. } = files;
+        let (env, spec) = (escaped(&files.env), escaped(&files.spec));
         match self {
             Self::Named(names) if names.is_empty() => None,
             Self::Named(names) => Some(format!(

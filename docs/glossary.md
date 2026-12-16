@@ -808,6 +808,14 @@ and `run` follow a pointer as if `--spec` named the declaration file, and
 `Env::SPEC_FILE`. `starmap run` keeps the pointer's directory as the
 checkout.
 
+`spec` and each entry of `src` take a path without control characters, line
+or paragraph separators, or format characters such as the soft hyphen. A
+pointer that holds one fails with `starmap::spec::bad_path`, and the error
+shows the character as a code such as `\u{a}`. The zero-width non-joiner and
+joiner are allowed, because some scripts and emoji need them. starmap's text
+output shows those two, and a control or format character in any other path,
+as a code.
+
 A file either points or declares. A pointer that also has `variables`,
 `groups` or `mode` fails with `starmap::spec::pointer_declares`. A pointer reached where
 a declaration file belongs, such as the file that another pointer names,

@@ -1,6 +1,7 @@
 //! `starmap init`, which writes a spec with a guess for each variable that
 //! the application's source reads.
 
+use std::borrow::Cow;
 use std::fmt;
 use std::io;
 use std::path::Path;
@@ -10,6 +11,7 @@ use crumbkit::serde::Serializer;
 use crumbkit::{Document, Listing, Row, Shown, Step};
 use schemars::JsonSchema;
 use serde::Serialize;
+use starmap::__private::escaped;
 use starmap::Name;
 
 use crate::cli::{InitArgs, SpecFile};
@@ -113,14 +115,19 @@ crumbkit::shown!(Places);
 ///
 /// init also adds the entries of [`clippy::BANNED`] to each clippy.toml
 /// that Clippy reads for a crate whose `.rs` file the scan read, as
-/// [`clippy::open`] finds them.
+/// [`clippy::open`] finds them. `json` says whether the listing prints as
+/// JSON, as [`next`] describes.
 ///
 /// # Errors
 ///
 /// Returns a [`crumbkit::Error`] when a file that declares variables is at the
 /// spec path already, when the spec cannot be written, when src cannot
 /// be scanned, and when a clippy.toml cannot be read, parsed or written.
-pub(crate) fn init(args: &InitArgs, dry_run: bool) -> Result<Listing<Guess>, crumbkit::Error> {
+pub(crate) fn init(
+    args: &InitArgs,
+    dry_run: bool,
+    json: bool,
+) -> Result<Listing<Guess>, crumbkit::Error> {
     let path = &args.spec;
     let given = path.display().to_string();
     let located = locate(path)?;
@@ -153,7 +160,7 @@ pub(crate) fn init(args: &InitArgs, dry_run: bool) -> Result<Listing<Guess>, cru
             .note(format!(
                 "{src} {reads} {count} {noun}, and init wrote nothing.\n{banned}"
             ))
-            .step(Step::new("Write the file.").call(SpecFile::call(&["init"], &given)))
+            .step(next("Write the file.", &["init"], &given, json))
     } else {
         files::write_new(&located.file, &spec_text(&guesses)).map_err(|error| {
             if error.kind() == io::ErrorKind::AlreadyExists {
@@ -170,16 +177,30 @@ pub(crate) fn init(args: &InitArgs, dry_run: bool) -> Result<Listing<Guess>, cru
         }
         Listing::new(guesses, count)
             .note(format!(
-                "Wrote {file} with {count} {noun} that {src} {reads}. Each value marked ? is a guess.\n{banned}"
+                "Wrote {} with {count} {noun} that {src} {reads}. Each value marked ? is a guess.\n{banned}",
+                escaped(&file)
             ))
-            .step(
-                Step::new(
-                    "Check the file, which check refuses until each guess is confirmed and its ? deleted.",
-                )
-                .call(SpecFile::call(&["check"], &given)),
-            )
+            .step(next(
+                "Check the file, which check refuses until each guess is confirmed and its ? deleted.",
+                &["check"],
+                &given,
+                json,
+            ))
     };
     Ok(listing.described(noun))
+}
+
+/// Returns the next step `sentence`, which the command at `path` carries out
+/// on the spec `given`. No shell reads an escaped path back, so the text of
+/// a step leaves the command out when `given` holds a control or invisible
+/// character. The JSON document always holds it.
+fn next(sentence: &str, path: &'static [&'static str], given: &str, json: bool) -> Step {
+    let step = Step::new(sentence);
+    if json || matches!(escaped(given), Cow::Borrowed(_)) {
+        step.call(SpecFile::call(path, given))
+    } else {
+        step
+    }
 }
 
 /// Adds the entries of [`clippy::BANNED`] as [`init`] does, for an
