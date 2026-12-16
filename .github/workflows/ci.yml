@@ -10,7 +10,7 @@ on:
   pull_request:
   push:
     branches: [main]
-  # The daily run judges main's crumbkit rules for the compliance report, so
+  # The daily run judges the rules that the lane checks on main for the compliance report, so
   # the report stays current between pushes.
   schedule:
     - cron: "43 6 * * *"
@@ -33,7 +33,7 @@ env:
 jobs:
   # The lane also runs on the daily schedule, so the scheduled run, whose
   # report the compliance page reads until the next push to main, judges
-  # the crumbkit rules and the suite `gates` that
+  # the rules and the suite `gates` that
   # scripts/compliance-results.sh maps onto this job's result.
   lane:
     runs-on: ubuntu-latest
@@ -108,7 +108,7 @@ jobs:
       - name: repository
         run: cargo xtask check
 
-  # The results file of the crumbkit rules that the `lane` job checks and
+  # The results file of the rules that the `lane` job checks and
   # of the suite `gates`, whose one case is `lane`.
   # scripts/compliance-results.sh writes it from the job's result, and
   # `compliance` reports with it. It runs when the lane fails too, so a
@@ -147,7 +147,7 @@ jobs:
   # reusable workflow runs `trew validate` and `trew report` with the
   # results file of the `results` job. `trew report` judges the
   # language-version pin that standards/rust-standards.toml declares, and
-  # the crumbkit rules and the suite `gates` from the results file, and
+  # the lane's rules and the suite `gates` from the results file, and
   # uploads the report. It runs after `results` in every run on main that
   # is not a pull request or the merge queue: a push, a run started by
   # hand on main and the daily schedule. When `results` fails, it does not
