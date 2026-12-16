@@ -18,6 +18,11 @@ module Starmap
     BIND_KINDS = %w[provided path one-password].freeze
     PLACEHOLDERS = %w[workspace checkout home].freeze
 
+    # A character that a pointer's `spec` and `src` do not take: a control
+    # character, a format character other than the zero-width non-joiner and
+    # joiner, or a line or paragraph separator.
+    NOT_IN_PATH = /[[\p{Cc}\p{Cf}\u2028\u2029]&&[^\u200C\u200D]]/
+
     TYPE_WORDS = {
       "path" => Types::Path.new(absolute: false),
       "port" => Types::Port.new,
@@ -45,8 +50,9 @@ module Starmap
     # Parses a pointer file, as the Rust crate's Pointer::parse does. It
     # returns the path that +spec+ names, or nil for a file without +spec+,
     # and raises SpecError when the pointer also declares variables, holds a
-    # key a pointer does not take, or gives a path that is not text or is
-    # empty.
+    # key a pointer does not take, gives a path that is not text or is
+    # empty, or has a `spec` or `src` that holds a character of
+    # NOT_IN_PATH.
     def self.pointer(text)
       new.pointer(text)
     end
@@ -63,6 +69,7 @@ module Starmap
         report(:unknown_field, "the pointer has the field `#{key}`, and it takes #{POINTER_FIELDS.join(", ")}")
       end
       target = pointer_path(root_field(root, "spec"))
+      shows(target, "spec") if target
       pointer_paths(root_field(root, "src")) if root.key?("src")
       pointer_path(root_field(root, "dotenv")) if root.key?("dotenv")
       tools(root_field(root, "tool")) if root.key?("tool")
@@ -171,6 +178,15 @@ module Starmap
       end
       bad = field.item.find { |value| !value.is_a?(String) || value.empty? }
       report(:bad_value, "`#{field.path}` holds #{bad.inspect}, and each entry is a path") unless bad.nil?
+      field.item.each_with_index { |value, index| shows(value, "#{field.path}[#{index}]") if value.is_a?(String) }
+    end
+
+    # Reports the first character of +path+ that a pointer does not take.
+    def shows(path, at)
+      character = path[NOT_IN_PATH] or return
+
+      report(:bad_path, "`#{at}` holds the character \\u{#{character.ord.to_s(16)}}, and it takes a path without " \
+                        "control or invisible characters")
     end
 
     def known(table, path, fields)

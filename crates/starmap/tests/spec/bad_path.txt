@@ -1,0 +1,4 @@
+starmap::spec::bad_path: `spec` holds the character \u{ad}, and it takes a path without control or invisible characters
+  at: 2:8 to 2:39, bytes 60..91
+   2 | spec = "config/environ\u00ADment.toml"
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

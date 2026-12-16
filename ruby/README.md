@@ -20,9 +20,10 @@ Starmap.load!
 
 `Starmap.load!` reads `starmap.toml` in the current directory, or the file
 that `path:` names. A pointer file is followed once, to the file its
-`spec` names. A pointer that also declares variables, or that holds a key
-other than `spec`, `src`, `dotenv` and `tool`, is refused with the codes
-starmap gives. The gem reads `ENV` once, so a later change to `ENV` does not
+`spec` names. A pointer that also declares variables, that holds a key
+other than `spec`, `src`, `dotenv` and `tool`, or whose `spec` or `src`
+holds a control or invisible character, is refused with the codes starmap
+gives. The gem reads `ENV` once, so a later change to `ENV` does not
 change `Starmap.env`.
 
 When the environment does not fit the file, `Starmap.load!` raises one

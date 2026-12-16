@@ -106,6 +106,10 @@ fn listed(kind: SpecProblemKind) -> Option<Listed> {
             codes::SPEC_POINTER_CHAIN,
             "point spec at the file that declares the variables",
         ),
+        SpecProblemKind::BadPath => (
+            codes::SPEC_BAD_PATH,
+            "write the path without the character, and rename the file or directory when its name holds it",
+        ),
         SpecProblemKind::EnumerationUndeclared => (
             codes::SPEC_ENUMERATION_UNDECLARED,
             "declare the enumeration in an [enumerations.<name>] table, or correct the name",

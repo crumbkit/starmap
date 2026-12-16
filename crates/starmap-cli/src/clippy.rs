@@ -8,6 +8,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crumbkit::{Failure, Recovery};
+use starmap::__private::escaped;
 use toml_edit::{Array, ArrayOfTables, DocumentMut, InlineTable, Item, RawString, Table, Value};
 
 use crate::codes::{CLIPPY_INVALID, CLIPPY_UNWRITABLE};
@@ -82,9 +83,11 @@ impl Ban {
     }
 
     /// Returns the sentence that says what init did to the file, or what
-    /// it would do when `dry_run` is set.
+    /// it would do when `dry_run` is set. The file's path shows its control
+    /// and invisible characters escaped.
     fn sentence(&self, dry_run: bool) -> String {
-        let file = self.file.display();
+        let file = self.file.display().to_string();
+        let file = escaped(&file);
         let methods = list(&self.missing);
         match (self.missing.is_empty(), self.exists, dry_run) {
             (true, _, _) => format!("{file} already disallows {}.", list(&BANNED)),

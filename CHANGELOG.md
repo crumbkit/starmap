@@ -15,6 +15,13 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- starmap refuses a pointer whose `spec` or `src` holds a control or invisible
+  character, such as a line feed or a soft hyphen, with the new code
+  `starmap::spec::bad_path`. The error names the setting and shows the
+  character as a code. A path still takes spaces, letters of any script and
+  the zero-width joiner and non-joiner. In its other sentences, starmap shows
+  a control or format character of a path or a value as a code, and `--json`
+  gives the path or value as it is.
 - When a vault, item or field is named after one of op's failure phrases,
   such as an item named "dismissed" or "isn't an item", starmap no longer
   mistakes the name for the failure. A network or permission error on that

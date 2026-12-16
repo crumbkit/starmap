@@ -415,6 +415,7 @@ const STARTS: &[Failing<'static>] = &[
             "groups.toml",
         ],
     ),
+    spec(codes::SPEC_BAD_PATH, &["check", "--spec", "bad_path.toml"]),
 ];
 
 /// A revision that starts with `-`, which diff refuses before git runs, so
@@ -545,6 +546,7 @@ const PAIRS: &[Twin<'static>] = &[
     ),
     Twin::new(STARTS[47], VALID_GROUPS),
     Twin::new(STARTS[48], VALID_GROUPS),
+    Twin::new(STARTS[49], VALID),
 ];
 
 /// The settings of the twin check.

@@ -22,6 +22,7 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use crumbkit::{Failure, Recovery, Run, Sink};
+use starmap::__private::escaped;
 use starmap::{
     Bindings, Bound, Environment, Finding, GroupName, Mode, Name, NoPlace, Placeholder, Problem,
     ProviderKind, Quote, Source, Spec, Verdict,
@@ -232,9 +233,9 @@ pub(crate) fn gather(args: &RunArgs, vars: Vec<(OsString, OsString)>) -> Result<
     if !dotenv.undeclared.is_empty() {
         notes.push(format!(
             "{} sets {}, which {} does not declare, so the program does not receive {}.",
-            dotenv_file.display(),
+            escaped(&dotenv_file.display().to_string()),
             dotenv.undeclared.join(", "),
-            located.file.display(),
+            escaped(&located.file.display().to_string()),
             if dotenv.undeclared.len() == 1 {
                 "it"
             } else {
@@ -410,7 +411,8 @@ fn typed(
                 "The Keychain holds {name} as service starmap.{workspace} and account {app}/{name}, and later runs read it from there."
             ),
             Err(error) => format!(
-                "starmap could not save {name} to the Keychain, because {error}, so only this run has it."
+                "starmap could not save {name} to the Keychain, because {}, so only this run has it.",
+                escaped(&error.to_string())
             ),
         });
     }

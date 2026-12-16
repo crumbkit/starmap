@@ -48,8 +48,9 @@ const ROOT_ENTRIES: &[&str] = &[".gitattributes", "README.md", "check", "parse"]
 
 /// The codes that no `parse` case covers. A file over 256 KiB is refused
 /// with `too_large`, and such an input is too large to keep in the
-/// repository.
-const UNCOVERED: &[&str] = &["starmap::spec::too_large"];
+/// repository. starmap gives `bad_path` only when it follows a pointer,
+/// which the cases leave out.
+const UNCOVERED: &[&str] = &["starmap::spec::too_large", "starmap::spec::bad_path"];
 
 /// The result of one case, or the reason it fails.
 type Outcome = Result<(), String>;
@@ -592,7 +593,7 @@ fn every_conformance_case_passes() {
 }
 
 #[test]
-fn every_spec_code_but_too_large_has_a_parse_case() {
+fn every_spec_code_but_too_large_and_bad_path_has_a_parse_case() {
     let codes = spec_codes();
     assert!(
         codes.len() > UNCOVERED.len()

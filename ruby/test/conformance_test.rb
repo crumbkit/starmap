@@ -28,11 +28,12 @@ class ConformanceTest < Minitest::Test
     assert_empty failures, failures.join("\n")
   end
 
-  def test_the_cases_cover_every_spec_code_but_too_large
+  def test_the_cases_cover_every_spec_code_but_too_large_and_bad_path
     seen = cases("parse").flat_map do |dir|
       Array(PerfectTOML.parse(File.read(File.join(dir, "case.toml"), encoding: "UTF-8")).dig("expect", "problems"))
     end
-    assert_equal Starmap::Problem::CODES.values.uniq.sort - ["starmap::spec::too_large"], seen.uniq.sort
+    uncovered = %w[starmap::spec::too_large starmap::spec::bad_path]
+    assert_equal Starmap::Problem::CODES.values.uniq.sort - uncovered, seen.uniq.sort
   end
 
   def test_every_example_spec_that_the_rust_tests_embed_parses
@@ -52,10 +53,11 @@ class ConformanceTest < Minitest::Test
     fixtures = Dir.glob(File.join(RUST_TESTS, "spec", "*.toml"))
     failures = fixtures.sort.filter_map do |path|
       expected = File.read(path.sub(/\.toml\z/, ".txt"), encoding: "UTF-8").scan(/^(starmap::spec::[a-z_]+):/).flatten
-      parse_problems_failure(path, File.read(path, encoding: "UTF-8"), expected)
+      text = File.read(path, encoding: "UTF-8")
+      parse_problems_failure(path, text, expected) { Starmap::Parser.pointer(text) }
     end
 
-    assert_equal 25, fixtures.length
+    assert_equal 26, fixtures.length
     assert_empty failures, failures.join("\n")
   end
 
@@ -109,7 +111,10 @@ class ConformanceTest < Minitest::Test
     end
   end
 
+  # Runs its block before it parses +text+, so a caller can read it as a
+  # pointer first, as Spec.load does.
   def parse_problems_failure(dir, text, expected)
+    yield if block_given?
     Starmap::Spec.parse(text)
     "#{relative(dir)}: parsed, and the case expects #{expected.inspect}"
   rescue Starmap::SpecError => e

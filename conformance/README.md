@@ -204,6 +204,10 @@ most 262,144 bytes, which is 256 KiB. starmap refuses a larger file with
 input over that size, which is too large to keep in the repository. An
 implementation tests the limit with an input it builds for itself.
 
+No case expects `starmap::spec::bad_path` either. starmap gives it when it
+follows a pointer whose `spec` or `src` holds a path with a control or
+invisible character, and the cases leave out a pointer that is followed.
+
 ## Running the cases from another language
 
 1. Refuse an unknown entry at the root, and list the directories under

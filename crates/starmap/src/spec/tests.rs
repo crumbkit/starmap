@@ -31,7 +31,7 @@ const CANONICAL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/example/cano
 
 /// Every problem kind. A kind added to `SpecProblemKind` belongs here too,
 /// with a fixture or a test of its own that writes its golden.
-const KINDS: [SpecProblemKind; 25] = [
+const KINDS: [SpecProblemKind; 26] = [
     SpecProblemKind::TooLarge,
     SpecProblemKind::Syntax,
     SpecProblemKind::UnknownField,
@@ -53,6 +53,7 @@ const KINDS: [SpecProblemKind; 25] = [
     SpecProblemKind::ModeSource,
     SpecProblemKind::PointerDeclares,
     SpecProblemKind::PointerChain,
+    SpecProblemKind::BadPath,
     SpecProblemKind::EnumerationUndeclared,
     SpecProblemKind::GroupUndeclared,
     SpecProblemKind::BadGroup,
@@ -146,10 +147,12 @@ fn render(text: &str, error: &SpecError) -> String {
 }
 
 /// Compares `actual` with the golden file at `path`, which
-/// `SNAPSHOTS=overwrite` rewrites.
+/// `SNAPSHOTS=overwrite` rewrites. A `\` stays as it is, because a message
+/// shows a character as a code such as `\u{ad}`.
 fn golden(actual: String, path: &Path) {
     Assert::new()
         .action_env(DEFAULT_ACTION_ENV)
+        .normalize_paths(false)
         .eq(actual, Data::read_from(path, None));
 }
 
@@ -1054,7 +1057,12 @@ fn fixture_code(stem: &str) -> &'static str {
 fn each_problem_fixture_matches_its_golden_and_shows_its_kind_first() {
     for fixture in fixtures() {
         let text = fs::read_to_string(&fixture).unwrap();
-        let error = Spec::parse(&text).unwrap_err();
+        // A pointer's own problems come before those of a spec, as the
+        // command reads a file.
+        let error = match Pointer::parse(&text) {
+            Err(error) => error,
+            Ok(_) => Spec::parse(&text).unwrap_err(),
+        };
         let stem = fixture.file_stem().unwrap().to_str().unwrap();
 
         assert_eq!(
@@ -1304,6 +1312,58 @@ fn a_pointer_whose_paths_are_not_text_or_are_empty_is_refused() {
             SpecProblemKind::BadValue,
             SpecProblemKind::BadValue
         ]
+    );
+}
+
+#[test]
+fn a_pointer_whose_spec_or_src_holds_a_control_or_invisible_character_is_refused() {
+    for code in [
+        "\\n", "\\t", "\\u001B", "\\u007F", "\\u0085", "\\u00AD", "\\u200B", "\\u2028", "\\u2029",
+        "\\uFEFF",
+    ] {
+        let text =
+            format!("spec = \"a{code}b.toml\"\nsrc = [\"src\", \"c{code}d\", \"e{code}\"]\n");
+        let error = Pointer::parse(&text).unwrap_err();
+        let found: Vec<_> = error
+            .problems()
+            .iter()
+            .map(|problem| (problem.kind(), text.get(problem.span()).unwrap().to_owned()))
+            .collect();
+
+        assert_eq!(
+            found,
+            [
+                (SpecProblemKind::BadPath, format!("\"a{code}b.toml\"")),
+                (SpecProblemKind::BadPath, format!("\"c{code}d\"")),
+                (SpecProblemKind::BadPath, format!("\"e{code}\"")),
+            ]
+        );
+    }
+}
+
+#[test]
+fn the_refusal_of_a_path_names_the_setting_and_shows_the_character_as_its_code() {
+    let error = Pointer::parse("spec = \"s.toml\"\nsrc = [\"src\", \"a\\nb\"]\n").unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "`src[1]` holds the character \\u{a}, and it takes a path without control or invisible \
+         characters"
+    );
+}
+
+#[test]
+fn a_pointer_takes_paths_with_spaces_letters_of_any_script_and_joiners() {
+    let pointer = Pointer::parse(
+        "spec = \"größe/設定 файл.toml\"\nsrc = [\"my app\", \"می\\u200Cخواهم\", \"👩\\u200D🚀\"]\n",
+    )
+    .unwrap()
+    .unwrap();
+
+    assert_eq!(pointer.spec(), Path::new("größe/設定 файл.toml"));
+    assert_eq!(
+        pointer.src(),
+        ["my app", "می\u{200c}خواهم", "👩\u{200d}🚀"].map(PathBuf::from)
     );
 }
 

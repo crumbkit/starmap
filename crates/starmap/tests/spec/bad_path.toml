@@ -1,0 +1,2 @@
+# A path holds a soft hyphen, which no editor shows.
+spec = "config/environ\u00ADment.toml"
