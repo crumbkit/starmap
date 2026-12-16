@@ -806,10 +806,6 @@ pub enum SpecProblemKind {
     /// A [`Pointer`] is read where a file that declares variables belongs,
     /// such as the file that another pointer names.
     PointerChain,
-    /// A [`Pointer`]'s `spec` or an entry of its `src` holds a control
-    /// character, a format character other than the zero-width joiner and
-    /// non-joiner, or a line or paragraph separator.
-    BadPath,
     /// A variable's type names an enumeration that the file does not
     /// declare in an `[enumerations.<name>]` table.
     EnumerationUndeclared,
@@ -825,6 +821,10 @@ pub enum SpecProblemKind {
     /// a member with a declared variable, another family or the mode
     /// variable.
     BadFamily,
+    /// A [`Pointer`]'s `spec` or an entry of its `src` holds a control
+    /// character, a format character other than the zero-width joiner and
+    /// non-joiner, or a line or paragraph separator.
+    BadPath,
 }
 
 impl SpecProblemKind {
