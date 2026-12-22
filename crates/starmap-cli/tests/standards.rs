@@ -496,6 +496,136 @@ fn each_owner_of_base_5_and_base_50_suppresses_clippy_with_the_rules_reason() {
     }
 }
 
+/// Returns each Rust file under `dir`, at any depth.
+fn rust_files(dir: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut dirs = vec![dir.to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        let entries = std::fs::read_dir(&dir)
+            .unwrap_or_else(|error| panic!("{} can be listed: {error}", dir.display()));
+        for entry in entries {
+            let path = entry.expect("a directory entry can be read").path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else if path.extension().is_some_and(|ext| ext == "rs") {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// Reports whether `path`, relative to the repository root, holds test
+/// code: a file under a `tests` directory or a file named tests.rs.
+fn is_test_code(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name == "tests.rs")
+        || path.components().any(|part| part.as_os_str() == "tests")
+}
+
+/// Returns each attribute of `source` that expects or allows
+/// `clippy::disallowed_methods` for a whole module: an inner attribute,
+/// which covers the file or the inline module it opens, or an outer one
+/// on a `mod` item.
+fn module_wide_suppressions(source: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut rest = source;
+    while let Some(start) = rest.find("#[").into_iter().chain(rest.find("#![")).min() {
+        let attribute = &rest[start..];
+        let mut depth = 0_usize;
+        let end = attribute
+            .char_indices()
+            .find_map(|(index, c)| {
+                match c {
+                    '[' => depth += 1,
+                    ']' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            return Some(index + 1);
+                        }
+                    }
+                    _ => {}
+                }
+                None
+            })
+            .unwrap_or(attribute.len());
+        let (text, after) = attribute.split_at(end);
+        let suppresses = text.contains("disallowed_methods")
+            && (text.contains("expect(") || text.contains("allow("));
+        let inner = text.starts_with("#![");
+        let on_module = || {
+            let mut item = after.trim_start();
+            while item.starts_with("#[") {
+                item = item
+                    .split_once(']')
+                    .map_or("", |(_, next)| next)
+                    .trim_start();
+            }
+            let item = item
+                .strip_prefix("pub(crate) ")
+                .or_else(|| item.strip_prefix("pub(super) "))
+                .or_else(|| item.strip_prefix("pub "))
+                .unwrap_or(item);
+            item.starts_with("mod ")
+        };
+        if suppresses && (inner || on_module()) {
+            found.push(text.to_owned());
+        }
+        rest = after;
+    }
+    found
+}
+
+#[test]
+fn no_production_module_suppresses_disallowed_methods_as_a_whole() {
+    // clippy::disallowed_methods is one lint for every clippy.toml entry,
+    // so a module-wide `expect` for one rule's calls also lets the
+    // module expose secrets (BASE-24), read the environment, spawn
+    // processes (PROC-1), take locks (BASE-50) and read the clock
+    // (BASE-5). Each owner puts its `expect` on the function or
+    // statement that makes the call instead.
+    let root = root();
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(root.join("crates"))
+        .expect("crates/ can be listed")
+        .map(|entry| entry.expect("crates/ entry can be read").path().join("src"))
+        .collect();
+    dirs.push(root.join("xtask/src"));
+    let mut offenders = Vec::new();
+    for dir in dirs.iter().filter(|dir| dir.is_dir()) {
+        for path in rust_files(dir) {
+            let relative = path.strip_prefix(&root).unwrap_or(&path).to_path_buf();
+            if is_test_code(&relative) {
+                continue;
+            }
+            let source = std::fs::read_to_string(&path)
+                .unwrap_or_else(|error| panic!("{} can be read: {error}", path.display()));
+            for attribute in module_wide_suppressions(&source) {
+                offenders.push(format!("{}: {attribute}", relative.display()));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "each production module puts its disallowed_methods `expect` on the function or statement that makes the call, never on the whole module:\n{}",
+        offenders.join("\n")
+    );
+}
+
+#[test]
+fn module_wide_suppressions_finds_inner_and_mod_attributes_only() {
+    let inner = "#![expect(\n    clippy::disallowed_methods,\n    reason = \"r\"\n)]\nfn f() {}\n";
+    assert_eq!(module_wide_suppressions(inner).len(), 1);
+    let allow = "#![allow(clippy::unwrap_used, clippy::disallowed_methods)]\n";
+    assert_eq!(module_wide_suppressions(allow).len(), 1);
+    let on_mod =
+        "#[cfg(unix)]\n#[allow(clippy::disallowed_methods)]\n#[cfg(test)]\npub(crate) mod io;\n";
+    assert_eq!(module_wide_suppressions(on_mod).len(), 1);
+    let on_fn = "#[expect(clippy::disallowed_methods, reason = \"r\")]\nfn now() {}\n";
+    assert!(module_wide_suppressions(on_fn).is_empty());
+    let other = "#![expect(clippy::unwrap_used, reason = \"r\")]\nmod a;\n";
+    assert!(module_wide_suppressions(other).is_empty());
+}
+
 /// Returns the text of the job `name` of ci.yml, up to the comment that
 /// opens the next job.
 fn job<'a>(ci: &'a str, name: &str) -> &'a str {
