@@ -27,8 +27,9 @@ const TREW_V0_5_0: &str = "725528da81a527b19b0bca7a61ceaf28d1b570da";
 /// them. starmap's lane is one job. Its clippy, tests and skill check judge
 /// every adopted rule of crumbkit's standard but KIT-1 and KIT-3, which a
 /// review in standards.toml judges instead. `cargo xtask check` judges the
-/// Rust standards' BASE-21, and clippy judges BASE-24 and PROC-1.
-const LANE_RULES: [&str; 10] = [
+/// Rust standards' BASE-21, and clippy judges BASE-5, BASE-24, BASE-50 and
+/// PROC-1.
+const LANE_RULES: [&str; 12] = [
     "crumbkit/KIT-2",
     "crumbkit/KIT-4",
     "crumbkit/KIT-5",
@@ -36,9 +37,58 @@ const LANE_RULES: [&str; 10] = [
     "crumbkit/KIT-7",
     "crumbkit/KIT-PROC-1",
     "crumbkit/KIT-SKILL-1",
+    "rust-standards/BASE-5",
     "rust-standards/BASE-21",
     "rust-standards/BASE-24",
+    "rust-standards/BASE-50",
     "rust-standards/PROC-1",
+];
+
+/// The calls that clippy.toml refuses outside their owning module, for each
+/// rule whose binding names clippy: a read of the clock, a call on the file
+/// system and a connect of a socket for BASE-5, and a lock, a wait and a
+/// poison recovery for BASE-50. Each list holds the calls that starmap
+/// makes, so a call that clippy no longer refuses fails this test.
+const REFUSED: [(&str, &[&str]); 2] = [
+    (
+        "BASE-5",
+        &[
+            "std::time::Instant::now",
+            "std::time::SystemTime::now",
+            "std::fs::read",
+            "std::fs::read_to_string",
+            "std::fs::read_dir",
+            "std::fs::write",
+            "std::fs::File::open",
+            "std::fs::File::options",
+            "std::fs::create_dir_all",
+            "std::fs::remove_file",
+            "std::fs::rename",
+            "std::fs::metadata",
+            "std::fs::symlink_metadata",
+            "std::fs::canonicalize",
+            "std::fs::set_permissions",
+            "std::fs::DirBuilder::new",
+            "std::os::unix::net::UnixStream::connect",
+            "std::os::unix::net::UnixListener::bind",
+            "nix::sys::socket::socket",
+            "nix::sys::socket::connect",
+            "std::io::stdout",
+            "std::io::stderr",
+            "std::io::stdin",
+        ],
+    ),
+    (
+        "BASE-50",
+        &[
+            "std::sync::Mutex::lock",
+            "std::sync::Mutex::try_lock",
+            "std::sync::RwLock::read",
+            "std::sync::RwLock::write",
+            "std::sync::Condvar::wait",
+            "std::sync::PoisonError::into_inner",
+        ],
+    ),
 ];
 
 /// The rule bound in rust-standards.toml that `trew report` judges by the
@@ -389,12 +439,191 @@ fn the_lane_job_runs_the_checks_that_the_rust_rules_name() {
     for (step, rules) in [
         (
             "run: cargo clippy --locked --workspace --all-targets --all-features\n",
-            "BASE-24 and PROC-1",
+            "BASE-5, BASE-24, BASE-50 and PROC-1",
         ),
         ("run: cargo xtask check", "BASE-21"),
     ] {
         assert!(lane.contains(step), "{rules}: the `lane` job runs `{step}`");
     }
+}
+
+#[test]
+fn clippy_toml_refuses_the_calls_of_base_5_and_base_50_outside_their_owners() {
+    let clippy = document("clippy.toml");
+    let refused: BTreeSet<&str> = clippy
+        .get("disallowed-methods")
+        .and_then(Item::as_array)
+        .expect("clippy.toml has disallowed-methods")
+        .iter()
+        .filter_map(|entry| entry.as_inline_table()?.get("path")?.as_str())
+        .collect();
+    for (rule, paths) in REFUSED {
+        for path in paths {
+            assert!(
+                refused.contains(path),
+                "{rule}: clippy.toml refuses {path} outside its owner"
+            );
+        }
+    }
+    let macros: BTreeSet<&str> = clippy
+        .get("disallowed-macros")
+        .and_then(Item::as_array)
+        .expect("clippy.toml has disallowed-macros")
+        .iter()
+        .filter_map(|entry| entry.as_inline_table()?.get("path")?.as_str())
+        .collect();
+    for path in ["std::println", "std::eprintln", "std::print", "std::eprint"] {
+        assert!(macros.contains(path), "BASE-5: clippy.toml refuses {path}");
+    }
+}
+
+#[test]
+fn each_owner_of_base_5_and_base_50_suppresses_clippy_with_the_rules_reason() {
+    let map = document("rust-standards.toml");
+    for (rule, _) in REFUSED {
+        let binding = tables(&map, "binding")
+            .into_iter()
+            .find(|binding| string(*binding, "rule") == rule)
+            .unwrap_or_else(|| panic!("rust-standards.toml binds {rule}"));
+        let owners = strings(binding, "owners");
+        assert!(!owners.is_empty(), "{rule}: the binding names its owners");
+        for owner in owners {
+            assert!(
+                text(&owner).contains(&format!("reason = \"{rule}: ")),
+                "{rule}: {owner} suppresses clippy with an `expect` whose reason starts with {rule}"
+            );
+        }
+    }
+}
+
+/// Returns each Rust file under `dir`, at any depth.
+fn rust_files(dir: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut dirs = vec![dir.to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        let entries = std::fs::read_dir(&dir)
+            .unwrap_or_else(|error| panic!("{} can be listed: {error}", dir.display()));
+        for entry in entries {
+            let path = entry.expect("a directory entry can be read").path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else if path.extension().is_some_and(|ext| ext == "rs") {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// Reports whether `path`, relative to the repository root, holds test
+/// code: a file under a `tests` directory or a file named tests.rs.
+fn is_test_code(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name == "tests.rs")
+        || path.components().any(|part| part.as_os_str() == "tests")
+}
+
+/// Returns each attribute of `source` that expects or allows
+/// `clippy::disallowed_methods` for a whole module: an inner attribute,
+/// which covers the file or the inline module it opens, or an outer one
+/// on a `mod` item.
+fn module_wide_suppressions(source: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut rest = source;
+    while let Some(start) = rest.find("#[").into_iter().chain(rest.find("#![")).min() {
+        let attribute = &rest[start..];
+        let mut depth = 0_usize;
+        let end = attribute
+            .char_indices()
+            .find_map(|(index, c)| {
+                match c {
+                    '[' => depth += 1,
+                    ']' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            return Some(index + 1);
+                        }
+                    }
+                    _ => {}
+                }
+                None
+            })
+            .unwrap_or(attribute.len());
+        let (text, after) = attribute.split_at(end);
+        let suppresses = text.contains("disallowed_methods")
+            && (text.contains("expect(") || text.contains("allow("));
+        let inner = text.starts_with("#![");
+        let on_module = || {
+            let mut item = after.trim_start();
+            while item.starts_with("#[") {
+                item = item
+                    .split_once(']')
+                    .map_or("", |(_, next)| next)
+                    .trim_start();
+            }
+            let item = item
+                .strip_prefix("pub(crate) ")
+                .or_else(|| item.strip_prefix("pub(super) "))
+                .or_else(|| item.strip_prefix("pub "))
+                .unwrap_or(item);
+            item.starts_with("mod ")
+        };
+        if suppresses && (inner || on_module()) {
+            found.push(text.to_owned());
+        }
+        rest = after;
+    }
+    found
+}
+
+#[test]
+fn no_production_module_suppresses_disallowed_methods_as_a_whole() {
+    // clippy::disallowed_methods is one lint for every clippy.toml entry,
+    // so a module-wide `expect` for one rule's calls also lets the
+    // module expose secrets (BASE-24), read the environment, spawn
+    // processes (PROC-1), take locks (BASE-50) and read the clock
+    // (BASE-5). Each owner puts its `expect` on the function or
+    // statement that makes the call instead.
+    let root = root();
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(root.join("crates"))
+        .expect("crates/ can be listed")
+        .map(|entry| entry.expect("crates/ entry can be read").path().join("src"))
+        .collect();
+    dirs.push(root.join("xtask/src"));
+    let mut offenders = Vec::new();
+    for dir in dirs.iter().filter(|dir| dir.is_dir()) {
+        for path in rust_files(dir) {
+            let relative = path.strip_prefix(&root).unwrap_or(&path).to_path_buf();
+            if is_test_code(&relative) {
+                continue;
+            }
+            let source = std::fs::read_to_string(&path)
+                .unwrap_or_else(|error| panic!("{} can be read: {error}", path.display()));
+            for attribute in module_wide_suppressions(&source) {
+                offenders.push(format!("{}: {attribute}", relative.display()));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "each production module puts its disallowed_methods `expect` on the function or statement that makes the call, never on the whole module:\n{}",
+        offenders.join("\n")
+    );
+}
+
+#[test]
+fn module_wide_suppressions_finds_inner_and_mod_attributes_only() {
+    let inner = "#![expect(\n    clippy::disallowed_methods,\n    reason = \"r\"\n)]\nfn f() {}\n";
+    assert_eq!(module_wide_suppressions(inner).len(), 1);
+    let allow = "#![allow(clippy::unwrap_used, clippy::disallowed_methods)]\n";
+    assert_eq!(module_wide_suppressions(allow).len(), 1);
+    let on_mod =
+        "#[cfg(unix)]\n#[allow(clippy::disallowed_methods)]\n#[cfg(test)]\npub(crate) mod io;\n";
+    assert_eq!(module_wide_suppressions(on_mod).len(), 1);
+    let on_fn = "#[expect(clippy::disallowed_methods, reason = \"r\")]\nfn now() {}\n";
+    assert!(module_wide_suppressions(on_fn).is_empty());
+    let other = "#![expect(clippy::unwrap_used, reason = \"r\")]\nmod a;\n";
+    assert!(module_wide_suppressions(other).is_empty());
 }
 
 /// Returns the text of the job `name` of ci.yml, up to the comment that

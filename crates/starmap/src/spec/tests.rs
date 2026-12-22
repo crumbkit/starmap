@@ -1,6 +1,11 @@
 //! Tests for the parser of `starmap.toml`, its canonical form and its
 //! digest, and the goldens of every spec problem.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
+)]
+
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};

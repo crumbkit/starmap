@@ -12,13 +12,15 @@ use std::ffi::OsString;
 use std::io;
 use std::path::Path;
 use std::process::{Command, ExitStatus};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 #[cfg(feature = "agent")]
 use std::{sync::mpsc, thread, time::Duration};
 
 use crumbkit_process::{Cancel, Capture, Input, Outcome, RunError, RunOptions, Scope, Status};
 use zeroize::Zeroizing;
+
+use crate::lock::lock;
 
 #[cfg(test)]
 mod tests;
@@ -222,7 +224,7 @@ pub(crate) fn agent_start(
     socket: &Path,
     environment: &[(OsString, OsString)],
 ) -> io::Result<()> {
-    let deadline = Instant::now() + AGENT_START_DEADLINE;
+    let deadline = crate::clock::now() + AGENT_START_DEADLINE;
     let command = agent_start_command(program, socket, environment);
     let (sender, started) = mpsc::channel();
     let (options, _) = options(Input::Null, AGENT_START_OUTPUT_LIMIT, deadline);
@@ -308,7 +310,7 @@ fn options(input: Input, limit: usize, deadline: Instant) -> (RunOptions, Kept) 
 /// behind.
 fn stdout_copy(kept: Kept, limit: usize, cancel: Cancel) -> impl Fn(&[u8]) + Send + Sync {
     move |chunk| {
-        let mut bytes = kept.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut bytes = lock(&kept);
         let room = limit.saturating_add(1).saturating_sub(bytes.len());
         bytes.extend_from_slice(chunk.get(..room).unwrap_or(chunk));
         if bytes.len() > limit {
@@ -327,7 +329,7 @@ fn run(command: Command, input: Input, limit: usize, deadline: Instant) -> io::R
         Err(RunError::Run(error)) => return Err(error),
         Err(error) => return Err(io::Error::other(error)),
     };
-    let output = std::mem::take(&mut *kept.lock().unwrap_or_else(PoisonError::into_inner));
+    let output = std::mem::take(&mut *lock(&kept));
     Ok(match finished.outcome() {
         Outcome::TimedOut => OpRun::Deadline,
         // op may exit before the run sees the cancel, so the length

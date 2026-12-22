@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 #[cfg(target_os = "macos")]
 use std::sync::OnceLock;
 #[cfg(target_os = "macos")]
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::AgentError;
 #[cfg(target_os = "macos")]
@@ -109,6 +109,10 @@ impl AgentSocket {
 
     /// Returns the socket in `parent/starmap-agent/` for `uid`, after the
     /// checks [`AgentSocket::for_user`] lists.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "BASE-5: the agent socket module is starmap-resolve's one owner of the file system, and this creates the socket's private directory"
+    )]
     pub(super) fn in_parent(parent: &Path, uid: u32) -> Result<Self, AgentError> {
         check_parent(parent, uid)?;
         let directory = parent.join(DIRECTORY);
@@ -147,7 +151,7 @@ fn user_parent(_uid: u32) -> Result<PathBuf, AgentError> {
 /// reason it gave none.
 #[cfg(target_os = "macos")]
 fn user_temp_dir() -> Result<PathBuf, String> {
-    let deadline = Instant::now() + GETCONF_DEADLINE;
+    let deadline = crate::clock::now() + GETCONF_DEADLINE;
     match process::getconf_user_temp_dir(deadline) {
         Ok(OpRun::Printed(output)) => {
             let text = output.strip_suffix(b"\n").unwrap_or(&output);
@@ -192,6 +196,10 @@ fn landlock_denies_sockets() -> bool {
 
 /// Checks that `parent` is a real directory that `uid` owns, that group
 /// and others cannot write, and that has no sticky bit.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: the agent socket module is starmap-resolve's one owner of the file system, and this checks the parent of the socket's directory"
+)]
 fn check_parent(parent: &Path, uid: u32) -> Result<(), AgentError> {
     let private = fs::symlink_metadata(parent).is_ok_and(|metadata| {
         metadata.file_type().is_dir() && metadata.uid() == uid && metadata.mode() & 0o1022 == 0
@@ -208,6 +216,10 @@ fn check_parent(parent: &Path, uid: u32) -> Result<(), AgentError> {
 
 /// Checks that `directory` is a real directory that `uid` owns with mode
 /// 0700.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: the agent socket module is starmap-resolve's one owner of the file system, and this checks the socket's private directory"
+)]
 fn check_directory(directory: &Path, uid: u32) -> Result<(), AgentError> {
     let private = fs::symlink_metadata(directory).is_ok_and(|metadata| {
         metadata.file_type().is_dir() && metadata.uid() == uid && metadata.mode() & 0o7777 == 0o700

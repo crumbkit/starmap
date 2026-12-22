@@ -4,6 +4,11 @@
 //! records its arguments, environment and runs. No test reaches a real
 //! agent or the real 1Password CLI.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
+)]
+
 mod fake;
 
 use std::fs;

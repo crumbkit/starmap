@@ -22,6 +22,34 @@ checks = [
 note = "rust-toolchain.toml's `channel` names an exact Rust release. Every job that builds or runs cargo runs `rustup toolchain install`, which installs the release it names, except binaries.yml's build job, whose `rustup target add` installs that release as it adds the target. Dependabot proposes each new release."
 
 [[binding]]
+rule = "BASE-5"
+owners = [
+  "crates/starmap-resolve/src/clock.rs",
+  "crates/starmap-cli/src/clock.rs",
+  "crates/starmap-cli/src/files.rs",
+  "crates/starmap-resolve/src/agent/socket.rs",
+  "crates/starmap-resolve/src/agent/client.rs",
+  "crates/starmap-derive/src/pointer.rs",
+  "crates/starmap-cli/src/lib.rs",
+  "crates/starmap-cli/src/run/ask.rs",
+  "xtask/src/main.rs",
+]
+checks = [
+  "clippy disallowed_methods and disallowed_macros (clippy.toml), the `clippy` step of the `lane` job in .github/workflows/ci.yml, which refuses each read of the clock, each call on the file system, each socket connect and bind, each standard stream and each print macro in code that no `#[expect]` with a reason covers. The entries hold the base clippy fragment's clock, file-system, network and standard-stream entries, and the other std::fs calls and Unix socket calls that starmap makes",
+  "clippy_toml_refuses_the_calls_of_base_5_and_base_50_outside_their_owners, each_owner_of_base_5_and_base_50_suppresses_clippy_with_the_rules_reason and no_production_module_suppresses_disallowed_methods_as_a_whole in crates/starmap-cli/tests/standards.rs, the `tests` step of the `lane` job",
+]
+note = "Each crate that reads the clock has one clock.rs, whose `now` the rest of the crate calls to start a deadline. starmap-cli's files.rs is the command's file-system owner. starmap-resolve's agent/socket.rs checks and creates the agent socket's private directory, and agent/client.rs opens and connects the socket. starmap-derive's pointer.rs reads the pointer file at compile time, and xtask's main.rs reads the files that git lists. starmap-cli's lib.rs owns the standard streams and prints through crumbkit::finish; run/ask.rs only tests whether standard input and standard error are terminals. Each owner puts its `#[expect]` on the function that makes the call, never on the whole module, because disallowed_methods is one lint for every clippy.toml entry and a module-wide `expect` would also let the module expose a secret, read the environment, start a process, take a lock or read the clock. Tests that write fixtures, read the clock or open sockets carry the same `#[expect]` with a BASE-5 reason on the test or its module."
+
+[[binding]]
+rule = "BASE-50"
+owners = ["crates/starmap-resolve/src/lock.rs"]
+checks = [
+  "clippy disallowed_methods (clippy.toml), the `clippy` step of the `lane` job in .github/workflows/ci.yml, which refuses each std::sync lock, wait and poison-recovery method in code that no `#[expect]` with a reason covers",
+  "each_owner_of_base_5_and_base_50_suppresses_clippy_with_the_rules_reason in crates/starmap-cli/tests/standards.rs, the `tests` step of the `lane` job",
+]
+note = "lock.rs's `lock` takes every std::sync lock of starmap-resolve and recovers a poisoned one with PoisonError::into_inner. Its module comment names each lock and says why recovery is safe: every write under each lock is one step, an insert, a remove, a push, a pop, an extend_from_slice or a take. The test fake of the agent, under agent/resolver/tests, locks its own state with an `#[expect]` whose reason says a poisoned lock there fails the test."
+
+[[binding]]
 rule = "BASE-21"
 owners = ["xtask/src/check/rust_lines.rs"]
 checks = ["`cargo xtask check`, the `repository` step of the pull-request lane"]

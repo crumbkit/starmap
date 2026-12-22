@@ -1,5 +1,10 @@
 //! Tests for reading `.env` beside the spec.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
+)]
+
 use std::path::Path;
 
 use crumbkit::{Failure as _, Recovery};

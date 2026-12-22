@@ -182,6 +182,10 @@ impl AgentClient {
 /// and it is non-blocking while it connects, so a connection still in
 /// progress is waited for with `poll`. A failure reads as
 /// [`connect_error`] maps it.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: the agent client is starmap-resolve's one owner of the network, and this connects the agent's socket"
+)]
 fn connect(path: &Path, deadline: Instant) -> Result<UnixStream, AgentError> {
     let not_running = |_| AgentError::NotRunning;
     let address = UnixAddr::new(path).map_err(not_running)?;
@@ -229,6 +233,10 @@ fn connect_error(errno: Errno) -> AgentError {
 /// Returns a new Unix stream socket that closes on exec. Linux sets the
 /// flag as it creates the socket, so no fork in between can inherit it.
 #[cfg(target_os = "linux")]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: the agent client is starmap-resolve's one owner of the network, and this opens the agent's socket"
+)]
 fn close_on_exec_socket() -> nix::Result<OwnedFd> {
     socket::socket(
         AddressFamily::Unix,
@@ -241,6 +249,10 @@ fn close_on_exec_socket() -> nix::Result<OwnedFd> {
 /// Returns a new Unix stream socket that closes on exec. macOS has no
 /// `SOCK_CLOEXEC`, so the flag is set right after the socket is created.
 #[cfg(target_os = "macos")]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: the agent client is starmap-resolve's one owner of the network, and this opens the agent's socket"
+)]
 fn close_on_exec_socket() -> nix::Result<OwnedFd> {
     use nix::fcntl::{FcntlArg, FdFlag, fcntl};
 

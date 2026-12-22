@@ -3,6 +3,10 @@
 //! environment and a state directory of its own.
 
 #![cfg(test)]
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
+)]
 
 use std::fs;
 use std::path::Path;

@@ -19,11 +19,12 @@
 set -eu
 
 # The rules that the `lane` job checks, in the order printed. `cargo xtask
-# check` checks BASE-21, and clippy, with clippy.toml, checks BASE-24 and
-# PROC-1, as their bindings in rust-standards.toml say.
+# check` checks BASE-21, and clippy, with clippy.toml, checks BASE-5,
+# BASE-24, BASE-50 and PROC-1, as their bindings in rust-standards.toml say.
 lane_rules="crumbkit/KIT-2 crumbkit/KIT-4 crumbkit/KIT-5 crumbkit/KIT-6
   crumbkit/KIT-7 crumbkit/KIT-PROC-1 crumbkit/KIT-SKILL-1
-  rust-standards/BASE-21 rust-standards/BASE-24 rust-standards/PROC-1"
+  rust-standards/BASE-5 rust-standards/BASE-21 rust-standards/BASE-24
+  rust-standards/BASE-50 rust-standards/PROC-1"
 
 refuse() {
   echo "compliance-results: $1" >&2

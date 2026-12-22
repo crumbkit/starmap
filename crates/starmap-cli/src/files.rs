@@ -17,6 +17,10 @@ mod tests;
 ///
 /// Returns the I/O error of a file that cannot be opened or read, such as a
 /// missing file or a directory.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is the starmap command's one owner of the file system, and this opens the file it reads"
+)]
 pub(crate) fn read_capped(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
     let limit = u64::try_from(limit).unwrap_or(u64::MAX);
     let mut bytes = Vec::new();
@@ -33,6 +37,10 @@ pub(crate) fn read_capped(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
 ///
 /// Returns the I/O error of a directory that cannot be listed, such as a
 /// missing `dir`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is the starmap command's one owner of the file system, and this lists the directories it walks"
+)]
 pub(crate) fn rust_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
     let mut found = Vec::new();
     let mut dirs = vec![dir.to_path_buf()];
@@ -63,6 +71,10 @@ pub(crate) fn rust_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
 ///
 /// Returns the I/O error of a file that cannot be created or written, and
 /// `AlreadyExists` when `path` names an existing file.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is the starmap command's one owner of the file system, and this creates, writes and removes the new file"
+)]
 pub(crate) fn write_new(path: &Path, text: &str) -> io::Result<()> {
     let mut file = File::options().write(true).create_new(true).open(path)?;
     let written = file
@@ -87,6 +99,10 @@ pub(crate) fn write_new(path: &Path, text: &str) -> io::Result<()> {
 ///
 /// Returns the I/O error of a file that cannot be found, created, written
 /// or renamed.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is the starmap command's one owner of the file system, and this reads, writes, renames and removes the files of the replacement"
+)]
 pub(crate) fn replace(path: &Path, text: &str) -> io::Result<()> {
     let path = fs::canonicalize(path)?;
     let mode = fs::metadata(&path)?.permissions();
@@ -117,6 +133,10 @@ pub(crate) fn exists(path: &Path) -> bool {
 /// any symbolic link, which is what Clippy takes as a configuration file.
 /// A symbolic link that leads to no file counts, so its reader reports
 /// that it cannot be read.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is the starmap command's one owner of the file system, and this reads the metadata of the path"
+)]
 pub(crate) fn is_file(path: &Path) -> bool {
     match fs::metadata(path) {
         Ok(found) => !found.is_dir(),
@@ -129,6 +149,10 @@ pub(crate) fn is_file(path: &Path) -> bool {
 /// # Errors
 ///
 /// Returns the I/O error of a path that does not exist or cannot be read.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is the starmap command's one owner of the file system, and this resolves the path's symbolic links"
+)]
 pub(crate) fn canonical(path: &Path) -> io::Result<PathBuf> {
     fs::canonicalize(path)
 }

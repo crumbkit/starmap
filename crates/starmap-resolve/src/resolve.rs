@@ -71,7 +71,7 @@ impl<'a> Context<'a> {
 
     /// Returns [`ResolveProblem::Deadline`] once the deadline has passed.
     fn in_time(&self) -> Result<(), ResolveProblem> {
-        if Instant::now() < self.deadline {
+        if crate::clock::now() < self.deadline {
             Ok(())
         } else {
             Err(ResolveProblem::Deadline)

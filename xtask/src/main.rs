@@ -38,7 +38,7 @@ fn main() -> ExitCode {
 
     #[expect(
         clippy::disallowed_methods,
-        reason = "main owns standard error, where xtask prints violations and failures"
+        reason = "BASE-5: main owns standard error, where xtask prints violations and failures"
     )]
     let mut stderr = io::stderr().lock();
 
@@ -99,7 +99,12 @@ fn read_files() -> io::Result<Vec<File>> {
     let mut files = Vec::new();
     // With -z, git separates paths with a NUL byte and does not quote them.
     for path in listing.split('\0').filter(|path| !path.is_empty()) {
-        match fs::read(Path::new(ROOT).join(path)) {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "BASE-5: this module owns xtask's file reads and reads each listed file"
+        )]
+        let read = fs::read(Path::new(ROOT).join(path));
+        match read {
             Ok(bytes) => files.push(File {
                 path: path.to_owned(),
                 // A file that is not UTF-8 text, such as an image, has no

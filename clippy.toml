@@ -4,9 +4,9 @@
 # entries hold every entry of crumbkit-process's fragment (KIT-PROC-1) and
 # also refuse std::process::Command::new outside the process owners, as
 # crumbkit's adoption guide asks. Each effect belongs to one owning module,
-# which suppresses the lint with #[expect] and a reason (BASE-5). An entry
-# whose owning module exists names its path in the reason, and the others
-# state the rule until the pull request that adds their owning module.
+# which suppresses the lint with #[expect] and a reason (BASE-5). Each
+# entry's reason names the owning module, and a test that uses an effect
+# carries the same #[expect] with a reason.
 
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
@@ -37,6 +37,75 @@ disallowed-methods = [
     { path = "starmap::secret::Secret::expose", reason = "expose a secret only in a file that the BASE-24 binding lists", allow-invalid = true },
     { path = "starmap::secret::SecretBytes::expose", reason = "expose a secret's bytes only in a file that the BASE-24 binding lists", allow-invalid = true },
     { path = "starmap_resolve::agent::protocol::hits", reason = "BASE-24: the Hits writer reads every value it sends, so only the agent crate's caller that the BASE-24 binding lists may call it", allow-invalid = true },
+    # BASE-5: the clock. Each crate that reads the clock has one owner,
+    # clock.rs, whose `now` the rest of the crate calls.
+    { path = "std::time::Instant::now", reason = "read the time through clock::now in the crate's clock.rs: crates/starmap-resolve/src/clock.rs or crates/starmap-cli/src/clock.rs" },
+    { path = "std::time::SystemTime::now", reason = "read the time through clock::now in the crate's clock.rs: crates/starmap-resolve/src/clock.rs or crates/starmap-cli/src/clock.rs" },
+    { path = "std::time::Instant::elapsed", reason = "read the time through clock::now in the crate's clock.rs: crates/starmap-resolve/src/clock.rs or crates/starmap-cli/src/clock.rs" },
+    { path = "std::time::SystemTime::elapsed", reason = "read the time through clock::now in the crate's clock.rs: crates/starmap-resolve/src/clock.rs or crates/starmap-cli/src/clock.rs" },
+    { path = "tokio::time::Instant::now", reason = "read the time through clock::now in the crate's clock.rs: crates/starmap-resolve/src/clock.rs or crates/starmap-cli/src/clock.rs", allow-invalid = true },
+    # BASE-5: the file system. The fragment's entries, and the other
+    # std::fs calls that starmap makes.
+    { path = "std::fs::read", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::read_to_string", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::read_dir", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::write", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::File::open", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::File::create", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::File::options", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::OpenOptions::new", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::create_dir", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::create_dir_all", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::remove_file", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::remove_dir", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::remove_dir_all", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::rename", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::copy", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::metadata", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::symlink_metadata", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::canonicalize", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::set_permissions", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::fs::DirBuilder::new", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "std::os::unix::fs::symlink", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs" },
+    { path = "tokio::fs::read", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs", allow-invalid = true },
+    { path = "tokio::fs::read_to_string", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs", allow-invalid = true },
+    { path = "tokio::fs::read_dir", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs", allow-invalid = true },
+    { path = "tokio::fs::write", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs", allow-invalid = true },
+    { path = "tokio::fs::File::open", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs", allow-invalid = true },
+    { path = "tokio::fs::File::create", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs", allow-invalid = true },
+    { path = "tokio::fs::OpenOptions::new", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs", allow-invalid = true },
+    # BASE-5: the network. The fragment's entries, and the Unix sockets
+    # that the agent client opens.
+    { path = "std::net::TcpStream::connect", reason = "connect sockets in crates/starmap-resolve/src/agent/client.rs, the one network owner" },
+    { path = "std::net::TcpStream::connect_timeout", reason = "connect sockets in crates/starmap-resolve/src/agent/client.rs, the one network owner" },
+    { path = "tokio::net::TcpStream::connect", reason = "connect sockets in crates/starmap-resolve/src/agent/client.rs, the one network owner", allow-invalid = true },
+    { path = "std::os::unix::net::UnixStream::connect", reason = "connect sockets in crates/starmap-resolve/src/agent/client.rs, the one network owner" },
+    { path = "std::os::unix::net::UnixListener::bind", reason = "connect sockets in crates/starmap-resolve/src/agent/client.rs, the one network owner" },
+    { path = "nix::sys::socket::socket", reason = "connect sockets in crates/starmap-resolve/src/agent/client.rs, the one network owner", allow-invalid = true },
+    { path = "nix::sys::socket::connect", reason = "connect sockets in crates/starmap-resolve/src/agent/client.rs, the one network owner", allow-invalid = true },
+    { path = "nix::sys::socket::bind", reason = "connect sockets in crates/starmap-resolve/src/agent/client.rs, the one network owner", allow-invalid = true },
+    # BASE-50: only crates/starmap-resolve/src/lock.rs, which the BASE-50
+    # binding in rust-standards.toml lists, calls these, behind an
+    # `expect` that gives a BASE-50 reason.
+    { path = "std::sync::Mutex::lock", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::Mutex::try_lock", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::Mutex::into_inner", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::Mutex::get_mut", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::Mutex::clear_poison", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::RwLock::read", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::RwLock::write", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::RwLock::try_read", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::RwLock::try_write", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::RwLock::into_inner", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::RwLock::get_mut", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::RwLock::clear_poison", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::Condvar::wait", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::Condvar::wait_while", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::Condvar::wait_timeout", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::Condvar::wait_timeout_while", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::PoisonError::into_inner", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::PoisonError::get_ref", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
+    { path = "std::sync::PoisonError::get_mut", reason = "crates/starmap-resolve/src/lock.rs takes and recovers every std::sync lock, so the decision about poisoning has one home" },
     # BASE-7
     { path = "std::process::exit", reason = "return the exit code from main so destructors run" },
     # BASE-11
@@ -63,6 +132,12 @@ disallowed-types = [
     { path = "std::process::Child", reason = "run a child with crumbkit_process::run, as crates/starmap-resolve/src/process.rs and crates/starmap-cli/src/git.rs do, which owns its deadline, its process group and its cleanup" },
 ]
 
-# BASE-7: the untyped-error macros of the project's error crates. starmap
-# depends on no error crate yet.
-disallowed-macros = []
+# BASE-5: the standard-stream macros. starmap prints through crumbkit, so
+# no code calls them. BASE-7: the untyped-error macros of the project's
+# error crates; starmap depends on no error crate yet.
+disallowed-macros = [
+    { path = "std::println", reason = "print through crumbkit::finish in crates/starmap-cli/src/lib.rs" },
+    { path = "std::eprintln", reason = "print through crumbkit::finish in crates/starmap-cli/src/lib.rs" },
+    { path = "std::print", reason = "print through crumbkit::finish in crates/starmap-cli/src/lib.rs" },
+    { path = "std::eprint", reason = "print through crumbkit::finish in crates/starmap-cli/src/lib.rs" },
+]

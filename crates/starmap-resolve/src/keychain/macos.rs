@@ -167,7 +167,7 @@ pub(super) fn create(
 
 /// Returns [`SecretError::Deadline`] once the deadline has passed.
 fn in_time(deadline: Instant) -> Result<(), SecretError> {
-    if Instant::now() < deadline {
+    if crate::clock::now() < deadline {
         Ok(())
     } else {
         Err(SecretError::Deadline)

@@ -23,8 +23,11 @@
 
 #[cfg(all(feature = "agent", any(target_os = "macos", target_os = "linux")))]
 pub mod agent;
+mod clock;
 #[cfg(feature = "keychain")]
 mod keychain;
+#[cfg(feature = "one-password")]
+mod lock;
 #[cfg(feature = "one-password")]
 mod one_password;
 mod places;
