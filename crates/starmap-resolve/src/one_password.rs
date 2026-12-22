@@ -8,13 +8,14 @@ use std::io;
 use std::mem;
 use std::path::PathBuf;
 use std::process::ExitStatus;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 use std::thread::{self, ThreadId};
 use std::time::Instant;
 
 use starmap::{Secret, SecretRef};
 use zeroize::Zeroizing;
 
+use crate::lock::lock;
 use crate::process::{self, OUTPUT_LIMIT, OpRun};
 use crate::{Lookup, Resolver, SecretError};
 
@@ -168,11 +169,11 @@ impl OnePassword {
         }
     }
 
-    /// Returns what [`Resolver::prepare`] readied on each thread. A thread
-    /// that panicked while it held the lock leaves entries that are still
-    /// whole, so the lock is taken anyway.
+    /// Returns what [`Resolver::prepare`] readied on each thread, through
+    /// [`crate::lock::lock`], which says why a poisoned lock is taken
+    /// anyway.
     fn prepared(&self) -> MutexGuard<'_, HashMap<ThreadId, Prepared>> {
-        self.prepared.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.prepared)
     }
 
     /// Reads every reference of `batch` with one `op inject` by
@@ -288,7 +289,7 @@ impl Resolver for OnePassword {
         else {
             return Err(SecretError::Unsupported);
         };
-        if Instant::now() >= deadline {
+        if crate::clock::now() >= deadline {
             return Err(SecretError::Deadline);
         }
         let reference = reference.as_str();

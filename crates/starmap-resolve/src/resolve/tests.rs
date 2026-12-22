@@ -1,6 +1,11 @@
 //! Tests for resolving a spec's variables, with fake providers and
 //! resolvers.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
+)]
+
 use std::cell::RefCell;
 use std::ffi::OsString;
 use std::path::PathBuf;

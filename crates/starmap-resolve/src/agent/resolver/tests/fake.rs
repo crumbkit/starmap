@@ -6,6 +6,11 @@
 //! agent draws it. Its status reports an unlock at [`UNLOCKED_AT`] and a
 //! lapse 12 hours later while it holds a value.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5 and BASE-50: the fake agent binds its own socket, writes its fake op program and locks its own state; a poisoned lock here means a test thread panicked, and the unwrap fails the test"
+)]
+
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::fs;

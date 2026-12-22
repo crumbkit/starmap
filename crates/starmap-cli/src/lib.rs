@@ -10,6 +10,7 @@
 mod check;
 mod cli;
 mod clippy;
+mod clock;
 #[doc(hidden)]
 pub mod codes;
 mod diff;
@@ -71,7 +72,7 @@ where
         Verb::Run(args) => {
             #[expect(
                 clippy::disallowed_methods,
-                reason = "run prints its notes on standard error before the child takes the terminal, after which nothing of starmap prints"
+                reason = "BASE-5: lib.rs owns the standard streams of the starmap command; run prints its notes on standard error before the child takes the terminal, after which nothing of starmap prints"
             )]
             let mut notes = std::io::stderr();
             run::run(&args, vars, output, &mut notes)

@@ -2,6 +2,11 @@
 //! resolver and a fake person, so no test needs 1Password, a Keychain or a
 //! terminal.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
+)]
+
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::ffi::OsString;

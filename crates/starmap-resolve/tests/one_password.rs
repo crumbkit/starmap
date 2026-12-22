@@ -4,6 +4,10 @@
 //! reaches an account (PROC-2).
 
 #![cfg(all(unix, feature = "one-password"))]
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
+)]
 
 #[path = "one_password/batch.rs"]
 mod batch;

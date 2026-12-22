@@ -4,6 +4,10 @@
 //! `TMPDIR` and state directories. No test runs the real 1Password CLI.
 
 #![cfg(unix)]
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
+)]
 
 use std::collections::hash_map::RandomState;
 use std::fs;

@@ -1,6 +1,11 @@
 //! The one module of the `starmap` command that reads and writes files
 //! (BASE-5).
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is the starmap command's one owner of the file system"
+)]
+
 use std::fs::{self, File};
 use std::io::{self, Read as _, Write as _};
 use std::path::{Component, Path, PathBuf};

@@ -77,7 +77,7 @@ impl Generation {
         if getrandom::fill(&mut bytes).is_ok() {
             return Self(u64::from_be_bytes(bytes));
         }
-        let nanos = SystemTime::now()
+        let nanos = crate::clock::wall()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_nanos());
         let nanos = u64::try_from(nanos & u128::from(u64::MAX)).unwrap_or(u64::MAX);

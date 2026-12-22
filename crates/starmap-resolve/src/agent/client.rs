@@ -1,6 +1,11 @@
 //! [`AgentClient`] sends one request to the agent on each connection, after
 //! it checks that the process behind the socket runs as the current user.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is starmap-resolve's one owner of the network; it opens and connects the agent's Unix socket"
+)]
+
 use std::os::fd::{AsFd as _, AsRawFd as _, OwnedFd};
 use std::os::unix::net::UnixStream;
 use std::path::Path;

@@ -72,12 +72,12 @@ impl Ask for Terminal<'_> {
 pub(crate) fn terminals() -> bool {
     #[expect(
         clippy::disallowed_methods,
-        reason = "starmap run asks for a secret only when a person sits at the terminal, and reads nothing here"
+        reason = "BASE-5: ask.rs only tests whether standard input is a terminal, because starmap run asks for a secret only when a person sits at the terminal, and reads nothing"
     )]
     let input = io::stdin().is_terminal();
     #[expect(
         clippy::disallowed_methods,
-        reason = "starmap run asks for a secret only when a person sits at the terminal, and writes nothing here"
+        reason = "BASE-5: ask.rs only tests whether standard error is a terminal, because starmap run asks for a secret only when a person sits at the terminal, and writes nothing"
     )]
     let error = io::stderr().is_terminal();
     input && error

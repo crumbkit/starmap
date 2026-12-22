@@ -130,6 +130,10 @@ fn join(pointer: &str, target: &str) -> String {
 
 /// Returns the text of the file at `path` under the crate root `root`, or
 /// `None` when it cannot be read, is over [`MAX_BYTES`] or is not UTF-8.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this function is starmap-derive's one owner of the file system; it reads the pointer file"
+)]
 pub(crate) fn read(root: &Path, path: &str) -> Option<String> {
     let mut bytes = Vec::new();
     File::open(root.join(path))

@@ -2,6 +2,11 @@
 //! one convention, so a sandbox such as phase's denies exactly the path the
 //! agent listens on, and no environment variable changes it.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is starmap-resolve's one owner of the file system; it checks and creates the agent socket's private directory"
+)]
+
 #[cfg(target_os = "macos")]
 use std::ffi::OsStr;
 use std::fs::{self, DirBuilder};
@@ -12,7 +17,7 @@ use std::path::{Path, PathBuf};
 #[cfg(target_os = "macos")]
 use std::sync::OnceLock;
 #[cfg(target_os = "macos")]
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::AgentError;
 #[cfg(target_os = "macos")]
@@ -147,7 +152,7 @@ fn user_parent(_uid: u32) -> Result<PathBuf, AgentError> {
 /// reason it gave none.
 #[cfg(target_os = "macos")]
 fn user_temp_dir() -> Result<PathBuf, String> {
-    let deadline = Instant::now() + GETCONF_DEADLINE;
+    let deadline = crate::clock::now() + GETCONF_DEADLINE;
     match process::getconf_user_temp_dir(deadline) {
         Ok(OpRun::Printed(output)) => {
             let text = output.strip_suffix(b"\n").unwrap_or(&output);

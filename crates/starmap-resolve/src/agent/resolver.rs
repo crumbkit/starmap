@@ -3,13 +3,14 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::Mutex;
 use std::thread::{self, ThreadId};
 use std::time::Instant;
 
 use starmap::{OnePasswordRef, Secret, SecretRef};
 
 use super::{AgentClient, AgentError, AgentStarter, CacheScope, Generation, protocol};
+use crate::lock::lock;
 use crate::{Lookup, OnePassword, Resolver, SecretError};
 
 #[cfg(test)]
@@ -206,7 +207,7 @@ impl Resolver for Agent {
             }
         };
         for group in groups {
-            if Instant::now() >= prepared.deadline {
+            if crate::clock::now() >= prepared.deadline {
                 return;
             }
             if let Err(error) = self
@@ -264,10 +265,4 @@ fn marked<'a>(lookup: &Lookup<'a>) -> Option<&'a OnePasswordRef> {
         } => Some(reference),
         _ => None,
     }
-}
-
-/// Takes `mutex`'s lock. A thread that panicked while it held the lock
-/// leaves entries that are still whole, so the lock is taken anyway.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

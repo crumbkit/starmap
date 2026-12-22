@@ -19,7 +19,7 @@ use std::fmt;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crumbkit::{Failure, Recovery, Run, Sink};
 use starmap::__private::escaped;
@@ -298,7 +298,7 @@ pub(crate) fn settle(
         app,
         mut notes,
     } = gathered;
-    let deadline = Instant::now() + RESOLVE_DEADLINE;
+    let deadline = crate::clock::now() + RESOLVE_DEADLINE;
     let mut context = Context::new(places, &caller, deadline);
     for resolver in resolvers {
         context = context.resolver(*resolver);
@@ -395,7 +395,7 @@ fn typed(
         "Save {name} to the Keychain for workspace {workspace} and app {app}, so later runs find it?"
     );
     if ask.save(&question) {
-        let deadline = Instant::now() + SAVE_DEADLINE;
+        let deadline = crate::clock::now() + SAVE_DEADLINE;
         let mut result = Err(SecretError::Unsupported);
         for resolver in resolvers {
             result = resolver.save(lookup, &secret, deadline);
