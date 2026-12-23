@@ -159,6 +159,101 @@ fn no_value_that_the_caller_typed_reaches_the_log() {
     );
 }
 
+/// Returns the words of each leaf command of `command` with the long name
+/// of each flag of that leaf that takes a value, the global flags such as
+/// `--fields` included, in the order of the command tree.
+fn value_flags(command: &mut clap::Command) -> Vec<(Vec<String>, String)> {
+    fn walk(
+        command: &clap::Command,
+        path: &mut Vec<String>,
+        pairs: &mut Vec<(Vec<String>, String)>,
+    ) {
+        if command.has_subcommands() {
+            for sub in command.get_subcommands() {
+                path.push(sub.get_name().to_owned());
+                walk(sub, path, pairs);
+                path.pop();
+            }
+            return;
+        }
+        for arg in command.get_arguments() {
+            if let Some(long) = arg.get_long()
+                && !arg.is_positional()
+                && arg.get_action().takes_values()
+            {
+                pairs.push((path.clone(), format!("--{long}")));
+            }
+        }
+    }
+    command.build();
+    let mut pairs = Vec::new();
+    walk(command, &mut Vec::new(), &mut pairs);
+    pairs
+}
+
+/// Copies the folder `from` and everything in it to `to`.
+fn copy_dir(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_dir(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), &target).unwrap();
+        }
+    }
+}
+
+#[test]
+fn no_flag_of_any_command_writes_its_planted_value_to_the_log() {
+    let pairs = value_flags(&mut Cli::command());
+    for (path, flag) in [
+        (&["check"][..], "--spec"),
+        (&["check"][..], "--fields"),
+        (&["run"][..], "--set"),
+        (&["self", "figures", "list"][..], "--since"),
+        (&["self", "figures", "list"][..], "--log"),
+        (&["self", "runs", "list"][..], "--exclude-program"),
+        (&["self", "runs", "list"][..], "--limit"),
+    ] {
+        assert!(
+            pairs.iter().any(|(p, f)| p == path && f == flag),
+            "{path:?} {flag} is missing from {pairs:?}"
+        );
+    }
+    let state = tempfile::tempdir().unwrap();
+    let scratch = tempfile::tempdir().unwrap();
+    let dir = scratch.path().join("example");
+    copy_dir(Path::new(EXAMPLE), &dir);
+    let home = scratch.path().join("home");
+    fs::create_dir(&home).unwrap();
+    // Each run sets the flag in its `--flag=value` spelling, in a copy of
+    // the example folder and with a home folder of its own, because some
+    // commands, such as `init` and `skills install`, write files. A run of
+    // `run` gives no program, so parsing refuses it and nothing starts.
+    for (path, flag) in &pairs {
+        Command::new(env!("CARGO_BIN_EXE_starmap"))
+            .current_dir(&dir)
+            .env_clear()
+            .env("XDG_STATE_HOME", state.path())
+            .env("HOME", &home)
+            .env("XDG_CONFIG_HOME", home.join("config"))
+            .env("XDG_DATA_HOME", home.join("data"))
+            .envs(PLANTED_VARIABLES)
+            .args(path)
+            .arg(format!("{flag}={PLANTED}"))
+            .output()
+            .unwrap();
+    }
+    let log = fs::read_to_string(log(state.path())).unwrap();
+    assert_eq!(log.lines().count(), pairs.len(), "{log}");
+    assert!(
+        !log.contains(PLANTED),
+        "the usage log holds a value that the caller typed:\n{log}"
+    );
+}
+
 #[test]
 fn each_self_command_that_reads_the_log_exits_with_0() {
     let state = tempfile::tempdir().unwrap();
