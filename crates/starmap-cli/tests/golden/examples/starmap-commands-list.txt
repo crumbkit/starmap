@@ -13,11 +13,14 @@ starmap schemas list        List the JSON documents that starmap prints, with a 
 starmap schemas show        Print the JSON Schema of each document
 starmap self                Review starmap's own use
 starmap self usage          Report the patterns in starmap's usage log where callers waste effort
+starmap self figures        Work with the figures of each command in starmap's usage log
+starmap self figures list   List the figures of each command in starmap's usage log
+starmap self runs           Work with each run in starmap's usage log
+starmap self runs list      List each run in starmap's usage log, grouped by session
+starmap self runs export    Print the records of starmap's usage log after a run, oldest first
 starmap skills              Give coding agents starmap's skill
 starmap skills install      Install starmap's skills into each agent skills directory that exists
 starmap skills check        Check that each installed copy of starmap's skills matches this starmap
 starmap skills print        Print starmap's skill
 starmap completion          Set up starmap's completion in a shell
 starmap completion install  Install starmap's completion where the shell loads it
-starmap completion check    Check that starmap's installed completion file matches this starmap
-starmap completion print    Print starmap's completion registration script for a shell

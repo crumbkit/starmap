@@ -13,6 +13,26 @@
     },
     {
       "rule": "examples/run",
+      "applies_to": "starmap self figures list",
+      "reason": "The output names the day the report starts, which changes every day, and tests/usage.rs checks the usage log instead.",
+      "costs": [
+        "The examples are not run, so help can show an example that fails.",
+        "The command's output weight counts 0 bytes, so its path weight is too low."
+      ],
+      "budget": null
+    },
+    {
+      "rule": "examples/run",
+      "applies_to": "starmap self runs list",
+      "reason": "The output names the day the report starts, which changes every day, and tests/usage.rs checks the usage log instead.",
+      "costs": [
+        "The examples are not run, so help can show an example that fails.",
+        "The command's output weight counts 0 bytes, so its path weight is too low."
+      ],
+      "budget": null
+    },
+    {
+      "rule": "examples/run",
       "applies_to": "starmap init",
       "reason": "The example directory holds starmap.toml, which init refuses to replace, so tests/init.rs runs init in a checkout without one and pins its output.",
       "costs": [
@@ -148,6 +168,11 @@
       "declaration": "passes-on-exit",
       "applies_to": "starmap run",
       "declares": "The command exits with the exit code of the program after --."
+    },
+    {
+      "declaration": "text-line",
+      "applies_to": "starmap self runs export",
+      "declares": "The text prints each row as the line <RUN>  <COMMAND>  <EXIT>  [after a gap] in place of a table row."
     }
   ]
 }

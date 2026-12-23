@@ -1,10 +1,12 @@
 # starmap's adoption map of the Rust standards (adoption.md of
 # https://github.com/crumbkit/rust-standards). The standards have no released
 # version yet, so the map names the draft and the commit it was reviewed
-# against.
+# against: the commit that withdrew CLI-7, whose usage-log rule crumbkit's
+# KIT-8, KIT-USE-1 and KIT-USE-2 now hold, and that asks CLI-16's
+# adopters for crumbkit 0.6.16 or later.
 
 schema = "rust-standards/adoption/v1"
-standards = { version = "draft", commit = "7c9a7577fed4fe5ba0682960c0380af0a75dace4" }
+standards = { version = "draft", commit = "d7213853f146f375c77d75fd4e7116414db745e3" }
 
 # starmap publishes library crates, builds the `starmap` command, and starts
 # other programs: `op read`, `op inject`, `getconf`, `starmap agent start`,

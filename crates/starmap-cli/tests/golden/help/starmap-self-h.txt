@@ -3,7 +3,9 @@ Review starmap's own use
 Usage: starmap self [OPTIONS] <COMMAND>
 
 Commands:
-  usage  Report the patterns in starmap's usage log where callers waste effort
+  usage    Report the patterns in starmap's usage log where callers waste effort
+  figures  Work with the figures of each command in starmap's usage log
+  runs     Work with each run in starmap's usage log
 
 Options:
   -h, --help  Print help (see more with '--help')
