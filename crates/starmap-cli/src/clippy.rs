@@ -108,12 +108,11 @@ impl Ban {
 /// Returns one line for each file of `bans` that says what init did to it,
 /// or what it would do when `dry_run` is set. When `bans` is empty, the
 /// scan read no `.rs` file, and the one line says that init wrote no file.
-pub(crate) fn sentences(bans: &[Ban], dry_run: bool) -> String {
+pub(crate) fn sentences(bans: &[Ban], dry_run: bool) -> Vec<String> {
     if bans.is_empty() {
-        return "init read no .rs file, so it wrote no clippy.toml.".to_owned();
+        return vec!["init read no .rs file, so it wrote no clippy.toml.".to_owned()];
     }
-    let lines: Vec<String> = bans.iter().map(|ban| ban.sentence(dry_run)).collect();
-    lines.join("\n")
+    bans.iter().map(|ban| ban.sentence(dry_run)).collect()
 }
 
 /// Returns `methods` as a sentence lists them, such as `std::env::var and

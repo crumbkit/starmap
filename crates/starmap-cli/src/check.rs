@@ -5,7 +5,7 @@
 use std::ffi::OsString;
 use std::fmt;
 
-use crumbkit::{Document, Failure, FieldValue, Prose, Recovery};
+use crumbkit::{Document, Failure, FieldValue, Lines, Prose, Recovery};
 use schemars::JsonSchema;
 use serde::Serialize;
 use starmap::__private::escaped;
@@ -353,5 +353,5 @@ pub(crate) fn check(
         spec: file,
         mode: mode.into(),
     };
-    Ok(Prose::with_failures(checked, undeclared).note(notes.join("\n")))
+    Ok(Prose::with_failures(checked, undeclared).note(Lines::new(notes)))
 }

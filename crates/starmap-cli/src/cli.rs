@@ -15,7 +15,10 @@ use crumbkit::schemas::{SCHEMAS_LIST, SCHEMAS_SHOW, SchemasList, SchemasShow};
 use crumbkit::tool::{Exit, Failures};
 use crumbkit::{Call, DryRun, NoInput, Tool, ViewFlags};
 use crumbkit_skills::{Skill, skills_command};
-use crumbkit_usage::{SELF_USAGE, SelfUsage};
+use crumbkit_usage::{
+    SELF_FIGURES_LIST, SELF_RUNS_EXPORT, SELF_RUNS_LIST, SelfFigures, SelfRuns, SelfRunsExport,
+    SelfUsage,
+};
 use starmap::{Mode, Name};
 use starmap_resolve::WorkspaceName;
 
@@ -162,10 +165,29 @@ const HELP: Help = Help::new()
             )])
             .effects(Effects::read_only())
             .document(SCHEMAS_SHOW),
-        Leaf::new(&["self", "usage"])
-            .examples(&[Example::new(&[], "Report the findings of the last 7 days")])
+        crumbkit_usage::self_usage_leaf!(&["self", "usage"], "starmap", "STARMAP_USAGE_LOG")
+            .examples(&[Example::new(&[], "Report the findings of the last 7 days")]),
+        Leaf::new(&["self", "figures", "list"])
+            .examples(&[Example::new(
+                &[],
+                "Print the figures of each command over the last 7 days",
+            )])
             .effects(Effects::read_only())
-            .document(SELF_USAGE),
+            .document(SELF_FIGURES_LIST),
+        Leaf::new(&["self", "runs", "list"])
+            .examples(&[Example::new(
+                &[],
+                "Print each run of the last 7 days, grouped by session",
+            )])
+            .effects(Effects::read_only())
+            .document(SELF_RUNS_LIST),
+        Leaf::new(&["self", "runs", "export"])
+            .examples(&[Example::new(
+                &["--json"],
+                "Print every line of the usage log as JSON",
+            )])
+            .effects(Effects::read_only())
+            .stream(SELF_RUNS_EXPORT),
         StarmapSkills::install_leaf(&["skills", "install"]),
         StarmapSkills::check_leaf(&["skills", "check"]),
         StarmapSkills::print_leaf(&["skills", "print"]),
@@ -373,6 +395,34 @@ pub(crate) enum SchemasCommand {
 pub(crate) enum SelfCommand {
     /// Report the patterns in starmap's usage log where callers waste effort.
     Usage(SelfUsage),
+    /// Work with the figures of each command in starmap's usage log.
+    Figures {
+        /// What to do with the figures.
+        #[command(subcommand)]
+        command: FiguresCommand,
+    },
+    /// Work with each run in starmap's usage log.
+    Runs {
+        /// What to do with the runs.
+        #[command(subcommand)]
+        command: RunsCommand,
+    },
+}
+
+/// The commands for the figures in starmap's usage log.
+#[derive(Debug, Subcommand)]
+pub(crate) enum FiguresCommand {
+    /// List the figures of each command in starmap's usage log.
+    List(SelfFigures),
+}
+
+/// The commands for the runs in starmap's usage log.
+#[derive(Debug, Subcommand)]
+pub(crate) enum RunsCommand {
+    /// List each run in starmap's usage log, grouped by session.
+    List(SelfRuns),
+    /// Print the records of starmap's usage log after a run, oldest first.
+    Export(SelfRunsExport),
 }
 
 /// The commands for starmap's shell completion.

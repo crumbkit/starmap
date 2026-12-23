@@ -8,7 +8,7 @@ use std::path::Path;
 
 use crumbkit::schemars::{Schema, SchemaGenerator};
 use crumbkit::serde::Serializer;
-use crumbkit::{Document, Listing, Row, Shown, Step};
+use crumbkit::{Document, Lines, Listing, Row, Shown, Step};
 use schemars::JsonSchema;
 use serde::Serialize;
 use starmap::__private::escaped;
@@ -157,8 +157,11 @@ pub(crate) fn init(
     let reads = src.verb("reads", "read");
     let listing = if dry_run {
         Listing::new(guesses, count)
-            .note(format!(
-                "{src} {reads} {count} {noun}, and init wrote nothing.\n{banned}"
+            .note(Lines::new(
+                std::iter::once(format!(
+                    "{src} {reads} {count} {noun}, and init wrote nothing."
+                ))
+                .chain(banned),
             ))
             .step(next("Write the file.", &["init"], &given, json))
     } else {
@@ -176,9 +179,12 @@ pub(crate) fn init(
             ban.write(path)?;
         }
         Listing::new(guesses, count)
-            .note(format!(
-                "Wrote {} with {count} {noun} that {src} {reads}. Each value marked ? is a guess.\n{banned}",
-                escaped(&file)
+            .note(Lines::new(
+                std::iter::once(format!(
+                    "Wrote {} with {count} {noun} that {src} {reads}. Each value marked ? is a guess.",
+                    escaped(&file)
+                ))
+                .chain(banned),
             ))
             .step(next(
                 "Check the file, which check refuses until each guess is confirmed and its ? deleted.",
@@ -226,7 +232,7 @@ pub(crate) fn ban(args: &InitArgs, dry_run: bool) -> Result<Listing<Guess>, crum
             ban.write(&args.spec)?;
         }
     }
-    Ok(Listing::new(Vec::new(), 0).note(banned))
+    Ok(Listing::new(Vec::new(), 0).note(Lines::new(banned)))
 }
 
 /// Returns where init writes the spec that `path` names. A file that

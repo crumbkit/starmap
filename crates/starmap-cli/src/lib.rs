@@ -32,7 +32,10 @@ use clap::CommandFactory as _;
 
 #[doc(hidden)]
 pub use crate::cli::{Cli, TOOL};
-use crate::cli::{CommandsCommand, CompletionCommand, SKILL, SchemasCommand, SelfCommand, Verb};
+use crate::cli::{
+    CommandsCommand, CompletionCommand, FiguresCommand, RunsCommand, SKILL, SchemasCommand,
+    SelfCommand, Verb,
+};
 
 /// Parses `args`, runs the command and returns the process's exit code. The
 /// first argument is the program's name. `vars` is the process environment,
@@ -77,8 +80,9 @@ where
             let mut notes = std::io::stderr();
             run::run(&args, vars, output, &mut notes)
         }
-        // `commands list`, `schemas` and `self usage` read the command tree through
-        // `&mut output`, so each runs before `finish` takes `output`.
+        // `commands list`, `schemas` and the `self` commands read the command
+        // tree or the usage log through `&mut output`, so each runs before
+        // `finish` takes `output`.
         Verb::Commands {
             command: CommandsCommand::List(args),
         } => {
@@ -104,6 +108,31 @@ where
                 Ok::<_, crumbkit::Error>(crumbkit_usage::findings(&mut output, &TOOL, &args));
             crumbkit::finish(output, crumbkit_usage::SELF_USAGE, result)
         }
+        Verb::SelfCommand {
+            command:
+                SelfCommand::Figures {
+                    command: FiguresCommand::List(args),
+                },
+        } => {
+            let result =
+                Ok::<_, crumbkit::Error>(crumbkit_usage::figures(&mut output, &TOOL, &args));
+            crumbkit::finish(output, crumbkit_usage::SELF_FIGURES_LIST, result)
+        }
+        Verb::SelfCommand {
+            command:
+                SelfCommand::Runs {
+                    command: RunsCommand::List(args),
+                },
+        } => {
+            let result = Ok::<_, crumbkit::Error>(crumbkit_usage::runs(&mut output, &TOOL, &args));
+            crumbkit::finish(output, crumbkit_usage::SELF_RUNS_LIST, result)
+        }
+        Verb::SelfCommand {
+            command:
+                SelfCommand::Runs {
+                    command: RunsCommand::Export(args),
+                },
+        } => crumbkit_usage::export(output, &args),
         Verb::Skills { command } => crumbkit_skills::run(output, &[SKILL], command),
         Verb::Completion { command } => match command {
             CompletionCommand::Install(args) => {

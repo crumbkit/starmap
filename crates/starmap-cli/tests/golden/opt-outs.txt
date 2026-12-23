@@ -1,6 +1,16 @@
-starmap has 14 opt-outs from the conventions.
+starmap has 16 opt-outs from the conventions.
 
 examples/run: starmap self usage
+  Reason: The output names the day the report starts, which changes every day, and tests/usage.rs checks the usage log instead.
+  Cost: The examples are not run, so help can show an example that fails.
+  Cost: The command's output weight counts 0 bytes, so its path weight is too low.
+
+examples/run: starmap self figures list
+  Reason: The output names the day the report starts, which changes every day, and tests/usage.rs checks the usage log instead.
+  Cost: The examples are not run, so help can show an example that fails.
+  Cost: The command's output weight counts 0 bytes, so its path weight is too low.
+
+examples/run: starmap self runs list
   Reason: The output names the day the report starts, which changes every day, and tests/usage.rs checks the usage log instead.
   Cost: The examples are not run, so help can show an example that fails.
   Cost: The command's output weight counts 0 bytes, so its path weight is too low.
@@ -65,7 +75,7 @@ twins/no-twin: starmap diff -- -x
   Reason: Every revision that diff accepts needs a git repository, and the example directory is not one, so tests/diff.rs pins an accepted revision there.
   Cost: No test shows which word of the command line causes the failure, so a test of the refusal can pass while the command fails for another reason.
 
-starmap has 2 declarations.
+starmap has 3 declarations.
 
 root-verbs: starmap init, starmap check, starmap verify, starmap explain, starmap diff, starmap run
   Declares: Each command sits directly under the root as a verb, and root help lists it under the heading of the root goal that names it.
@@ -73,3 +83,6 @@ root-verbs: starmap init, starmap check, starmap verify, starmap explain, starma
 
 passes-on-exit: starmap run
   Declares: The command exits with the exit code of the program after --.
+
+text-line: starmap self runs export
+  Declares: The text prints each row as the line <RUN>  <COMMAND>  <EXIT>  [after a gap] in place of a table row.

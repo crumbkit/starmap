@@ -29,14 +29,17 @@ const TREW_V0_5_0: &str = "725528da81a527b19b0bca7a61ceaf28d1b570da";
 /// review in standards.toml judges instead. `cargo xtask check` judges the
 /// Rust standards' BASE-21, and clippy judges BASE-5, BASE-24, BASE-50 and
 /// PROC-1.
-const LANE_RULES: [&str; 12] = [
+const LANE_RULES: [&str; 15] = [
     "crumbkit/KIT-2",
     "crumbkit/KIT-4",
     "crumbkit/KIT-5",
     "crumbkit/KIT-6",
     "crumbkit/KIT-7",
+    "crumbkit/KIT-8",
     "crumbkit/KIT-PROC-1",
     "crumbkit/KIT-SKILL-1",
+    "crumbkit/KIT-USE-1",
+    "crumbkit/KIT-USE-2",
     "rust-standards/BASE-5",
     "rust-standards/BASE-21",
     "rust-standards/BASE-24",
@@ -99,12 +102,13 @@ const PINNED_RULE: &str = "rust-standards/BASE-58";
 /// requires.
 const GATE: &str = "lane";
 
-/// Each profile of crumbkit 0.6.10 with the prefix of its rule ids. The
+/// Each profile of crumbkit 0.6.17 with the prefix of its rule ids. The
 /// `crumbkit` profile's ids are `KIT-<number>`, so it comes last.
-const PROFILES: [(&str, &str); 4] = [
+const PROFILES: [(&str, &str); 5] = [
     ("crumbkit-durable", "KIT-DUR-"),
     ("crumbkit-process", "KIT-PROC-"),
     ("crumbkit-skills", "KIT-SKILL-"),
+    ("crumbkit-usage", "KIT-USE-"),
     ("crumbkit", "KIT-"),
 ];
 
@@ -174,7 +178,7 @@ fn profile_of(rule: &str) -> &'static str {
                 .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit()))
         })
         .map(|(profile, _)| *profile)
-        .unwrap_or_else(|| panic!("{rule} belongs to no profile of crumbkit 0.6.10"))
+        .unwrap_or_else(|| panic!("{rule} belongs to no profile of crumbkit 0.6.17"))
 }
 
 /// Returns the ids of the rules that the index standards/crumbkit.toml
@@ -233,7 +237,7 @@ fn standards_toml_adopts_three_standards_with_their_indexes() {
     let map = document("crumbkit-standards.toml");
     assert_eq!(string(map.as_table(), "schema"), "crumbkit/adoption/v1");
     let version = map_standards(&map);
-    assert_eq!(string(version, "version"), "0.6.10");
+    assert_eq!(string(version, "version"), "0.6.17");
     assert_eq!(
         string(version, "commit"),
         string(document("standards/crumbkit.toml").as_table(), "commit"),
@@ -293,7 +297,7 @@ fn crumbkit_standards_toml_binds_each_rule_of_each_adopted_profile_once() {
 /// Returns each crumbkit crate with a profile that a package of the
 /// workspace names as a normal or build dependency: the crates whose
 /// profiles KIT-7 asks starmap to adopt. A dev-dependency such as
-/// crumbkit-test, a crate with no profile such as crumbkit-usage, and a
+/// crumbkit-test, a crate with no profile such as crumbkit-child, and a
 /// crate that only another crate brings in, such as crumbkit-durable, need
 /// none.
 fn profiled_dependencies() -> BTreeSet<String> {
@@ -639,7 +643,7 @@ fn the_lane_job_runs_the_skill_check_that_kit_skill_1_names() {
     let ci = text(".github/workflows/ci.yml");
     let lane = job(&ci, "lane");
     assert!(
-        lane.contains("run: cargo install cargo-crumbkit --version 0.6.5 --locked"),
+        lane.contains("run: cargo install cargo-crumbkit --version 0.6.17 --locked"),
         "the `lane` job installs the cargo-crumbkit of the adopted crumbkit release"
     );
     assert!(

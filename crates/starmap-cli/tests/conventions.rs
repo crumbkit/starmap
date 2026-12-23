@@ -65,14 +65,16 @@ const INIT_RUNS_ELSEWHERE: &str = "The example directory holds starmap.toml, whi
 /// failure that needs git.
 const DIFF_NEEDS_GIT: &str = "Each example runs in a fresh copy of the example directory, which is not a git repository, so tests/diff.rs builds a repository with a committed spec and pins diff's output and its revision failures there.";
 
+/// The reason that the example check skips the examples of `self usage`,
+/// `self figures list` and `self runs list`.
+const DAILY: &str = "The output names the day the report starts, which changes every day, and tests/usage.rs checks the usage log instead.";
+
 /// The `starmap` command's opt-outs from crumbkit's conventions, which
 /// every check below reads.
 const ALLOW: &[Allow] = &[
-    Allow::new(
-        Rule::Examples,
-        "self usage",
-        "The output names the day the report starts, which changes every day, and tests/usage.rs checks the usage log instead.",
-    ),
+    Allow::new(Rule::Examples, "self usage", DAILY),
+    Allow::new(Rule::Examples, "self figures list", DAILY),
+    Allow::new(Rule::Examples, "self runs list", DAILY),
     Allow::example("init", &[], INIT_RUNS_ELSEWHERE),
     Allow::example("init", &["--dry-run"], INIT_RUNS_ELSEWHERE),
     Allow::example("diff", &["main"], DIFF_NEEDS_GIT),
@@ -556,11 +558,11 @@ const TWINS: Twins<'_> = Twins::new(EXAMPLES, codes::ALL)
 
 /// Everything the checks read, which `conventions!` expands to one test for
 /// each check. `Suite::verbs` sets the verbs accepted under a resource, and
-/// `usage`, `install`, `check` and `print` are the verbs that `self usage`,
-/// `skills` and `completion` add. The budgets of the `-h` pages are crumbkit's defaults.
+/// `usage`, `export`, `install`, `check` and `print` are the verbs that
+/// `self usage`, `self runs export`, `skills` and `completion` add. The budgets of the `-h` pages are crumbkit's defaults.
 const SUITE: Suite<'_> = Suite::new(|| (Cli::command(), TOOL))
     .allow(ALLOW)
-    .verbs(&["usage", "install", "check", "print"])
+    .verbs(&["usage", "export", "install", "check", "print"])
     .path_budgets(PATH_BUDGETS)
     .examples(EXAMPLES)
     .recoveries(RECOVERIES)

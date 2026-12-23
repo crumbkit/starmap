@@ -67,11 +67,11 @@ fn is_format(character: char) -> bool {
 /// The code-point ranges of general category Cf in Unicode 16.0, sorted,
 /// with the first and last code point of each range.
 ///
-/// BASE-37: the standard library has no test for general category Cf, and
-/// crumbkit 0.6.10 keeps the same table private, so this one repeats it. A
-/// crumbkit release that exports its escape replaces this copy. A format
-/// character that a later Unicode version adds is not escaped until the
-/// table lists it.
+/// BASE-37: the standard library has no test for general category Cf.
+/// crumbkit has exported the same escape as `crumbkit::escaped` since
+/// 0.6.11, but the starmap crate does not depend on crumbkit, so this table
+/// repeats crumbkit's. A format character that a later Unicode version adds
+/// is not escaped until the table lists it.
 const FORMAT: &[(u32, u32)] = &[
     (0x00AD, 0x00AD),
     (0x0600, 0x0605),

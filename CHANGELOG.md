@@ -5,7 +5,30 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-## [0.4.8](https://github.com/crumbkit/starmap/compare/v0.4.7...v0.4.8) - 2026-12-23### Fixed
+### Added
+
+- `starmap self figures list`, `starmap self runs list` and `starmap self
+  runs export` read starmap's usage log back, beside `starmap self usage`.
+  The help of `starmap self usage` names the log's file and the variable
+  that turns the log off.
+- The README says what a line of the usage log holds, where the file is,
+  and how to turn the log off.
+
+### Changed
+
+- `STARMAP_USAGE_LOG=off` now turns starmap's usage log off, with the same
+  values as before. `CRUMBKIT_USAGE_LOG` no longer turns it off, so a person
+  who set `CRUMBKIT_USAGE_LOG=off` sets `STARMAP_USAGE_LOG=off` instead.
+- The crumbkit crates move to 0.6.17. starmap's adoption map and index name
+  crumbkit 0.6.17 and adopt its usage-log rules, KIT-8, KIT-USE-1 and
+  KIT-USE-2, and the Rust standards map and index name the commit that
+  withdrew CLI-7.
+- `starmap check` and `starmap init` pass a note of several lines to
+  crumbkit as separate lines, so each still prints on its own line. crumbkit
+  0.6.17 prints a line feed inside one line of a note as `\n`.
+
+## [0.4.8](https://github.com/crumbkit/starmap/compare/v0.4.7...v0.4.8) - 2026-12-23
+### Fixed
 
 - `starmap run` no longer asks a coding agent for a secret that has no bind
   and no saved value. It asks only when crumbkit would also ask its save

@@ -11,6 +11,10 @@ Options:
 Examples:
   starmap self usage
 
+Notes:
+  The usage log is usage.jsonl in starmap's folder of the state directory, such as ~/.local/state/starmap/usage.jsonl
+  STARMAP_USAGE_LOG=off turns starmap's usage log off, and so does any value other than 1, on, true or yes
+
 Effects: read-only, closed-world.
 Global flags: --json, --fields <FIELD>, --full, --no-input. `starmap self usage --help` describes them.
 Next: starmap self usage --help explains each column.

@@ -7,16 +7,16 @@
 # crates/starmap-cli checks.
 
 schema = "crumbkit/adoption/v1"
-standards = { version = "0.6.10", commit = "8b4a1cf08305bd0d831356bd6d32a12a1e601ab1" }
+standards = { version = "0.6.17", commit = "d315ebc5d47eac841cf827c58ae503764b9c4d93" }
 
 # crates/starmap-cli/Cargo.toml and crates/crumbkit-starmap/Cargo.toml
 # name crumbkit, crates/starmap-cli/Cargo.toml and
 # crates/starmap-resolve/Cargo.toml name crumbkit-process, and
-# crates/starmap-cli/Cargo.toml names crumbkit-skills, and crumbkit-test as
-# a dev-dependency, which the crumbkit profile covers. crumbkit-child and
-# crumbkit-usage have no profile, and no package names crumbkit-durable,
+# crates/starmap-cli/Cargo.toml names crumbkit-skills and crumbkit-usage,
+# and crumbkit-test as a dev-dependency, which the crumbkit profile covers.
+# crumbkit-child has no profile, and no package names crumbkit-durable,
 # which crumbkit, crumbkit-skills and crumbkit-usage bring in (KIT-7).
-profiles = ["crumbkit", "crumbkit-process", "crumbkit-skills"]
+profiles = ["crumbkit", "crumbkit-process", "crumbkit-skills", "crumbkit-usage"]
 
 # One binding for each rule of the adopted profiles, so `trew report` lists
 # each rule with where starmap meets it. CI's `lane` job judges every rule
@@ -68,13 +68,31 @@ note = "One Suite holds every check's inputs, and each opt-out is an Allow or an
 rule = "KIT-7"
 owners = ["crumbkit-standards.toml", "crates/starmap-cli/Cargo.toml", "crates/starmap-resolve/Cargo.toml", "crates/crumbkit-starmap/Cargo.toml"]
 checks = ["crates/starmap-cli/tests/standards.rs compares `profiles` with the crumbkit crates with a profile that `cargo metadata --format-version 1 --no-deps` lists as normal or build dependencies, and requires a binding for each rule of the adopted profiles"]
-note = "profiles names crumbkit, crumbkit-process and crumbkit-skills, the crumbkit crates with a profile that starmap's packages name."
+note = "profiles names crumbkit, crumbkit-process, crumbkit-skills and crumbkit-usage, the crumbkit crates with a profile that starmap's packages name."
+
+[[binding]]
+rule = "KIT-8"
+owners = ["crates/starmap-cli/src/main.rs"]
+checks = ["one_run_appends_exactly_one_line in crates/starmap-cli/tests/usage.rs runs the built `starmap` once with XDG_STATE_HOME set to a temporary folder and reads exactly one line from <folder>/starmap/usage.jsonl, and no_value_that_the_caller_typed_reaches_the_log and starmap_usage_log_off_creates_no_directory there check what the line holds and the off switch"]
+note = "starmap is the one binary that the repository releases. main.rs starts the usage log before it reads the environment and parses, and STARMAP_USAGE_LOG=off turns the log off."
 
 [[binding]]
 rule = "KIT-PROC-1"
 owners = ["crates/starmap-resolve/src/process.rs", "crates/starmap-cli/src/git.rs", "crates/starmap-cli/src/run/child.rs"]
 checks = ["the PROC-1 entries of clippy.toml, which cover the KIT-PROC-1 entries and also refuse std::process::Command::new outside the process owners"]
 note = "process.rs runs `op read`, `op inject`, `getconf` and `starmap agent start`, and git.rs runs git for `starmap diff`, each through crumbkit_process::run with a deadline and bounded output. run/child.rs builds the command of the program that `starmap run` starts, which crumbkit_child::hand_over starts. The tests that run a built binary or a fake program carry #[expect] with a reason. xtask's git run starts otherwise, as the exception below says."
+
+[[binding]]
+rule = "KIT-USE-1"
+owners = ["crates/starmap-cli/src/main.rs"]
+checks = ["a_command_line_that_parsing_refuses_still_appends_its_line in crates/starmap-cli/tests/usage.rs, which finds the line of a run that parsing refuses with exit code 2, so the log starts before parsing"]
+note = "main.rs starts the log with crumbkit_usage::start_under on Unix, because crumbkit-process's signal forwarder ends starmap on SIGINT, SIGTERM and SIGHUP after it stops each running child's process group and writes the usage line, and with crumbkit_usage::start elsewhere. Only a shell's completion request, which crumbkit::complete answers, ends the run before the log starts, so a Tab press writes no line."
+
+[[binding]]
+rule = "KIT-USE-2"
+owners = ["crates/starmap-cli/src/cli.rs", "crates/starmap-cli/src/lib.rs"]
+checks = ["check_mounts, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs and in crates/starmap-cli/tests/usage.rs, and each_self_command_that_reads_the_log_exits_with_0 there, which runs `starmap self usage`, `starmap self figures list`, `starmap self runs list` and `starmap self runs export`, each with `--json --no-input`"]
+note = "cli.rs mounts the four commands with crumbkit-usage's argument types and documents, and takes the help leaf of `self usage` from crumbkit_usage::self_usage_leaf!, so its help names the log's file and STARMAP_USAGE_LOG. lib.rs runs each through crumbkit-usage's findings, figures, runs and export."
 
 [[binding]]
 rule = "KIT-SKILL-1"

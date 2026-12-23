@@ -1,0 +1,12 @@
+Work with the figures of each command in starmap's usage log
+
+Usage: starmap self figures [OPTIONS] <COMMAND>
+
+Commands:
+  list  List the figures of each command in starmap's usage log
+
+Options:
+  -h, --help  Print help (see more with '--help')
+
+Global flags: --json, --fields <FIELD>, --long, --full, --no-input. `starmap self figures --help` describes them.
+Next: starmap self figures <COMMAND> -h

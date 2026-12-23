@@ -14,7 +14,7 @@ fn main() -> ExitCode {
         return code;
     }
     // The guard writes this run's line to the usage log when `main`
-    // returns, after the output is flushed (CLI-7).
+    // returns, after the output is flushed (crumbkit's KIT-8 and KIT-USE-1).
     let _log = start_log();
     #[expect(
         clippy::disallowed_methods,

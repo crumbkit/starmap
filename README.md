@@ -37,6 +37,32 @@ one error that lists every finding, and the application reads typed values
 from `Starmap.env`. Its tests run every case in `conformance/`. The gem is
 not published to a registry.
 
+## The `starmap` command's usage log
+
+Each run of the `starmap` command appends one line, of at most 1 KiB, to
+`usage.jsonl` in starmap's folder of the state directory: that is
+`$XDG_STATE_HOME/starmap/`, which is `~/.local/state/starmap/` on most
+machines. The line holds the command path, the names of the flags typed,
+the exit code and failure code, the duration, the bytes printed, the time
+spent waiting for a lock, the program that ran starmap (such as
+`claude-code`, or the name that `STARMAP_PROGRAM` gives), starmap's
+version, trace ids, and keyed hashes of the session and of the whole
+argument list. It holds no argument value, file path, URL or error text,
+and no name or value of a variable that a spec declares. A value or a path
+that the caller typed appears only inside the hash of the argument list. The key of those hashes is
+`usage.key` in the same folder.
+
+The folder is readable only by its owner (mode 0700), and so are its
+files (mode 0600). Lines have no age limit. When the file grows past
+10 MB, the next run keeps its newest 5 MB. Nothing uploads the log.
+`starmap self usage`, `starmap self figures list`, `starmap self runs
+list` and `starmap self runs export` read it back.
+
+`STARMAP_USAGE_LOG=off` turns the log off, and so does any non-empty value
+other than `1`, `on`, `true` or `yes`, in any letter case. An empty value
+leaves the log on. A run with the log off writes no line and creates no
+folder.
+
 ## Command-line flags
 
 An application that takes a value from a flag or a variable often lets clap
