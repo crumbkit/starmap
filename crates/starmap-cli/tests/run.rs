@@ -209,6 +209,43 @@ fn a_required_secret_without_a_bind_is_refused_under_no_input() {
 }
 
 #[test]
+fn run_under_a_coding_agent_refuses_a_required_secret_without_a_bind_and_starts_nothing() {
+    // No --no-input: the coding agent alone must keep starmap from asking
+    // for the secret, as crumbkit keeps it from asking the save question.
+    let run = starmap(
+        Path::new(FIXTURES),
+        &[
+            "run",
+            "--spec",
+            "unbound.toml",
+            "--workspace",
+            "starmap-test-run",
+            "--",
+            "sh",
+            "-c",
+            "echo started",
+        ],
+        &[("AGENT", "claude-code")],
+    )
+    .code(1);
+    let output = run.get_output();
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(stderr.contains("starmap::secret::unbound"), "{stderr}");
+    assert!(stderr.contains("starmap started nothing"), "{stderr}");
+    assert!(
+        stderr.contains("give SHELF_UPSTREAM_TOKEN a bind in starmap.toml"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains(
+            "set SHELF_UPSTREAM_TOKEN in your own shell before you start starmap run or the coding agent, and do not paste its value into a chat with a coding agent"
+        ),
+        "{stderr}"
+    );
+    assert!(output.stdout.is_empty());
+}
+
+#[test]
 fn json_is_refused_after_the_spec_and_before_any_secret_or_the_program() {
     let run = starmap(
         Path::new(FIXTURES),
