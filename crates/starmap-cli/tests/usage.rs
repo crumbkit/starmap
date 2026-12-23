@@ -97,6 +97,23 @@ fn each_run_appends_one_line_that_names_its_command_and_exit_code() {
     );
 }
 
+/// The variables that each run of the PLANTED test sets, each holding
+/// `PLANTED`: two that the spec declares, one that nothing reads, the trace
+/// state, a program name that the log refuses because it is not lower case,
+/// and a malformed trace parent. The log copies an environment value into a
+/// line on purpose only in three fields: `program`, from a valid
+/// `STARMAP_PROGRAM`, and `trace` and `parent`, from a valid `TRACEPARENT`.
+/// Each value here is invalid for those fields or read by no field, so none
+/// may reach the log.
+const PLANTED_VARIABLES: [(&str, &str); 6] = [
+    ("SHELF_PORT", PLANTED),
+    ("SHELF_DEBUG", PLANTED),
+    ("STARMAP_TEST_UNRELATED", PLANTED),
+    ("TRACESTATE", "vendor=PLANTED"),
+    ("STARMAP_PROGRAM", PLANTED),
+    ("TRACEPARENT", "00-PLANTED-PLANTED-01"),
+];
+
 #[test]
 fn no_value_that_the_caller_typed_reaches_the_log() {
     let state = tempfile::tempdir().unwrap();
@@ -107,21 +124,29 @@ fn no_value_that_the_caller_typed_reaches_the_log() {
     fs::copy(Path::new(EXAMPLE).join("starmap.toml"), &spec).unwrap();
     let spec = spec.to_str().unwrap();
     let value = format!("SHELF_DEBUG={PLANTED}");
-    let runs: [(&str, &[&str]); 6] = [
+    let spec_joined = format!("--spec={spec}");
+    let env_file_joined = format!("--env-file={spec}");
+    let set_joined = format!("--set={value}");
+    let runs: [(&str, &[&str]); 9] = [
         (EXAMPLE, &["check"]),
         (EXAMPLE, &["check", "--spec", spec]),
+        (EXAMPLE, &["check", &spec_joined]),
         (EXAMPLE, &["verify", "--env-file", spec]),
+        (EXAMPLE, &["verify", &env_file_joined]),
         (EXAMPLE, &["explain", PLANTED]),
         (EXAMPLE, &["explain", "--spec", spec, "SHELF_PORT"]),
         (
             RUN_FIXTURES,
             &["run", "--no-input", "--set", &value, "--", "/usr/bin/true"],
         ),
+        (
+            RUN_FIXTURES,
+            &["run", "--no-input", &set_joined, "--", "/usr/bin/true"],
+        ),
     ];
     for (dir, args) in runs {
         starmap(state.path(), dir)
-            .env("SHELF_PORT", PLANTED)
-            .env("SHELF_DEBUG", PLANTED)
+            .envs(PLANTED_VARIABLES)
             .args(args)
             .output()
             .unwrap();
@@ -153,6 +178,62 @@ fn each_self_command_that_reads_the_log_exits_with_0() {
             .assert()
             .success();
     }
+}
+
+/// Runs `starmap` with `args` and `--json --full` under `state`, and
+/// returns the rows of the document it prints.
+fn rows(state: &Path, args: &[&str]) -> Vec<Value> {
+    let output = starmap(state, EXAMPLE)
+        .args(args)
+        .args(["--json", "--full", "--no-input"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let document: Value = serde_json::from_slice(&output.stdout).unwrap();
+    document["data"].as_array().unwrap().clone()
+}
+
+#[test]
+fn self_figures_list_and_self_runs_list_read_back_the_runs_in_the_log() {
+    let state = tempfile::tempdir().unwrap();
+    for args in [
+        &["check"][..],
+        &["check"][..],
+        &["explain", "SHELF_THEME"][..],
+    ] {
+        starmap(state.path(), EXAMPLE).args(args).output().unwrap();
+    }
+    let figures: Vec<(String, u64)> = rows(state.path(), &["self", "figures", "list"])
+        .iter()
+        .map(|row| {
+            (
+                row["command"].as_str().unwrap().to_owned(),
+                row["runs"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        figures,
+        [("check".to_owned(), 2), ("explain".to_owned(), 1)]
+    );
+    let runs: Vec<(String, u64)> = rows(state.path(), &["self", "runs", "list", "--all"])
+        .iter()
+        .take(3)
+        .map(|row| {
+            (
+                row["command"].as_str().unwrap().to_owned(),
+                row["exit"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        runs,
+        [
+            ("check".to_owned(), 0),
+            ("check".to_owned(), 0),
+            ("explain".to_owned(), 1),
+        ]
+    );
 }
 
 #[test]

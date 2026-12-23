@@ -58,9 +58,10 @@ files (mode 0600). Lines have no age limit. When the file grows past
 `starmap self usage`, `starmap self figures list`, `starmap self runs
 list` and `starmap self runs export` read it back.
 
-`STARMAP_USAGE_LOG=off` turns the log off, and so does any value other
-than `1`, `on`, `true` or `yes`. A run with the log off writes no line and
-creates no folder.
+`STARMAP_USAGE_LOG=off` turns the log off, and so does any non-empty value
+other than `1`, `on`, `true` or `yes`, in any letter case. An empty value
+leaves the log on. A run with the log off writes no line and creates no
+folder.
 
 ## Command-line flags
 

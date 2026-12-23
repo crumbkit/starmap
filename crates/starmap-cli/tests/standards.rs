@@ -643,7 +643,7 @@ fn the_lane_job_runs_the_skill_check_that_kit_skill_1_names() {
     let ci = text(".github/workflows/ci.yml");
     let lane = job(&ci, "lane");
     assert!(
-        lane.contains("run: cargo install cargo-crumbkit --version 0.6.5 --locked"),
+        lane.contains("run: cargo install cargo-crumbkit --version 0.6.17 --locked"),
         "the `lane` job installs the cargo-crumbkit of the adopted crumbkit release"
     );
     assert!(
