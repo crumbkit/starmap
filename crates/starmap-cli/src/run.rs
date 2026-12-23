@@ -624,7 +624,7 @@ pub(crate) enum RunFailure {
             "give {name} a bind in starmap.toml, such as {{ one-password = \"op://vault/item/field\" }}"
         )),
         alternative = Recovery::Hint(format!(
-            "set {name} in the environment of the shell that starts starmap run"
+            "set {name} in your own shell before you start starmap run or the coding agent, and do not paste its value into a chat with a coding agent"
         )),
         field(key = name.as_str()),
     )]

@@ -16,7 +16,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   as the agent, so starmap does not ask there either. The refusal now names
   three ways to supply the secret: run starmap at a terminal outside a coding
   agent's session and type it, give it a bind in starmap.toml, or set it in
-  the environment of the shell that starts `starmap run`.
+  your own shell before you start `starmap run` or the coding agent. The
+  refusal says not to paste the value into a chat with a coding agent.
 
 ## [0.4.7](https://github.com/crumbkit/starmap/compare/v0.4.6...v0.4.7) - 2026-12-16
 ### Changed

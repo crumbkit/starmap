@@ -817,7 +817,7 @@ fn an_unbound_secret_offers_a_typed_value_a_bind_or_the_shell_as_three_repairs()
                     "give SHELF_UPSTREAM_TOKEN a bind in starmap.toml, such as { one-password = \"op://vault/item/field\" }"
                 ),
                 hint(
-                    "set SHELF_UPSTREAM_TOKEN in the environment of the shell that starts starmap run"
+                    "set SHELF_UPSTREAM_TOKEN in your own shell before you start starmap run or the coding agent, and do not paste its value into a chat with a coding agent"
                 ),
             ]
         )]

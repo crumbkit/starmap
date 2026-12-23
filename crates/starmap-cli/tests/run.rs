@@ -238,7 +238,7 @@ fn run_under_a_coding_agent_refuses_a_required_secret_without_a_bind_and_starts_
     );
     assert!(
         stderr.contains(
-            "set SHELF_UPSTREAM_TOKEN in the environment of the shell that starts starmap run"
+            "set SHELF_UPSTREAM_TOKEN in your own shell before you start starmap run or the coding agent, and do not paste its value into a chat with a coding agent"
         ),
         "{stderr}"
     );
