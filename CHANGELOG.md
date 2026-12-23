@@ -5,7 +5,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Added
+## [0.4.9](https://github.com/crumbkit/starmap/compare/v0.4.8...v0.4.9) - 2026-12-23### Added
 
 - `starmap self figures list`, `starmap self runs list` and `starmap self
   runs export` read starmap's usage log back, beside `starmap self usage`.
