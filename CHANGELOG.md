@@ -5,7 +5,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Fixed
+## [0.4.8](https://github.com/crumbkit/starmap/compare/v0.4.7...v0.4.8) - 2026-12-23### Fixed
 
 - `starmap run` no longer asks a coding agent for a secret that has no bind
   and no saved value. It asks only when crumbkit would also ask its save
