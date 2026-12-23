@@ -107,7 +107,7 @@ fn run_with(
         // is created for a run that cannot start.
         return hand_over(output, command);
     }
-    let interactive = !output.no_input() && ask::terminals();
+    let interactive = ask::person_can_answer(output.no_input());
     let settled = {
         let mut terminal = Terminal::new(&mut output, interactive);
         settle(gathered, resolvers, &mut terminal)
@@ -619,9 +619,12 @@ pub(crate) enum RunFailure {
     /// one.
     #[failure(
         code = SECRET_UNBOUND,
-        hint = "run starmap run at a terminal without --no-input, type {name} and save it to the Keychain",
+        hint = "run starmap run at a terminal outside a coding agent's session, without --no-input, type {name} and save it to the Keychain",
         alternative = Recovery::Hint(format!(
             "give {name} a bind in starmap.toml, such as {{ one-password = \"op://vault/item/field\" }}"
+        )),
+        alternative = Recovery::Hint(format!(
+            "set {name} in the environment of the shell that starts starmap run"
         )),
         field(key = name.as_str()),
     )]

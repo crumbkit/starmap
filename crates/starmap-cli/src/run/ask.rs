@@ -10,8 +10,9 @@ use zeroize::Zeroizing;
 
 /// A person who can be asked for a secret.
 pub(crate) trait Ask {
-    /// Whether a person can answer: standard input and standard error are
-    /// terminals, and the caller did not pass `--no-input`.
+    /// Whether a person can answer: the caller did not pass `--no-input`,
+    /// standard input and standard error are terminals, and no coding agent
+    /// runs starmap.
     fn can_ask(&self) -> bool;
 
     /// Asks for the value of the secret `name` with hidden input. It
@@ -67,9 +68,30 @@ impl Ask for Terminal<'_> {
     }
 }
 
+/// Reports whether a person can answer a question: the caller did not pass
+/// `--no-input` (`no_input` is false), standard input and standard error are
+/// both terminals, and `crumbkit::agent::detect` finds no coding agent. It
+/// is the rule crumbkit uses before it asks the save question (ADR-0043), so
+/// starmap never asks for a secret and then has its save question refused.
+pub(crate) fn person_can_answer(no_input: bool) -> bool {
+    can_answer(no_input, terminals, || crumbkit::agent::detect().is_some())
+}
+
+/// Decides as [`person_can_answer`] does, with `terminals` reporting
+/// whether both streams are terminals and `agent` whether a coding agent
+/// runs starmap. Each check runs only when the ones before it leave the
+/// answer open, so no agent is detected for a run that cannot ask anyway.
+fn can_answer(
+    no_input: bool,
+    terminals: impl FnOnce() -> bool,
+    agent: impl FnOnce() -> bool,
+) -> bool {
+    !no_input && terminals() && !agent()
+}
+
 /// Reports whether standard input and standard error are both terminals,
 /// where a person can answer a question.
-pub(crate) fn terminals() -> bool {
+fn terminals() -> bool {
     #[expect(
         clippy::disallowed_methods,
         reason = "BASE-5: ask.rs only tests whether standard input is a terminal, because starmap run asks for a secret only when a person sits at the terminal, and reads nothing"
@@ -81,4 +103,59 @@ pub(crate) fn terminals() -> bool {
     )]
     let error = io::stderr().is_terminal();
     input && error
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use super::can_answer;
+
+    /// Returns a check that counts its calls in `calls` and answers
+    /// `answer`.
+    fn counted(calls: &Cell<u32>, answer: bool) -> impl FnOnce() -> bool + '_ {
+        move || {
+            calls.set(calls.get() + 1);
+            answer
+        }
+    }
+
+    #[test]
+    fn a_person_at_a_plain_terminal_without_no_input_is_asked() {
+        let (terminals, agent) = (Cell::new(0), Cell::new(0));
+        assert!(can_answer(
+            false,
+            counted(&terminals, true),
+            counted(&agent, false)
+        ));
+        assert_eq!((terminals.get(), agent.get()), (1, 1));
+    }
+
+    #[test]
+    fn a_coding_agent_at_two_terminals_is_not_asked() {
+        let (terminals, agent) = (Cell::new(0), Cell::new(0));
+        assert!(!can_answer(
+            false,
+            counted(&terminals, true),
+            counted(&agent, true)
+        ));
+        assert_eq!((terminals.get(), agent.get()), (1, 1));
+    }
+
+    #[test]
+    fn no_input_or_a_missing_terminal_decides_before_any_agent_is_detected() {
+        let (terminals, agent) = (Cell::new(0), Cell::new(0));
+        assert!(!can_answer(
+            true,
+            counted(&terminals, true),
+            counted(&agent, false)
+        ));
+        assert_eq!((terminals.get(), agent.get()), (0, 0));
+        assert!(!can_answer(
+            false,
+            counted(&terminals, false),
+            counted(&agent, false)
+        ));
+        assert_eq!((terminals.get(), agent.get()), (1, 0));
+    }
 }

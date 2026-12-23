@@ -797,7 +797,7 @@ fn a_secret_in_dotenv_offers_a_bind_or_a_typed_value_as_two_repairs() {
 }
 
 #[test]
-fn an_unbound_secret_offers_a_typed_value_or_a_bind_as_two_repairs() {
+fn an_unbound_secret_offers_a_typed_value_a_bind_or_the_shell_as_three_repairs() {
     let checkout = Checkout::new(None);
     let refused = prepared(
         &checkout.args(&[]),
@@ -810,11 +810,16 @@ fn an_unbound_secret_offers_a_typed_value_or_a_bind_as_two_repairs() {
         repairs(&refused),
         [(
             hint(
-                "run starmap run at a terminal without --no-input, type SHELF_UPSTREAM_TOKEN and save it to the Keychain"
+                "run starmap run at a terminal outside a coding agent's session, without --no-input, type SHELF_UPSTREAM_TOKEN and save it to the Keychain"
             ),
-            vec![hint(
-                "give SHELF_UPSTREAM_TOKEN a bind in starmap.toml, such as { one-password = \"op://vault/item/field\" }"
-            )]
+            vec![
+                hint(
+                    "give SHELF_UPSTREAM_TOKEN a bind in starmap.toml, such as { one-password = \"op://vault/item/field\" }"
+                ),
+                hint(
+                    "set SHELF_UPSTREAM_TOKEN in the environment of the shell that starts starmap run"
+                ),
+            ]
         )]
     );
 }

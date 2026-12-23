@@ -5,6 +5,19 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+
+- `starmap run` no longer asks a coding agent for a secret that has no bind
+  and no saved value. It asks only when crumbkit would also ask its save
+  question: standard input and standard error are terminals, `--no-input` is
+  not passed, and no coding agent runs starmap. Under an agent, the secret is
+  refused with `starmap::secret::unbound` and the program does not start, as
+  under `--no-input`. A terminal opened inside a coding agent's session counts
+  as the agent, so starmap does not ask there either. The refusal now names
+  three ways to supply the secret: run starmap at a terminal outside a coding
+  agent's session and type it, give it a bind in starmap.toml, or set it in
+  the environment of the shell that starts `starmap run`.
+
 ## [0.4.7](https://github.com/crumbkit/starmap/compare/v0.4.6...v0.4.7) - 2026-12-16
 ### Changed
 
