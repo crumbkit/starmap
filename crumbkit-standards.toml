@@ -7,7 +7,7 @@
 # crates/starmap-cli checks.
 
 schema = "crumbkit/adoption/v1"
-standards = { version = "0.6.17", commit = "d315ebc5d47eac841cf827c58ae503764b9c4d93" }
+standards = { version = "0.8.1", commit = "ea450274b8bdad58b55e95a178a93b00dbb3f569" }
 
 # crates/starmap-cli/Cargo.toml and crates/crumbkit-starmap/Cargo.toml
 # name crumbkit, crates/starmap-cli/Cargo.toml and
@@ -75,6 +75,12 @@ rule = "KIT-8"
 owners = ["crates/starmap-cli/src/main.rs"]
 checks = ["one_run_appends_exactly_one_line in crates/starmap-cli/tests/usage.rs runs the built `starmap` once with XDG_STATE_HOME set to a temporary folder and reads exactly one line from <folder>/starmap/usage.jsonl, and no_value_that_the_caller_typed_reaches_the_log and starmap_usage_log_off_creates_no_directory there check what the line holds and the off switch"]
 note = "starmap is the one binary that the repository releases. main.rs starts the usage log before it reads the environment and parses, and STARMAP_USAGE_LOG=off turns the log off."
+
+[[binding]]
+rule = "KIT-9"
+owners = ["crates/starmap-cli/src/git.rs", "crates/starmap-cli/src/run/child.rs", "crates/starmap-resolve/src/process.rs"]
+checks = ["check_process_starts, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs, which reads the source under crates/starmap-cli/src"]
+note = "git.rs gives each git run a deadline, and run/child.rs starts the program that `starmap run` runs through crumbkit_child::hand_over. starmap-resolve's process.rs also gives each run a deadline, though the check does not read that package. xtask's git run has no deadline, as the KIT-PROC-1 exception below says, and the check does not read xtask either."
 
 [[binding]]
 rule = "KIT-PROC-1"

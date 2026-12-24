@@ -78,7 +78,7 @@ fn listed(kind: SpecProblemKind) -> Option<Listed> {
         SpecProblemKind::WithheldType => (codes::SPEC_WITHHELD_TYPE, "set type = \"string\""),
         SpecProblemKind::WithheldDefault => (
             codes::SPEC_WITHHELD_DEFAULT,
-            "remove the default: set a secret to unset = \"required\" with a 1Password bind or no bind so that starmap run asks for it, drop it from a generated variable because starmap creates the value, and give a withheld setting its value in the shell",
+            "remove the default: set a secret to unset = \"required\" with a 1Password bind or no bind so that starmap asks for it at a terminal, drop it from a generated variable because starmap creates the value, and give a withheld setting its value in the shell",
         ),
         SpecProblemKind::BindMismatch => (
             codes::SPEC_BIND_MISMATCH,

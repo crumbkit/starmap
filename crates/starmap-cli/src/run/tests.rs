@@ -763,7 +763,7 @@ fn set_of_a_secret_offers_a_bind_or_a_typed_value_as_two_repairs() {
                 "remove --set SHELF_UPSTREAM_TOKEN, and give SHELF_UPSTREAM_TOKEN a bind in starmap.toml"
             ),
             vec![hint(
-                "remove --set SHELF_UPSTREAM_TOKEN, and let starmap run ask for it at a terminal"
+                "remove --set SHELF_UPSTREAM_TOKEN, and starmap asks for it at a terminal"
             )]
         )]
     );
@@ -790,7 +790,7 @@ fn a_secret_in_dotenv_offers_a_bind_or_a_typed_value_as_two_repairs() {
                 "remove SHELF_UPSTREAM_TOKEN from {file}, and give it a bind in starmap.toml, such as {{ one-password = \"op://vault/item/field\" }}"
             )),
             vec![hint(&format!(
-                "remove SHELF_UPSTREAM_TOKEN from {file}, and let starmap run ask for it and save it to the Keychain"
+                "remove SHELF_UPSTREAM_TOKEN from {file}, and starmap asks for it at a terminal and saves it to the Keychain"
             ))]
         )]
     );

@@ -36,6 +36,13 @@
 # 6. In the repository's settings under Secrets and variables, Actions,
 #    Variables, add the repository variable RELEASE_ENABLED with the value
 #    `true`.
+#
+# Before the owner merges a release pull request, the pull request's branch
+# runs `RELEASED_SHAPES=freeze cargo test -p starmap-cli --all-features
+# released` and commits the files that it changes under
+# crates/starmap-cli/tests/released. The released shape check of
+# crates/starmap-cli/tests/conventions.rs then compares each later schema
+# with the schema of that release (crumbkit's KIT-4).
 
 [workspace]
 # Only starmap updates the changelog and tags the release, because the five

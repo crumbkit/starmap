@@ -142,7 +142,7 @@ pub(crate) enum DotEnvFailure {
         code = DOTENV_SECRET,
         hint = "remove {name} from {file}, and give it a bind in starmap.toml, such as {{ one-password = \"op://vault/item/field\" }}",
         alternative = Recovery::Hint(format!(
-            "remove {name} from {file}, and let starmap run ask for it and save it to the Keychain"
+            "remove {name} from {file}, and starmap asks for it at a terminal and saves it to the Keychain"
         )),
         field(key = name.as_str()),
         field(at = file.as_str()),
