@@ -5,6 +5,23 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+
+- The crumbkit crates move to 0.8.1. starmap's adoption map and index name
+  crumbkit 0.8.1 and bind its process-start rule, KIT-9.
+- When `starmap init --clippy` cannot write clippy.toml, its first next step
+  is to make the file writable and then run `starmap init --clippy` again,
+  and its second is to add the entries by hand and then run `starmap check`,
+  each with the same `--spec`. Both are typed steps that an agent can run
+  from the failure's JSON, and the hints no longer write the commands as
+  text.
+- The hints that told a person to let `starmap run` ask for a secret now say
+  that starmap asks for it at a terminal.
+- A failure of `starmap check` for a variable or a family that the spec does
+  not declare carries the spec's path in the field `spec`.
+- A path template with an unknown placeholder or a stray brace is reported
+  without the template's text, which the problem's excerpt still shows.
 ## [0.4.9](https://github.com/crumbkit/starmap/compare/v0.4.8...v0.4.9) - 2026-12-23### Added
 
 - `starmap self figures list`, `starmap self runs list` and `starmap self

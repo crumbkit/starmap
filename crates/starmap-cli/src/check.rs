@@ -136,6 +136,7 @@ pub(crate) enum Finding {
         alternative = Recovery::Hint(format!("stop reading {name}")),
         field(name = name.as_str()),
         field(at = at.as_str()),
+        field(spec = file.as_str()),
     )]
     Variable {
         /// The variable.
@@ -153,6 +154,7 @@ pub(crate) enum Finding {
         alternative = Recovery::Hint("read a declared name".to_owned()),
         field(prefix = prefix.as_str()),
         field(at = at.as_str()),
+        field(spec = file.as_str()),
     )]
     Family {
         /// The prefix of the names.

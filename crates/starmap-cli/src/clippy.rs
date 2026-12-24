@@ -7,10 +7,11 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crumbkit::{Failure, Recovery};
+use crumbkit::{Failure, Recovery, Then};
 use starmap::__private::escaped;
 use toml_edit::{Array, ArrayOfTables, DocumentMut, InlineTable, Item, RawString, Table, Value};
 
+use crate::cli::SpecFile;
 use crate::codes::{CLIPPY_INVALID, CLIPPY_UNWRITABLE};
 use crate::files;
 
@@ -422,8 +423,14 @@ pub(crate) enum ClippyFailure {
     /// `init` cannot create or write the file.
     #[failure(
         code = CLIPPY_UNWRITABLE,
-        hint = "make {file} and its directory writable, then run starmap init --spec {spec} --clippy",
-        alternative = Recovery::Hint(format!("add the entries to {file} by hand, as starmap check lists them")),
+        recovery = Recovery::after(
+            format!("make {file} and its directory writable"),
+            Then::Run(SpecFile::call(&["init"], spec).flag("clippy")),
+        ),
+        alternative = Recovery::after(
+            format!("add the entries to {file} by hand"),
+            Then::Run(SpecFile::call(&["check"], spec)),
+        ),
         field(file = file.as_str()),
     )]
     Unwritable {

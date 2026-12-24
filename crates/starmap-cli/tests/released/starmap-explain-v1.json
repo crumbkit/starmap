@@ -1,0 +1,990 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "starmap/explain/v1",
+  "description": "Each variable that a spec declares, with its rules and the value it has in this shell.",
+  "type": "object",
+  "properties": {
+    "data": {
+      "description": "The rows for the ids that worked, in the order the caller gave the ids.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Explained"
+      }
+    },
+    "dry_run": {
+      "description": "Present, and true, when the run was a dry run that changed nothing.",
+      "const": true
+    },
+    "failures": {
+      "description": "The failures of the ids that did not work. It is empty when every id worked.",
+      "type": "array",
+      "items": {
+        "description": "A failure of some of the ids: the fields of the failure document without schema.",
+        "type": "object",
+        "properties": {
+          "alternatives": {
+            "description": "Other repairs the caller can try, in order of preference, each in the shape of recovery. It is present only when the failure offers at least one.",
+            "type": "array",
+            "items": {
+              "description": "A repair the caller can try instead, tagged by kind.",
+              "oneOf": [
+                {
+                  "description": "Run this command. With `all`, run it once with every value of the failure's field that `all` names in place of the argument's placeholder, such as `<ID>...`.",
+                  "type": "object",
+                  "properties": {
+                    "all": {
+                      "type": "string"
+                    },
+                    "call": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "const": "run"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "call"
+                  ]
+                },
+                {
+                  "description": "A person must run this command in a terminal, so a program should hand the step to a person.",
+                  "type": "object",
+                  "properties": {
+                    "call": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "const": "terminal"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "call"
+                  ]
+                },
+                {
+                  "description": "Run this command of another program. `run` is the quoted command line that the text output prints.",
+                  "type": "object",
+                  "properties": {
+                    "args": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "kind": {
+                      "const": "program"
+                    },
+                    "program": {
+                      "type": "string"
+                    },
+                    "run": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "program",
+                    "args",
+                    "run"
+                  ]
+                },
+                {
+                  "description": "Run the same command again later.",
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "retry"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                {
+                  "description": "Make this repair, then take the step `then`.",
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "after"
+                    },
+                    "repair": {
+                      "type": "string"
+                    },
+                    "then": {
+                      "description": "The step that follows the repair.",
+                      "oneOf": [
+                        {
+                          "description": "Run this command. With `all`, run it once with every value of the failure's field that `all` names in place of the argument's placeholder, such as `<ID>...`.",
+                          "type": "object",
+                          "properties": {
+                            "all": {
+                              "type": "string"
+                            },
+                            "call": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "run"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "call"
+                          ]
+                        },
+                        {
+                          "description": "A person must run this command in a terminal, so a program should hand the step to a person.",
+                          "type": "object",
+                          "properties": {
+                            "call": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "terminal"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "call"
+                          ]
+                        },
+                        {
+                          "description": "Run the same command again later.",
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "retry"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repair",
+                    "then"
+                  ]
+                },
+                {
+                  "description": "Follow this advice.",
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "hint"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "text"
+                  ]
+                },
+                {
+                  "description": "There is no next step, for this reason.",
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "none"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "reason"
+                  ]
+                }
+              ]
+            }
+          },
+          "cause": {
+            "description": "The errors that led to the failure, joined with \": \". It is present only when the failure has a cause.",
+            "type": "string"
+          },
+          "causes": {
+            "description": "The reasons the failure lists side by side, in order, one sentence each. It is present only when the failure lists at least one.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "code": {
+            "description": "The failure's stable code, such as shelf::books::not_found. It is one or more printable ASCII characters without spaces, from ! to ~.",
+            "type": "string",
+            "pattern": "^[!-~]+$"
+          },
+          "fields": {
+            "description": "The values at fault, in the order the failure gives them, each under a name of one or more lowercase ASCII letters, digits and underscores. A value is a string, an integer, a boolean, null, or an array or object of such values, and an object holds each key once. It is present only when the failure names at least one.",
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "integer",
+                "boolean",
+                "null",
+                "array",
+                "object"
+              ],
+              "$anchor": "field_value",
+              "additionalProperties": {
+                "$ref": "#field_value"
+              },
+              "items": {
+                "$ref": "#field_value"
+              }
+            },
+            "propertyNames": {
+              "pattern": "^[a-z0-9_]+$"
+            }
+          },
+          "index": {
+            "description": "The position of key among the keys that the caller gave, counted from 0, so two failures of the same key differ. It is present only with key.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "key": {
+            "description": "The key that the caller gave for the answer that failed, when the failure is one answer of a batch.",
+            "type": "string"
+          },
+          "labels": {
+            "description": "The places in a source, such as a file, that the failure points at, in the order the failure gives them. It is present only when the failure has at least one label.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "column": {
+                  "description": "The 1-based column of the start of the span, counted in characters of its line. It is present only when the span could be read.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "excerpt": {
+                  "description": "The lines of the source that the span covers, with one line before and one after where the source has them. It is present only when the span could be read.",
+                  "type": "object",
+                  "properties": {
+                    "line": {
+                      "description": "The 1-based number of the first line of the excerpt.",
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "text": {
+                      "description": "The lines, joined by the line breaks of the source, without a line break at the end.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "line",
+                    "text"
+                  ]
+                },
+                "length": {
+                  "description": "The length of the span in bytes.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "line": {
+                  "description": "The 1-based line that holds the start of the span. It is present only when the span could be read.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "name": {
+                  "description": "The name of the source, such as a file name. It is present only when the span could be read and the source has a name.",
+                  "type": "string"
+                },
+                "offset": {
+                  "description": "The byte offset of the start of the span from the start of the source.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "text": {
+                  "description": "What the label says about the span. It is present only when the label has text.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "offset",
+                "length"
+              ]
+            }
+          },
+          "message": {
+            "description": "What went wrong.",
+            "type": "string"
+          },
+          "recovery": {
+            "description": "What the caller can do next, tagged by kind.",
+            "oneOf": [
+              {
+                "description": "Run this command. With `all`, run it once with every value of the failure's field that `all` names in place of the argument's placeholder, such as `<ID>...`.",
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "string"
+                  },
+                  "call": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "run"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "call"
+                ]
+              },
+              {
+                "description": "A person must run this command in a terminal, so a program should hand the step to a person.",
+                "type": "object",
+                "properties": {
+                  "call": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "terminal"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "call"
+                ]
+              },
+              {
+                "description": "Run this command of another program. `run` is the quoted command line that the text output prints.",
+                "type": "object",
+                "properties": {
+                  "args": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "kind": {
+                    "const": "program"
+                  },
+                  "program": {
+                    "type": "string"
+                  },
+                  "run": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "program",
+                  "args",
+                  "run"
+                ]
+              },
+              {
+                "description": "Run the same command again later.",
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "retry"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "description": "Make this repair, then take the step `then`.",
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "after"
+                  },
+                  "repair": {
+                    "type": "string"
+                  },
+                  "then": {
+                    "description": "The step that follows the repair.",
+                    "oneOf": [
+                      {
+                        "description": "Run this command. With `all`, run it once with every value of the failure's field that `all` names in place of the argument's placeholder, such as `<ID>...`.",
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "string"
+                          },
+                          "call": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "const": "run"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "call"
+                        ]
+                      },
+                      {
+                        "description": "A person must run this command in a terminal, so a program should hand the step to a person.",
+                        "type": "object",
+                        "properties": {
+                          "call": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "const": "terminal"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "call"
+                        ]
+                      },
+                      {
+                        "description": "Run the same command again later.",
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "retry"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "repair",
+                  "then"
+                ]
+              },
+              {
+                "description": "Follow this advice.",
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "hint"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "text"
+                ]
+              },
+              {
+                "description": "There is no next step, for this reason.",
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "none"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "reason"
+                ]
+              }
+            ]
+          },
+          "related": {
+            "description": "The diagnostics that the failure's diagnostic relates to it, in the order it gives them. It is present only when there is at least one.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cause": {
+                  "description": "The errors below the related diagnostic, joined with \": \". It is present only when there is one.",
+                  "type": "string"
+                },
+                "code": {
+                  "description": "The related diagnostic's own code, which is free text. It is present only when the diagnostic has one.",
+                  "type": "string"
+                },
+                "help": {
+                  "description": "The related diagnostic's advice. It is present only when it gives some.",
+                  "type": "string"
+                },
+                "labels": {
+                  "description": "The places in a source, such as a file, that the failure points at, in the order the failure gives them. It is present only when the failure has at least one label.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "column": {
+                        "description": "The 1-based column of the start of the span, counted in characters of its line. It is present only when the span could be read.",
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "excerpt": {
+                        "description": "The lines of the source that the span covers, with one line before and one after where the source has them. It is present only when the span could be read.",
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "description": "The 1-based number of the first line of the excerpt.",
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "text": {
+                            "description": "The lines, joined by the line breaks of the source, without a line break at the end.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "text"
+                        ]
+                      },
+                      "length": {
+                        "description": "The length of the span in bytes.",
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "line": {
+                        "description": "The 1-based line that holds the start of the span. It is present only when the span could be read.",
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "name": {
+                        "description": "The name of the source, such as a file name. It is present only when the span could be read and the source has a name.",
+                        "type": "string"
+                      },
+                      "offset": {
+                        "description": "The byte offset of the start of the span from the start of the source.",
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "text": {
+                        "description": "What the label says about the span. It is present only when the label has text.",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "offset",
+                      "length"
+                    ]
+                  }
+                },
+                "message": {
+                  "description": "What the related diagnostic says.",
+                  "type": "string"
+                },
+                "related": {
+                  "description": "The diagnostics related to this one, in the same shape, to at most eight levels below the failure.",
+                  "type": "array",
+                  "items": {
+                    "$ref": "#related"
+                  }
+                },
+                "severity": {
+                  "description": "How severe the related diagnostic is. A diagnostic that gives no severity is an error.",
+                  "enum": [
+                    "error",
+                    "warning",
+                    "advice"
+                  ]
+                },
+                "url": {
+                  "description": "A page that explains the related diagnostic. It is present only when it has one.",
+                  "type": "string"
+                }
+              },
+              "$anchor": "related",
+              "required": [
+                "message",
+                "severity"
+              ]
+            }
+          },
+          "sentence": {
+            "description": "A fixed sentence that a person reviewed, safe to show to anyone. It is present only when the failure has one.",
+            "type": "string"
+          },
+          "url": {
+            "description": "A page that explains the failure. It is present only when the failure has one.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "recovery"
+        ]
+      }
+    },
+    "schema": {
+      "description": "The id of this document.",
+      "const": "starmap/explain/v1"
+    }
+  },
+  "required": [
+    "schema",
+    "data",
+    "failures"
+  ],
+  "$defs": {
+    "Described": {
+      "description": "One value of a named enumeration with its description.",
+      "type": "object",
+      "properties": {
+        "description": {
+          "description": "The sentence that says what choosing the value means.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The value.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "description"
+      ]
+    },
+    "Explained": {
+      "description": "One declared variable, with its rules and the value it has in this\nshell.",
+      "type": "object",
+      "properties": {
+        "bind": {
+          "description": "The variable's bind, such as a 1Password reference, when it has one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cache": {
+          "description": "`never` when the bind keeps the value out of any cache of resolved values; empty, and left out of `--json`, when a cache may keep it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "check": {
+          "description": "The sentence that states the check the application's own code makes of the value, which starmap never runs; empty, and left out of `--json`, when the spec states none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effect": {
+          "description": "The sentence that says what the application does when the variable is unset; empty, and left out of `--json`, when the spec states none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "enumeration": {
+          "description": "The name of the named enumeration that the variable's type is; left out of `--json` for any other type.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "group": {
+          "description": "The name of the group of variables that are set together or not at all, which the variable belongs to; empty, and left out of `--json`, when it belongs to none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The variable's name.",
+          "type": "string"
+        },
+        "purpose": {
+          "description": "The sentence that says what the variable is for.",
+          "type": "string"
+        },
+        "show": {
+          "description": "Whether the value may be shown or is withheld.",
+          "type": "string"
+        },
+        "source": {
+          "description": "Where the variable's value comes from, with the kind of its bind.",
+          "type": "string"
+        },
+        "source_kind": {
+          "description": "The source as an object: its kind and, when it has a bind, the bind's kind.",
+          "$ref": "#/$defs/SourceKind"
+        },
+        "state": {
+          "description": "Where the value comes from: `set` when this shell sets the variable, `default` when it leaves the variable unset and the default applies, `unset` when the variable has no value, and `invalid` when this shell sets a value that does not fit the type. The same state as `value.state`, at the top level.",
+          "$ref": "#/$defs/State"
+        },
+        "type": {
+          "description": "The type of the variable's value, such as port or integer 1..=100.",
+          "type": "string"
+        },
+        "type_name": {
+          "description": "The one word that names the type, such as `port`, `enumeration` or `url`; `boolean` for a variable that reads its presence, and `other` for a type a later starmap adds. The `type` text holds the range, pattern, choices and empty-value note.",
+          "$ref": "#/$defs/TypeName"
+        },
+        "unset": {
+          "description": "What happens when the variable has no value, in local mode and, when it differs, in production.",
+          "type": "string"
+        },
+        "unset_rule": {
+          "description": "The unset rule as an object: the rule in local mode and, when it differs, the rule in production.",
+          "$ref": "#/$defs/UnsetRule"
+        },
+        "value": {
+          "description": "The variable's value in this shell, or its default; a withheld value prints as eight dots and has no text in JSON.",
+          "type": "object",
+          "properties": {
+            "state": {
+              "description": "Whether the value comes from this shell, is the default, is unset,\nor comes from this shell and does not fit the variable's type.",
+              "$ref": "#/$defs/State"
+            },
+            "text": {
+              "description": "The value's text. A withheld value never has one.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "state"
+          ]
+        },
+        "values": {
+          "description": "Each value of a named enumeration with its description; empty, and left out of `--json`, for any other type.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Described"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "unset",
+        "source",
+        "value"
+      ]
+    },
+    "Rule": {
+      "description": "What happens when a variable has no value in one mode.",
+      "oneOf": [
+        {
+          "description": "The application refuses to start.",
+          "type": "object",
+          "properties": {
+            "rule": {
+              "type": "string",
+              "const": "required"
+            }
+          },
+          "required": [
+            "rule"
+          ]
+        },
+        {
+          "description": "The application runs without the value.",
+          "type": "object",
+          "properties": {
+            "rule": {
+              "type": "string",
+              "const": "optional"
+            }
+          },
+          "required": [
+            "rule"
+          ]
+        },
+        {
+          "description": "The default applies.",
+          "type": "object",
+          "properties": {
+            "default": {
+              "description": "The default's text, as an environment would hold it.",
+              "type": "string"
+            },
+            "rule": {
+              "type": "string",
+              "const": "default"
+            }
+          },
+          "required": [
+            "rule",
+            "default"
+          ]
+        }
+      ]
+    },
+    "SourceKind": {
+      "description": "A variable's source as an object: its kind and the kind of its bind.",
+      "type": "object",
+      "properties": {
+        "bind": {
+          "description": "The kind of the variable's bind, such as `path`, `1Password` or\n`multiverse/port`; left out for a variable without one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "Where the value comes from.",
+          "$ref": "#/$defs/SourceWord"
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "SourceWord": {
+      "description": "The one word that names where a variable's value comes from.",
+      "oneOf": [
+        {
+          "description": "A setting that the person or the deployment chooses.",
+          "type": "string",
+          "const": "setting"
+        },
+        {
+          "description": "A secret.",
+          "type": "string",
+          "const": "secret"
+        },
+        {
+          "description": "Random bytes that a tool generates.",
+          "type": "string",
+          "const": "generated"
+        },
+        {
+          "description": "A value that the operating system or the shell sets.",
+          "type": "string",
+          "const": "inherited"
+        },
+        {
+          "description": "A value that a provider supplies.",
+          "type": "string",
+          "const": "provided"
+        },
+        {
+          "description": "A source that a later release of starmap adds.",
+          "type": "string",
+          "const": "other"
+        }
+      ]
+    },
+    "State": {
+      "description": "Where a variable's value comes from in this shell.",
+      "oneOf": [
+        {
+          "description": "This shell sets the variable.",
+          "type": "string",
+          "const": "set"
+        },
+        {
+          "description": "This shell leaves the variable unset, and its default applies.",
+          "type": "string",
+          "const": "default"
+        },
+        {
+          "description": "The variable has no value.",
+          "type": "string",
+          "const": "unset"
+        },
+        {
+          "description": "This shell sets the variable to a value that does not fit its type.",
+          "type": "string",
+          "const": "invalid"
+        }
+      ]
+    },
+    "TypeName": {
+      "description": "The one word that names a variable's type, from a closed list.",
+      "oneOf": [
+        {
+          "description": "A path, relative or absolute.",
+          "type": "string",
+          "const": "path"
+        },
+        {
+          "description": "A TCP or UDP port.",
+          "type": "string",
+          "const": "port"
+        },
+        {
+          "description": "A URL, with or without a list of schemes.",
+          "type": "string",
+          "const": "url"
+        },
+        {
+          "description": "An IP socket address.",
+          "type": "string",
+          "const": "socket_address"
+        },
+        {
+          "description": "A boolean, with or without its own spellings, or a variable that\nreads its presence.",
+          "type": "string",
+          "const": "boolean"
+        },
+        {
+          "description": "An integer in a range.",
+          "type": "string",
+          "const": "integer"
+        },
+        {
+          "description": "One of a list of choices, named or inline.",
+          "type": "string",
+          "const": "enumeration"
+        },
+        {
+          "description": "A string, with or without a pattern.",
+          "type": "string",
+          "const": "string"
+        },
+        {
+          "description": "Bytes in an encoding.",
+          "type": "string",
+          "const": "bytes"
+        },
+        {
+          "description": "A type that a later release of starmap adds.",
+          "type": "string",
+          "const": "other"
+        }
+      ]
+    },
+    "UnsetRule": {
+      "description": "A variable's unset rule as an object. Its JSON holds the local rule and,\nonly when it differs, the production rule, as the `unset` text does.",
+      "type": "object",
+      "properties": {
+        "local": {
+          "description": "The rule in local mode.",
+          "$ref": "#/$defs/Rule"
+        },
+        "production": {
+          "description": "The rule in production mode; left out when it equals the local rule.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rule"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "local"
+      ]
+    }
+  }
+}

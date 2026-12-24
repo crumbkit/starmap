@@ -782,7 +782,10 @@ impl Parser {
                         Err(PathTemplateError::Empty) => Kind::BadValue,
                         _ => Kind::UnknownPlaceholder,
                     };
-                    self.checked(value.span(), &value.path, text, problem, template)
+                    // The message leaves the template out, because the
+                    // problem's span already points at it and a template
+                    // reads as a path that no field of a failure carries.
+                    self.checked(value.span(), &value.path, "", problem, template)
                         .map(Bind::Path)
                 } else {
                     let text = self.reference_text(&value)?;

@@ -516,7 +516,7 @@ pub(crate) enum RunFailure {
         code = VARIABLE_SECRET,
         hint = "remove --set {name}, and give {name} a bind in starmap.toml",
         alternative = Recovery::Hint(format!(
-            "remove --set {name}, and let starmap run ask for it at a terminal"
+            "remove --set {name}, and starmap asks for it at a terminal"
         )),
         field(key = name.as_str()),
     )]
