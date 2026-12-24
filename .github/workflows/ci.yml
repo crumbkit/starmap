@@ -94,7 +94,7 @@ jobs:
       # The version is the crumbkit release that crumbkit-standards.toml
       # adopts.
       - name: install cargo-crumbkit
-        run: cargo install cargo-crumbkit --version 0.8.1 --locked
+        run: cargo install cargo-crumbkit --version 0.9.0 --locked
       # The skill check reads each command line in starmap's skill and
       # fails when the binary no longer accepts one (crumbkit's
       # KIT-SKILL-1). The draft check fails when a generated section of the

@@ -7,7 +7,7 @@
 # crates/starmap-cli checks.
 
 schema = "crumbkit/adoption/v1"
-standards = { version = "0.8.1", commit = "ea450274b8bdad58b55e95a178a93b00dbb3f569" }
+standards = { version = "0.9.0", commit = "1227473298dc32eeee2e0d7819ff1fe0c5f4279c" }
 
 # crates/starmap-cli/Cargo.toml and crates/crumbkit-starmap/Cargo.toml
 # name crumbkit, crates/starmap-cli/Cargo.toml and
