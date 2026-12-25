@@ -228,13 +228,24 @@ fn standards_toml_adopts_three_standards_with_their_indexes() {
             ("repo-standards.toml", "standards/repo-standards.toml"),
         ]
     );
-    for (_, index) in &adopted {
-        assert_eq!(
-            string(document(index).as_table(), "schema"),
-            "trew/index/v3",
-            "{index} is a trew/index/v3 index, which names each rule's profile"
-        );
-    }
+    // Each index names each rule's profile, which trew/index/v3 and newer
+    // do. The repo-standards index is v5, which also carries the secrets
+    // checks.
+    let schemas: Vec<(&str, String)> = adopted
+        .iter()
+        .map(|(_, index)| {
+            let schema = string(document(index).as_table(), "schema").to_owned();
+            (*index, schema)
+        })
+        .collect();
+    assert_eq!(
+        schemas,
+        [
+            ("standards/rust-standards.toml", "trew/index/v3".to_owned()),
+            ("standards/crumbkit.toml", "trew/index/v3".to_owned()),
+            ("standards/repo-standards.toml", "trew/index/v5".to_owned()),
+        ]
+    );
     let map = document("crumbkit-standards.toml");
     assert_eq!(string(map.as_table(), "schema"), "crumbkit/adoption/v1");
     let version = map_standards(&map);
@@ -736,7 +747,10 @@ fn repo_standards_toml_binds_the_rules_starmap_meets() {
         bindings,
         [
             ("REPO-1", BTreeSet::from(["AGENTS.md".to_owned()])),
-            ("REPO-2", BTreeSet::from([".github/dependabot.yml".to_owned()])),
+            (
+                "REPO-2",
+                BTreeSet::from([".github/dependabot.yml".to_owned()])
+            ),
             ("REPO-10", BTreeSet::from(["secrets.toml".to_owned()])),
             ("REPO-11", BTreeSet::from(["secrets.toml".to_owned()])),
         ]
