@@ -1,6 +1,6 @@
 # starmap's adoption map of repo-standards, the standard that
 # crumbkit/standards holds for every crumbkit repository
-# (https://github.com/crumbkit/standards/blob/177cb9c6615183ea607c649c181918b8943abf2e/adoption.md).
+# (https://github.com/crumbkit/standards/blob/0347f1c0b159b6eadcf78b7a840cad2884a7dc5e/adoption.md).
 # standards/repo-standards.toml is its index.
 schema = "repo-standards/adoption/v1"
 
@@ -10,4 +10,19 @@ schema = "repo-standards/adoption/v1"
 [[binding]]
 rule = "REPO-1"
 owners = ["AGENTS.md"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
+
+# Every secret that the repository uses or stores has a record in
+# secrets.toml. starmap's one secret is shared, so its record points to
+# crumbkit/crumbkit's.
+[[binding]]
+rule = "REPO-10"
+owners = ["secrets.toml"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
+
+# Every secret that gives access is replaced on its record's schedule by a
+# script. The record that secrets.toml points to names the script.
+[[binding]]
+rule = "REPO-11"
+owners = ["secrets.toml"]
 checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]

@@ -27,7 +27,8 @@ index = "standards/rust-standards.toml"
 file = "crumbkit-standards.toml"
 index = "standards/crumbkit.toml"
 
-# repo-standards, whose REPO-1 holds each AGENTS.md to 200 words.
+# repo-standards, whose REPO-1 holds each AGENTS.md to 200 words and whose
+# REPO-10 and REPO-11 need a record in secrets.toml for each secret.
 # standards/repo-standards.toml is its index, which trew's
 # scripts/write-index writes from crumbkit/standards at the commit the
 # index names.
@@ -65,3 +66,39 @@ on = 2026-12-05
 rule = "crumbkit/KIT-3"
 by = "the review report of the pull request that adopted crumbkit 0.6.5's standard"
 on = 2026-12-05
+
+# The index of repo-standards was written again for REPO-10 and REPO-11,
+# which brought in REPO-2 to REPO-9. starmap adopts those in later pull
+# requests, so the secrets rules arrive alone.
+
+[[opt_out]]
+rule = "repo-standards/REPO-2"
+reason = "starmap adopts this rule on Dependabot's ecosystems in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+
+[[opt_out]]
+rule = "repo-standards/REPO-3"
+reason = "starmap adopts this rule on Dependabot's version updates in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+
+[[opt_out]]
+rule = "repo-standards/REPO-4"
+reason = "starmap adopts this rule on Dependabot's security updates in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+
+[[opt_out]]
+rule = "repo-standards/REPO-5"
+reason = "starmap adopts this rule on the merge of security updates in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+
+[[opt_out]]
+rule = "repo-standards/REPO-6"
+reason = "starmap adopts this rule on the docs tree's index in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+
+[[opt_out]]
+rule = "repo-standards/REPO-7"
+reason = "starmap adopts this rule on the word limit of DOCS.md in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+
+[[opt_out]]
+rule = "repo-standards/REPO-8"
+reason = "starmap adopts this rule on the word limits of the docs tree in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+
+[[opt_out]]
+rule = "repo-standards/REPO-9"
+reason = "starmap adopts this rule on the links of the docs tree in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
