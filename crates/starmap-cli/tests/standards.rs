@@ -17,11 +17,11 @@ use std::process::{Command, Output};
 
 use toml_edit::{DocumentMut, Item, Table, TableLike};
 
-/// The commit of trew's tag v0.5.0, whose compliance workflow the
-/// `compliance` and `standards` jobs of ci.yml call. v0.5.0 is the first
-/// release that reads a `trew/standards/v2` standards.toml and a
-/// `trew/index/v3` index.
-const TREW_V0_5_0: &str = "725528da81a527b19b0bca7a61ceaf28d1b570da";
+/// The commit of trew's tag v0.9.0, whose compliance workflow the
+/// `compliance` and `standards` jobs of ci.yml call. v0.9.0 is the first
+/// release whose report lists each adopted standard with its version and
+/// commit.
+const TREW_V0_9_0: &str = "16e6aa0a8a2824a3da36bc54a9dad624fff3eac2";
 
 /// The rules that the `lane` job judges, in the order the script prints
 /// them. starmap's lane is one job. Its clippy, tests and skill check judge
@@ -676,7 +676,7 @@ fn ci_yml_runs_on_a_daily_schedule_and_the_lane_job_does_not_skip_it() {
 }
 
 #[test]
-fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_5_0_reports_it() {
+fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_9_0_reports_it() {
     let ci = text(".github/workflows/ci.yml");
     let results = job(&ci, "results");
     assert!(
@@ -688,9 +688,9 @@ fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_5_0_reports
     let compliance = job(&ci, "compliance");
     assert!(
         compliance.contains(&format!(
-            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_5_0} # v0.5.0"
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_9_0} # v0.9.0"
         )),
-        "the `compliance` job calls trew's compliance.yml at v0.5.0: {compliance}"
+        "the `compliance` job calls trew's compliance.yml at v0.9.0: {compliance}"
     );
     assert!(
         compliance.contains("results-artifact: compliance-results"),
@@ -708,9 +708,9 @@ fn the_standards_job_runs_trews_gate_on_each_pull_request() {
     );
     assert!(
         standards.contains(&format!(
-            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_5_0} # v0.5.0"
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_9_0} # v0.9.0"
         )),
-        "the `standards` job calls trew's compliance.yml at v0.5.0: {standards}"
+        "the `standards` job calls trew's compliance.yml at v0.9.0: {standards}"
     );
     assert!(
         standards.contains("      gate: true"),
