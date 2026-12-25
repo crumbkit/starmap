@@ -56,7 +56,14 @@ git_release_enable = false
 # release-plz inserts the body below right after that heading, so the
 # release pull request moves the hand-written entries under the new
 # version's heading and adds no entries generated from commit messages.
+#
+# `trim = false` keeps the newline at the end of the `## [Unreleased]` line
+# and at the end of the body, so release-plz writes `## [Unreleased]`, a
+# blank line, the new heading, and then the text that followed
+# `## [Unreleased]`. Leave a blank line after `## [Unreleased]` before the
+# first entry, so the new heading is followed by a blank line too.
 [changelog]
+trim = false
 body = """
 ## [{{ version }}]{%- if release_link -%}({{ release_link }}){% endif %} - {{ timestamp | date(format="%Y-%m-%d") }}
 """
