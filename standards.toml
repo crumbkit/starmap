@@ -68,37 +68,21 @@ by = "the review report of the pull request that adopted crumbkit 0.6.5's standa
 on = 2026-12-05
 
 # The index of repo-standards was written again for REPO-10 and REPO-11,
-# which brought in REPO-2 to REPO-9. starmap adopts those in later pull
-# requests, so the secrets rules arrive alone.
-
-[[opt_out]]
-rule = "repo-standards/REPO-2"
-reason = "starmap adopts this rule on Dependabot's ecosystems in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+# which brought in REPO-2 to REPO-9. repo-standards.toml binds REPO-2,
+# which starmap meets. trew 0.9.0 reports that starmap does not meet
+# REPO-3, REPO-4 and REPO-7, so each is an opt-out until the work that
+# adopts REPO-2 to REPO-9 in crumbkit and starmap lands. REPO-5, REPO-6,
+# REPO-8 and REPO-9 stay unbound until then, because trew does not measure
+# them.
 
 [[opt_out]]
 rule = "repo-standards/REPO-3"
-reason = "starmap adopts this rule on Dependabot's version updates in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+reason = "The rust-toolchain entry of .github/dependabot.yml has no version group yet. The work that adopts REPO-2 to REPO-9 in crumbkit and starmap adds it and removes this opt-out."
 
 [[opt_out]]
 rule = "repo-standards/REPO-4"
-reason = "starmap adopts this rule on Dependabot's security updates in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
-
-[[opt_out]]
-rule = "repo-standards/REPO-5"
-reason = "starmap adopts this rule on the merge of security updates in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
-
-[[opt_out]]
-rule = "repo-standards/REPO-6"
-reason = "starmap adopts this rule on the docs tree's index in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+reason = "No entry of .github/dependabot.yml has a security-updates group yet. The work that adopts REPO-2 to REPO-9 in crumbkit and starmap adds them and removes this opt-out."
 
 [[opt_out]]
 rule = "repo-standards/REPO-7"
-reason = "starmap adopts this rule on the word limit of DOCS.md in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
-
-[[opt_out]]
-rule = "repo-standards/REPO-8"
-reason = "starmap adopts this rule on the word limits of the docs tree in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
-
-[[opt_out]]
-rule = "repo-standards/REPO-9"
-reason = "starmap adopts this rule on the links of the docs tree in a later pull request; the pull request that wrote the index again adopted only REPO-10 and REPO-11."
+reason = "starmap has no DOCS.md yet. The work that adopts REPO-2 to REPO-9 in crumbkit and starmap adds the docs tree and removes this opt-out."

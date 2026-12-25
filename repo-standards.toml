@@ -12,6 +12,13 @@ rule = "REPO-1"
 owners = ["AGENTS.md"]
 checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
 
+# .github/dependabot.yml has an `updates` entry for every package ecosystem
+# that the repository's tracked files imply.
+[[binding]]
+rule = "REPO-2"
+owners = [".github/dependabot.yml"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
+
 # Every secret that the repository uses or stores has a record in
 # secrets.toml. starmap's one secret is shared, so its record points to
 # crumbkit/crumbkit's.
