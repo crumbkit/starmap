@@ -38,12 +38,17 @@
 #    Variables, add the repository variable RELEASE_ENABLED with the value
 #    `true`.
 #
-# Before the owner merges a release pull request, the pull request's branch
-# runs `RELEASED_SHAPES=freeze cargo test -p starmap-cli --all-features
-# released` and commits the files that it changes under
-# crates/starmap-cli/tests/released. The released shape check of
-# crates/starmap-cli/tests/conventions.rs then compares each later schema
-# with the schema of that release (crumbkit's KIT-4).
+# Before the owner merges a release pull request, a person runs
+# `RELEASED_SHAPES=freeze cargo test -p starmap-cli --all-features released`
+# on a branch from main and merges the files that it changes under
+# crates/starmap-cli/tests/released in a pull request of its own, because
+# release-plz rewrites the release pull request's branch on each push to
+# main. The released shape check of crates/starmap-cli/tests/conventions.rs
+# then compares each later schema with the schema of that release
+# (crumbkit's KIT-4). The `shapes` job of release.yml repeats the freeze when
+# the workspace's version has no tag, and stops the release when that
+# changes a file. Merging the freeze then lets the next push to main publish
+# the release.
 
 [workspace]
 # Only starmap updates the changelog and tags the release, because the five

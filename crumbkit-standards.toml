@@ -48,9 +48,12 @@ note = "Each failure derives or implements crumbkit's Failure, and codes.rs and 
 
 [[binding]]
 rule = "KIT-4"
-owners = ["crates/starmap-cli/tests/golden/schemas"]
-checks = ["check_schema_goldens, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs"]
-note = "Each document's schema is pinned in a golden file under crates/starmap-cli/tests/golden/schemas."
+owners = ["crates/starmap-cli/tests/golden/schemas", "crates/starmap-cli/tests/released"]
+checks = [
+  "check_schema_goldens, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs",
+  "check_released_shapes, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs, and the `shapes` job in .github/workflows/release.yml, which stops a release whose frozen copies are out of date",
+]
+note = "Each document's schema is pinned in a golden file under crates/starmap-cli/tests/golden/schemas. crates/starmap-cli/tests/released holds the schema that the last release published for each document, and check_released_shapes compares each with the schema the code generates."
 
 [[binding]]
 rule = "KIT-5"
