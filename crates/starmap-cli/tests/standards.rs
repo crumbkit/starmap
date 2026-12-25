@@ -729,9 +729,9 @@ fn the_standards_job_runs_trews_gate_on_each_pull_request() {
     );
 }
 
-/// REPO-2 is bound to the Dependabot file, which meets it. REPO-10 and
-/// REPO-11 are bound to secrets.toml, whose one record points to
-/// crumbkit/crumbkit's record of the shared release key.
+/// REPO-2, REPO-3 and REPO-4 are bound to the Dependabot file, which meets
+/// them. REPO-10 and REPO-11 are bound to secrets.toml, whose one record
+/// points to crumbkit/crumbkit's record of the shared release key.
 #[test]
 fn repo_standards_toml_binds_the_rules_starmap_meets() {
     let map = document("repo-standards.toml");
@@ -749,6 +749,14 @@ fn repo_standards_toml_binds_the_rules_starmap_meets() {
             ("REPO-1", BTreeSet::from(["AGENTS.md".to_owned()])),
             (
                 "REPO-2",
+                BTreeSet::from([".github/dependabot.yml".to_owned()])
+            ),
+            (
+                "REPO-3",
+                BTreeSet::from([".github/dependabot.yml".to_owned()])
+            ),
+            (
+                "REPO-4",
                 BTreeSet::from([".github/dependabot.yml".to_owned()])
             ),
             ("REPO-10", BTreeSet::from(["secrets.toml".to_owned()])),
