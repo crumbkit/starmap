@@ -19,6 +19,20 @@ rule = "REPO-2"
 owners = [".github/dependabot.yml"]
 checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
 
+# Every .github/dependabot.yml entry checks weekly, waits 7 days and has
+# one version group.
+[[binding]]
+rule = "REPO-3"
+owners = [".github/dependabot.yml"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
+
+# Every .github/dependabot.yml entry of an ecosystem that GitHub gives
+# security updates for has one security-updates group.
+[[binding]]
+rule = "REPO-4"
+owners = [".github/dependabot.yml"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
+
 # Every secret that the repository uses or stores has a record in
 # secrets.toml. starmap's one secret is shared, so its record points to
 # crumbkit/crumbkit's.

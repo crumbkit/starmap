@@ -69,19 +69,10 @@ on = 2026-12-05
 
 # The index of repo-standards was written again for REPO-10 and REPO-11,
 # which brought in REPO-2 to REPO-9. repo-standards.toml binds REPO-2,
-# which starmap meets. trew 0.9.0 reports that starmap does not meet
-# REPO-3, REPO-4 and REPO-7, so each is an opt-out until the work that
-# adopts REPO-2 to REPO-9 in crumbkit and starmap lands. REPO-5, REPO-6,
-# REPO-8 and REPO-9 stay unbound until then, because trew does not measure
-# them.
-
-[[opt_out]]
-rule = "repo-standards/REPO-3"
-reason = "The rust-toolchain entry of .github/dependabot.yml has no version group yet. The work that adopts REPO-2 to REPO-9 in crumbkit and starmap adds it and removes this opt-out."
-
-[[opt_out]]
-rule = "repo-standards/REPO-4"
-reason = "No entry of .github/dependabot.yml has a security-updates group yet. The work that adopts REPO-2 to REPO-9 in crumbkit and starmap adds them and removes this opt-out."
+# REPO-3 and REPO-4, which starmap meets. trew 0.9.0 reports that starmap
+# does not meet REPO-7, so it is an opt-out until the work that adopts
+# REPO-2 to REPO-9 in crumbkit and starmap lands. REPO-5, REPO-6, REPO-8
+# and REPO-9 stay unbound until then, because trew does not measure them.
 
 [[opt_out]]
 rule = "repo-standards/REPO-7"

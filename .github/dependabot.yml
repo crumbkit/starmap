@@ -1,7 +1,9 @@
 # Dependabot opens the weekly pull requests that move starmap's pins
 # (BASE-26). Each ecosystem puts all its updates in one pull request. The
 # 7-day cooldown proposes a release only once it is 7 days old, so a release
-# that is yanked soon after publication is never proposed.
+# that is yanked soon after publication is never proposed. Each ecosystem
+# that GitHub gives security updates for also puts them in one pull request
+# (REPO-4).
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -13,6 +15,9 @@ updates:
     groups:
       cargo:
         patterns: ["*"]
+      cargo-security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -22,12 +27,18 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      rust-toolchain:
+        patterns: ["*"]
   - package-ecosystem: bundler
     directory: /ruby
     schedule:
@@ -36,4 +47,7 @@ updates:
       default-days: 7
     groups:
       bundler:
+        patterns: ["*"]
+      bundler-security:
+        applies-to: security-updates
         patterns: ["*"]
