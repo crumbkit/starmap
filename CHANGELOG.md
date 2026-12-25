@@ -5,7 +5,9 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
 ## [0.4.11](https://github.com/crumbkit/starmap/compare/v0.4.10...v0.4.11) - 2026-12-24
+
 ### Changed
 
 - The crumbkit crates move to 0.9.0, and starmap's adoption map and index
@@ -13,6 +15,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   stay the same.
 
 ## [0.4.10](https://github.com/crumbkit/starmap/compare/v0.4.9...v0.4.10) - 2026-12-24
+
 ### Changed
 
 - The crumbkit crates move to 0.8.1. starmap's adoption map and index name
@@ -29,7 +32,10 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   not declare carries the spec's path in the field `spec`.
 - A path template with an unknown placeholder or a stray brace is reported
   without the template's text, which the problem's excerpt still shows.
-## [0.4.9](https://github.com/crumbkit/starmap/compare/v0.4.8...v0.4.9) - 2026-12-23### Added
+
+## [0.4.9](https://github.com/crumbkit/starmap/compare/v0.4.8...v0.4.9) - 2026-12-23
+
+### Added
 
 - `starmap self figures list`, `starmap self runs list` and `starmap self
   runs export` read starmap's usage log back, beside `starmap self usage`.
@@ -52,6 +58,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   0.6.17 prints a line feed inside one line of a note as `\n`.
 
 ## [0.4.8](https://github.com/crumbkit/starmap/compare/v0.4.7...v0.4.8) - 2026-12-23
+
 ### Fixed
 
 - `starmap run` no longer asks a coding agent for a secret that has no bind
@@ -67,6 +74,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   refusal says not to paste the value into a chat with a coding agent.
 
 ## [0.4.7](https://github.com/crumbkit/starmap/compare/v0.4.6...v0.4.7) - 2026-12-16
+
 ### Changed
 
 - starmap takes the 2026-12-15 cargo group: the crumbkit crates move to
@@ -108,6 +116,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   of an item, the remaining secrets can stay unread.
 
 ## [0.4.6](https://github.com/crumbkit/starmap/compare/v0.4.5...v0.4.6) - 2026-12-13
+
 ### Changed
 
 - `starmap verify` gives line numbers in place of undeclared names whenever a
@@ -121,6 +130,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   each undeclared name.
 
 ## [0.4.5](https://github.com/crumbkit/starmap/compare/v0.4.4...v0.4.5) - 2026-12-07
+
 ### Added
 
 - `starmap verify --env-file <FILE>` checks that an env file gives every
@@ -142,6 +152,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   RUSTSEC-2026-0650.
 
 ## [0.4.4](https://github.com/crumbkit/starmap/compare/v0.4.3...v0.4.4) - 2026-12-06
+
 ### Added
 
 - `SpecError::reference_spans` returns the byte range of every bind value that
@@ -171,6 +182,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it came from the first 16 KiB.
 
 ## [0.4.3](https://github.com/crumbkit/starmap/compare/v0.4.2...v0.4.3) - 2026-11-27
+
 ### Added
 
 - Each row of `starmap explain --json --full` and of a tool's
@@ -212,7 +224,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   application as reading only the variables it read with `std::env::var`,
   and missed an undeclared variable read through the source.
 
-## [0.4.1](https://github.com/crumbkit/starmap/compare/v0.4.0...v0.4.1) - 2026-11-16### Added
+## [0.4.1](https://github.com/crumbkit/starmap/compare/v0.4.0...v0.4.1) - 2026-11-16
+
+### Added
 
 - `starmap check --src <DIR>` scans the source directory it names in place of
   the default directories, so an application whose root `starmap.toml` sits
@@ -241,6 +255,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `--exclude-program`. The `check` key of `explain --json` follows `values`.
 
 ## [0.4.0](https://github.com/crumbkit/starmap/compare/v0.3.0...v0.4.0) - 2026-11-12
+
 ### Changed
 
 - **Breaking:** `Env::from_vars` and `Env::load` no longer refuse a read
@@ -390,6 +405,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   variables` in place of `note: no variables match`.
 
 ## [0.3.0](https://github.com/crumbkit/starmap/compare/v0.2.0...v0.3.0) - 2026-11-11
+
 ### Added
 
 - `starmap run --only-declared -- <program>` starts the program with an
@@ -593,6 +609,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with the other findings of a derived struct's read.
 
 ## [0.2.0](https://github.com/crumbkit/starmap/compare/v0.1.0...v0.2.0) - 2026-11-11
+
 ### Added
 
 - `starmap skills install` writes starmap's agent skill into each agent skills
