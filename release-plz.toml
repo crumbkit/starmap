@@ -9,13 +9,14 @@
 # no job until step 6 sets the RELEASE_ENABLED variable, so a merge to main
 # publishes nothing before the owner publishes 0.1.0 by hand in step 4.
 #
-# 1. Create a GitHub App for release pull requests, in the crumbkit
-#    organisation's settings under Developer settings, GitHub Apps. Give it
+# 1. Install the organisation's release App, crumbkit-release, on
+#    crumbkit/starmap, with no new App and no new private key. The App has
 #    the repository permissions Contents: Read and write and Pull requests:
-#    Read and write, and no webhook. Install it on crumbkit/starmap only.
-#    Generate a private key, and add two repository secrets: the App's
-#    client ID as RELEASE_APP_CLIENT_ID, and the private key as
-#    RELEASE_APP_PRIVATE_KEY.
+#    Read and write, and no webhook. release.yml reads the App's client ID
+#    from the organisation variable RELEASE_APP_CLIENT_ID and its private
+#    key from the organisation secret RELEASE_APP_PRIVATE_KEY, whose record
+#    is in crumbkit/crumbkit's secrets.toml. Give crumbkit/starmap access to
+#    both, and make no repository copy of either value.
 # 2. In the repository's settings, create the environment `crates-io` and
 #    limit its deployment branches to main.
 # 3. The 0.1.0 pull request sets `version = "0.1.0"` in `[workspace.package]`

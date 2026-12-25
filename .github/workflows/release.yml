@@ -154,11 +154,13 @@ jobs:
           tool: cargo-semver-checks@0.52.0
           fallback: none
       # The token can write only this repository's contents and pull
-      # requests, and the action revokes it when the job ends.
+      # requests, and the action revokes it when the job ends. The App's
+      # client ID is public, so it is a variable. secrets.toml points to the
+      # record of the private key.
       - id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write

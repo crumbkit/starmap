@@ -228,13 +228,24 @@ fn standards_toml_adopts_three_standards_with_their_indexes() {
             ("repo-standards.toml", "standards/repo-standards.toml"),
         ]
     );
-    for (_, index) in &adopted {
-        assert_eq!(
-            string(document(index).as_table(), "schema"),
-            "trew/index/v3",
-            "{index} is a trew/index/v3 index, which names each rule's profile"
-        );
-    }
+    // Each index names each rule's profile, which trew/index/v3 and newer
+    // do. The repo-standards index is v5, which also carries the secrets
+    // checks.
+    let schemas: Vec<(&str, String)> = adopted
+        .iter()
+        .map(|(_, index)| {
+            let schema = string(document(index).as_table(), "schema").to_owned();
+            (*index, schema)
+        })
+        .collect();
+    assert_eq!(
+        schemas,
+        [
+            ("standards/rust-standards.toml", "trew/index/v3".to_owned()),
+            ("standards/crumbkit.toml", "trew/index/v3".to_owned()),
+            ("standards/repo-standards.toml", "trew/index/v5".to_owned()),
+        ]
+    );
     let map = document("crumbkit-standards.toml");
     assert_eq!(string(map.as_table(), "schema"), "crumbkit/adoption/v1");
     let version = map_standards(&map);
@@ -718,8 +729,11 @@ fn the_standards_job_runs_trews_gate_on_each_pull_request() {
     );
 }
 
+/// REPO-2, REPO-3 and REPO-4 are bound to the Dependabot file, which meets
+/// them. REPO-10 and REPO-11 are bound to secrets.toml, whose one record
+/// points to crumbkit/crumbkit's record of the shared release key.
 #[test]
-fn repo_standards_toml_binds_repo_1_to_agents_md() {
+fn repo_standards_toml_binds_the_rules_starmap_meets() {
     let map = document("repo-standards.toml");
     assert_eq!(
         string(map.as_table(), "schema"),
@@ -731,8 +745,37 @@ fn repo_standards_toml_binds_repo_1_to_agents_md() {
         .collect();
     assert_eq!(
         bindings,
-        [("REPO-1", BTreeSet::from(["AGENTS.md".to_owned()]))]
+        [
+            ("REPO-1", BTreeSet::from(["AGENTS.md".to_owned()])),
+            (
+                "REPO-2",
+                BTreeSet::from([".github/dependabot.yml".to_owned()])
+            ),
+            (
+                "REPO-3",
+                BTreeSet::from([".github/dependabot.yml".to_owned()])
+            ),
+            (
+                "REPO-4",
+                BTreeSet::from([".github/dependabot.yml".to_owned()])
+            ),
+            ("REPO-10", BTreeSet::from(["secrets.toml".to_owned()])),
+            ("REPO-11", BTreeSet::from(["secrets.toml".to_owned()])),
+        ]
     );
+}
+
+/// trew judges REPO-10 and REPO-11 only through the secrets checks of a
+/// `trew/index/v5` index, which trew 0.7.0's write-index and newer write.
+#[test]
+fn the_repo_standards_index_carries_both_secrets_checks() {
+    let index = document("standards/repo-standards.toml");
+    assert_eq!(string(index.as_table(), "schema"), "trew/index/v5");
+    let checks: Vec<(&str, &str)> = tables(&index, "secrets")
+        .into_iter()
+        .map(|check| (string(check, "rule"), string(check, "check")))
+        .collect();
+    assert_eq!(checks, [("REPO-10", "records"), ("REPO-11", "rotation")]);
 }
 
 /// Runs scripts/compliance-results.sh with `args`.

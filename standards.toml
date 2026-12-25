@@ -27,7 +27,8 @@ index = "standards/rust-standards.toml"
 file = "crumbkit-standards.toml"
 index = "standards/crumbkit.toml"
 
-# repo-standards, whose REPO-1 holds each AGENTS.md to 200 words.
+# repo-standards, whose REPO-1 holds each AGENTS.md to 200 words and whose
+# REPO-10 and REPO-11 need a record in secrets.toml for each secret.
 # standards/repo-standards.toml is its index, which trew's
 # scripts/write-index writes from crumbkit/standards at the commit the
 # index names.
@@ -65,3 +66,14 @@ on = 2026-12-05
 rule = "crumbkit/KIT-3"
 by = "the review report of the pull request that adopted crumbkit 0.6.5's standard"
 on = 2026-12-05
+
+# The index of repo-standards was written again for REPO-10 and REPO-11,
+# which brought in REPO-2 to REPO-9. repo-standards.toml binds REPO-2,
+# REPO-3 and REPO-4, which starmap meets. trew 0.9.0 reports that starmap
+# does not meet REPO-7, so it is an opt-out until the work that adopts
+# REPO-2 to REPO-9 in crumbkit and starmap lands. REPO-5, REPO-6, REPO-8
+# and REPO-9 stay unbound until then, because trew does not measure them.
+
+[[opt_out]]
+rule = "repo-standards/REPO-7"
+reason = "starmap has no DOCS.md yet. The work that adopts REPO-2 to REPO-9 in crumbkit and starmap adds the docs tree and removes this opt-out."
