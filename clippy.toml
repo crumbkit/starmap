@@ -137,7 +137,7 @@ disallowed-methods = [
 
 disallowed-types = [
     # PROC-1
-    { path = "std::process::Child", reason = "run a child with crumbkit_process::run, as crates/starmap-resolve/src/process.rs and crates/starmap-cli/src/git.rs do, which owns its deadline, its process group and its cleanup" },
+    { path = "std::process::Child", reason = "run a child with crumbkit_process::run or crumbkit_process::Git, as crates/starmap-resolve/src/process.rs and crates/starmap-cli/src/git.rs do, which own its deadline, its process group and its cleanup" },
 ]
 
 # BASE-5: the standard-stream macros. starmap prints through crumbkit, so
