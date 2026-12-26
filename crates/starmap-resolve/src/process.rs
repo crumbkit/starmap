@@ -337,7 +337,7 @@ fn run(command: Command, input: Input, limit: usize, deadline: Instant) -> io::R
         _ if output.len() > limit => OpRun::TooLong,
         Outcome::Ended(Status::Code(0)) => OpRun::Printed(output),
         Outcome::Ended(status) => OpRun::Failed {
-            status: exit_status(status),
+            status: status.exit_status(),
             message: String::from_utf8_lossy(finished.stderr().bytes()).into_owned(),
         },
         // The cancel is this module's own and fires only over the limit.
@@ -347,32 +347,6 @@ fn run(command: Command, input: Input, limit: usize, deadline: Instant) -> io::R
             )));
         }
     })
-}
-
-/// Returns `status` as the standard library's exit status, whose text,
-/// such as `exit status: 3`, the messages of a failed run show.
-#[cfg(unix)]
-fn exit_status(status: Status) -> ExitStatus {
-    use std::os::unix::process::ExitStatusExt as _;
-    match status {
-        // A wait status holds the exit code in its second byte.
-        Status::Code(code) => ExitStatus::from_raw((code & 0xff) << 8),
-        Status::Signal(signal) => ExitStatus::from_raw(signal & 0x7f),
-        // A status that crumbkit-process adds later reads as exit code 1.
-        _ => ExitStatus::from_raw(1 << 8),
-    }
-}
-
-/// Returns `status` as the standard library's exit status, as on Unix.
-#[cfg(windows)]
-fn exit_status(status: Status) -> ExitStatus {
-    use std::os::windows::process::ExitStatusExt as _;
-    match status {
-        Status::Code(code) => ExitStatus::from_raw(u32::from_ne_bytes(code.to_ne_bytes())),
-        // Only Unix has a signal status, and a status that
-        // crumbkit-process adds later reads as exit code 1.
-        _ => ExitStatus::from_raw(1),
-    }
 }
 
 /// Returns the command of `op read` for `reference`, which [`op_read`]

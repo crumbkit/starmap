@@ -74,6 +74,14 @@ disallowed-methods = [
     { path = "tokio::fs::File::open", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs", allow-invalid = true },
     { path = "tokio::fs::File::create", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs", allow-invalid = true },
     { path = "tokio::fs::OpenOptions::new", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs, crates/starmap-resolve/src/agent/socket.rs, crates/starmap-derive/src/pointer.rs or xtask/src/main.rs", allow-invalid = true },
+    # KIT-DUR-1 and KIT-DUR-2: a file is replaced through
+    # crumbkit_durable::write_atomically (std::fs::rename and std::fs::copy
+    # are above), and a file lock is taken through crumbkit_durable::PathLock.
+    { path = "std::fs::hard_link", reason = "write a file through crumbkit_durable::write_atomically" },
+    { path = "std::fs::File::lock", reason = "lock through crumbkit_durable::PathLock" },
+    { path = "std::fs::File::try_lock", reason = "lock through crumbkit_durable::PathLock" },
+    { path = "std::fs::File::lock_shared", reason = "lock through crumbkit_durable::PathLock" },
+    { path = "std::fs::File::try_lock_shared", reason = "lock through crumbkit_durable::PathLock" },
     # BASE-5: the network. The fragment's entries, and the Unix sockets
     # that the agent client opens.
     { path = "std::net::TcpStream::connect", reason = "connect sockets in crates/starmap-resolve/src/agent/client.rs, the one network owner" },
@@ -129,7 +137,7 @@ disallowed-methods = [
 
 disallowed-types = [
     # PROC-1
-    { path = "std::process::Child", reason = "run a child with crumbkit_process::run, as crates/starmap-resolve/src/process.rs and crates/starmap-cli/src/git.rs do, which owns its deadline, its process group and its cleanup" },
+    { path = "std::process::Child", reason = "run a child with crumbkit_process::run or crumbkit_process::Git, as crates/starmap-resolve/src/process.rs and crates/starmap-cli/src/git.rs do, which own its deadline, its process group and its cleanup" },
 ]
 
 # BASE-5: the standard-stream macros. starmap prints through crumbkit, so

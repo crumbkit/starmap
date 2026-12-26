@@ -289,26 +289,31 @@ fn init_leaves_a_clippy_toml_above_the_repository_as_it_is_and_writes_one_inside
     starmap(&repo, &["init", "--clippy"]).success();
 }
 
+#[cfg(unix)]
 #[test]
 fn init_that_cannot_write_clippy_toml_keeps_the_spec_and_names_init_with_clippy() {
-    let dir = checkout();
-    fs::copy(UNBANNED, dir.path().join("clippy.toml")).unwrap();
-    // A directory stands where init writes the new text of clippy.toml.
-    let blocker = dir.path().join("clippy.toml.starmap-new");
-    fs::create_dir(&blocker).unwrap();
+    use std::os::unix::fs::PermissionsExt as _;
 
-    starmap(dir.path(), &["init"])
-        .code(1)
-        .stderr_eq(file!["golden/init/starmap-init-clippy-unwritable.stderr"]);
+    let dir = checkout();
+    // clippy.toml leads to a file in a directory that nobody can write, so
+    // init cannot create the new file beside it.
+    let locked = dir.path().join("locked");
+    fs::create_dir(&locked).unwrap();
+    fs::copy(UNBANNED, locked.join("clippy.toml")).unwrap();
+    std::os::unix::fs::symlink("locked/clippy.toml", dir.path().join("clippy.toml")).unwrap();
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+
+    let run = starmap(dir.path(), &["init"]).code(1);
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+    run.stderr_eq(file!["golden/init/starmap-init-clippy-unwritable.stderr"]);
     assert!(dir.path().join("starmap.toml").exists());
     assert_eq!(
-        fs::read_to_string(dir.path().join("clippy.toml")).unwrap(),
+        fs::read_to_string(locked.join("clippy.toml")).unwrap(),
         fs::read_to_string(UNBANNED).unwrap()
     );
 
-    fs::remove_dir(&blocker).unwrap();
     starmap(dir.path(), &["init", "--clippy"]).success();
-    let written = fs::read_to_string(dir.path().join("clippy.toml")).unwrap();
+    let written = fs::read_to_string(locked.join("clippy.toml")).unwrap();
     snapbox::assert_data_eq!(written, file!["golden/init/clippy-added.toml"]);
 }
 

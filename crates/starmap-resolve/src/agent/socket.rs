@@ -4,10 +4,9 @@
 
 #[cfg(target_os = "macos")]
 use std::ffi::OsStr;
-use std::fs::{self, DirBuilder};
-use std::io;
+use std::fs;
 use std::os::unix::ffi::OsStrExt as _;
-use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _};
+use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 #[cfg(target_os = "macos")]
 use std::sync::OnceLock;
@@ -109,17 +108,11 @@ impl AgentSocket {
 
     /// Returns the socket in `parent/starmap-agent/` for `uid`, after the
     /// checks [`AgentSocket::for_user`] lists.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "BASE-5: the agent socket module is starmap-resolve's one owner of the file system, and this creates the socket's private directory"
-    )]
     pub(super) fn in_parent(parent: &Path, uid: u32) -> Result<Self, AgentError> {
         check_parent(parent, uid)?;
         let directory = parent.join(DIRECTORY);
-        match DirBuilder::new().mode(0o700).create(&directory) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-            Err(_) => return Err(AgentError::UnsafeDirectory(directory)),
+        if crumbkit_durable::private_dir(&directory).is_err() {
+            return Err(AgentError::UnsafeDirectory(directory));
         }
         check_directory(&directory, uid)?;
         Self::fitted(directory.join(SOCKET))

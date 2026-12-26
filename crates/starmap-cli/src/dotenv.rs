@@ -234,14 +234,14 @@ impl Entry {
 /// `.env` format.
 pub(crate) fn entries(file: &Path, spec: &Spec) -> Result<Entries, DotEnvFailure> {
     let shown = file.display().to_string();
-    let bytes = match files::read_capped(file, MAX_BYTES + 1) {
+    let bytes = match files::read_capped(file, MAX_BYTES) {
         Ok(bytes) => Zeroizing::new(bytes),
+        Err(error) if error.kind() == io::ErrorKind::FileTooLarge => {
+            let error = io::Error::other("the file is over 256 KiB");
+            return Err(DotEnvFailure::Unreadable { file: shown, error });
+        }
         Err(error) => return Err(DotEnvFailure::Unreadable { file: shown, error }),
     };
-    if bytes.len() > MAX_BYTES {
-        let error = io::Error::other("the file is over 256 KiB");
-        return Err(DotEnvFailure::Unreadable { file: shown, error });
-    }
     let Ok(text) = std::str::from_utf8(&bytes) else {
         let error = io::Error::other("the file is not UTF-8 text");
         return Err(DotEnvFailure::Unreadable { file: shown, error });

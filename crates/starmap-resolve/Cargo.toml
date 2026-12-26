@@ -40,6 +40,10 @@ crumbkit-process = { workspace = true, optional = true }
 # for the `agent` feature. `user` gives the uid calls, `socket` the socket
 # calls, `poll` the wait for a connection and `fs` the close-on-exec flag.
 nix = { version = "0.32.0", default-features = false, features = ["user", "socket", "poll", "fs"], optional = true }
+# crumbkit-durable makes the agent's socket directory with mode 0700 and
+# checks that it is a real directory that only its owner can use, for the
+# `agent` feature. It depends on no other crumbkit crate.
+crumbkit-durable = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # landlock asks the running kernel whether its Landlock can deny a
@@ -74,7 +78,7 @@ core-foundation = { version = "0.10.1", optional = true }
 one-password = ["dep:zeroize", "dep:getrandom", "dep:crumbkit-process"]
 # agent finds the per-user agent's socket, on macOS and Linux. It builds
 # on `one-password`, whose resolver reads what the agent does not hold.
-agent = ["one-password", "dep:nix", "dep:landlock"]
+agent = ["one-password", "dep:nix", "dep:landlock", "dep:crumbkit-durable"]
 # agent-server adds the agent's half of the wire protocol: the request
 # parser and the writers of its answers. Only starmap's agent crate turns it
 # on, because the Hits writer reads each value it sends (BASE-24).
