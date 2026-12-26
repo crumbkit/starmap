@@ -1,7 +1,8 @@
 # The release lane, which the map's `lanes` decision records. On each push to
 # main, release-plz opens or updates the release pull request, and publishes
 # to crates.io every version that crates.io does not have yet, after the
-# advisories check passes (BASE-29). binaries.yml then attaches the
+# advisories check passes (BASE-29) and the shapes check finds the frozen
+# copies of the released schemas up to date. binaries.yml then attaches the
 # `starmap` binaries to the release's GitHub release. release-plz.toml says
 # which crates it releases. Every job runs only in this repository, so a push
 # to a fork's main does nothing, and only while the repository variable
@@ -44,11 +45,34 @@ jobs:
       - name: advisories
         run: cargo deny --locked check advisories
 
+  # This job stops a release whose frozen copies of the released schemas are
+  # out of date (release-plz.toml). It repeats the freeze that a person ran
+  # before merging the release pull request, and fails when that changes a
+  # file or finds a break that no entry lists. It does nothing when the
+  # workspace's version has its tag, because then no release is due. It is a
+  # job of its own, so the tests never run beside publish's permissions.
+  shapes:
+    if: github.repository == 'crumbkit/starmap' && vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history holds the release tags.
+          fetch-depth: 0
+          persist-credentials: false
+      # rustup installs the toolchain that rust-toolchain.toml pins.
+      - run: rustup toolchain install
+      - name: frozen copies of the released schemas
+        run: .github/scripts/released-shapes.sh
+
   # This job publishes the versions that the merged release pull request set,
   # tags the release and creates its GitHub release. It has no concurrency
   # group, because a newer push to main would cancel a publish halfway.
   publish:
-    needs: advisories
+    needs: [advisories, shapes]
     if: github.repository == 'crumbkit/starmap' && vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
