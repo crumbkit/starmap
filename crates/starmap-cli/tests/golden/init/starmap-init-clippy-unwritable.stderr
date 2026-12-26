@@ -1,5 +1,5 @@
-error: clippy.toml cannot be written
-  cause: File exists (os error 17)
-  help:  make clippy.toml and its directory writable, then run `starmap init --clippy`
-  help:  add the entries to clippy.toml by hand, then run `starmap check`
+error: locked/clippy.toml cannot be written
+  cause: Permission denied (os error 13)
+  help:  make locked/clippy.toml and its directory writable, then run `starmap init --clippy`
+  help:  add the entries to locked/clippy.toml by hand, then run `starmap check`
   code:  starmap::clippy::unwritable

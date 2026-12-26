@@ -50,7 +50,7 @@ fn a_git_run_that_prints_more_than_its_limit_fails_and_says_so() {
 
 #[test]
 fn a_run_that_passed_its_limit_fails_whatever_its_status() {
-    let over = GitError::OverLimit {
+    let over = crumbkit_process::GitError::OverLimit {
         limit: 1,
         stderr: Vec::new(),
     };
@@ -60,7 +60,10 @@ fn a_run_that_passed_its_limit_fails_whatever_its_status() {
 
 #[test]
 fn a_run_that_timed_out_reports_the_timeout() {
-    let error = ran(Err(GitError::TimedOut { stderr: Vec::new() })).unwrap_err();
+    let error = ran(Err(crumbkit_process::GitError::TimedOut {
+        stderr: Vec::new(),
+    }))
+    .unwrap_err();
     assert_eq!(error.to_string(), "git did not finish within 30 seconds");
 }
 
@@ -96,12 +99,13 @@ fn a_git_run_ended_by_a_signal_says_so() {
 
 #[test]
 fn git_runs_without_lazy_fetching_and_with_every_password_question_failing() {
-    let names = "GIT_NO_LAZY_FETCH GIT_TERMINAL_PROMPT GIT_ASKPASS SSH_ASKPASS";
-    let alias = format!("alias.vars=!printenv {names}");
+    let names =
+        "$GIT_NO_LAZY_FETCH $GIT_TERMINAL_PROMPT $GIT_ASKPASS $SSH_ASKPASS_REQUIRE $SSH_ASKPASS";
+    let alias = format!("alias.vars=!echo \"{names}\"");
     let deadline = Instant::now() + DEADLINE;
     let ran = git(Path::new("."), &["-c", &alias, "vars"], SMALL, deadline).unwrap();
     assert!(ran.success);
-    assert_eq!(ran.stdout, b"1\n0\nfalse\nfalse\n");
+    assert_eq!(ran.stdout, b"1 0 false force false\n");
 }
 
 #[test]

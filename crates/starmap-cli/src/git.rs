@@ -41,7 +41,7 @@ use std::io;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use crumbkit_process::{Git, GitError, GitOutput, Status};
+use crumbkit_process::{Git, GitOutput, Status};
 use starmap::Spec;
 
 #[cfg(test)]
@@ -186,16 +186,16 @@ fn git(dir: &Path, args: &[&str], limit: usize, deadline: Instant) -> io::Result
 /// Returns an error when git could not start or be followed to its end,
 /// when the deadline passed, when the output passed its limit, or when git
 /// was ended by a signal.
-fn ran(run: Result<GitOutput, GitError>) -> io::Result<Ran> {
+fn ran(run: Result<GitOutput, crumbkit_process::GitError>) -> io::Result<Ran> {
     let output = match run {
         Ok(output) => output,
-        Err(GitError::TimedOut { .. }) => {
+        Err(crumbkit_process::GitError::TimedOut { .. }) => {
             let seconds = DEADLINE.as_secs();
             return Err(io::Error::other(format!(
                 "git did not finish within {seconds} seconds"
             )));
         }
-        Err(GitError::OverLimit { limit, .. }) => {
+        Err(crumbkit_process::GitError::OverLimit { limit, .. }) => {
             return Err(io::Error::other(format!(
                 "git printed more than {limit} bytes"
             )));

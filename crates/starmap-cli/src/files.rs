@@ -64,7 +64,8 @@ pub(crate) fn rust_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
 /// Returns the I/O error of a file that cannot be created or written, and
 /// `AlreadyExists` when anything is at `path`.
 pub(crate) fn write_new(path: &Path, text: &str) -> io::Result<()> {
-    crumbkit_durable::create_atomically(path, text.as_bytes(), Mode::Umask).map_err(io::Error::from)
+    crumbkit_durable::create_atomically(path, text.as_bytes(), Mode::Umask)
+        .map_err(|error| error.source)
 }
 
 /// Replaces the file at `path` with `text`, and keeps its mode when this
@@ -81,7 +82,8 @@ pub(crate) fn write_new(path: &Path, text: &str) -> io::Result<()> {
 /// that cannot be created, written or renamed.
 pub(crate) fn replace(path: &Path, text: &str) -> io::Result<()> {
     let path = crumbkit_durable::link_target(path)?;
-    crumbkit_durable::write_atomically(&path, text.as_bytes(), Mode::Keep).map_err(io::Error::from)
+    crumbkit_durable::write_atomically(&path, text.as_bytes(), Mode::Keep)
+        .map_err(|error| error.source)
 }
 
 /// Reports whether anything is at `path`. A path that cannot be checked,
