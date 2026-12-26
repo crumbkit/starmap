@@ -9,7 +9,7 @@
 schema = "trew/index/v5"
 standard = "repo-standards"
 source = "crumbkit/standards"
-commit = "0347f1c0b159b6eadcf78b7a840cad2884a7dc5e"
+commit = "b32c7266a366e3a69cf931d0f392aa4d7ee71606"
 groups_commit = "177cb9c6615183ea607c649c181918b8943abf2e"
 
 [groups]
@@ -30,6 +30,7 @@ groups_commit = "177cb9c6615183ea607c649c181918b8943abf2e"
 "REPO-9" = { group = "design", profile = "repo" }
 "REPO-10" = { group = "security", profile = "repo" }
 "REPO-11" = { group = "security", profile = "repo" }
+"REPO-12" = { group = "size", profile = "repo" }
 
 [[limit]]
 rule = "REPO-1"
