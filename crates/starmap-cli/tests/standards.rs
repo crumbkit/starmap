@@ -230,8 +230,8 @@ fn standards_toml_adopts_three_standards_with_their_indexes() {
         ]
     );
     // Each index names each rule's profile, which trew/index/v3 and newer
-    // do. The repo-standards index is v5, which also carries the secrets
-    // checks.
+    // do. The Rust standards' and repo-standards' indexes are v5, which
+    // scripts/write-index writes today.
     let schemas: Vec<(&str, String)> = adopted
         .iter()
         .map(|(_, index)| {
@@ -242,7 +242,7 @@ fn standards_toml_adopts_three_standards_with_their_indexes() {
     assert_eq!(
         schemas,
         [
-            ("standards/rust-standards.toml", "trew/index/v3".to_owned()),
+            ("standards/rust-standards.toml", "trew/index/v5".to_owned()),
             ("standards/crumbkit.toml", "trew/index/v3".to_owned()),
             ("standards/repo-standards.toml", "trew/index/v5".to_owned()),
         ]
@@ -461,6 +461,45 @@ fn the_lane_job_runs_the_checks_that_the_rust_rules_name() {
         ("run: cargo xtask check", "BASE-21"),
     ] {
         assert!(lane.contains(step), "{rules}: the `lane` job runs `{step}`");
+    }
+}
+
+/// BASE-59 and BASE-60: the `lane` job runs the `debug profile` step right
+/// after `format` and the `rebuild` step right after `tests`, as rust-lane.yml
+/// of the Rust standards does, and the index that lists both rules is written
+/// at the commit that rust-standards.toml names, the commit the steps are
+/// copied from.
+#[test]
+fn the_lane_job_runs_the_debug_profile_and_rebuild_steps_of_the_maps_commit() {
+    let ci = text(".github/workflows/ci.yml");
+    let lane = job(&ci, "lane");
+    let steps: Vec<&str> = lane
+        .lines()
+        .filter_map(|line| line.trim_start().strip_prefix("- name: "))
+        .collect();
+    for (before, step) in [("format", "debug profile"), ("tests", "rebuild")] {
+        let position = steps
+            .iter()
+            .position(|name| *name == before)
+            .unwrap_or_else(|| panic!("the `lane` job has a `{before}` step: {steps:?}"));
+        assert_eq!(
+            steps.get(position + 1),
+            Some(&step),
+            "the `lane` job runs `{step}` right after `{before}`: {steps:?}"
+        );
+    }
+    let index = document("standards/rust-standards.toml");
+    assert_eq!(
+        string(index.as_table(), "commit"),
+        string(map_standards(&document("rust-standards.toml")), "commit"),
+        "write the index again with trew's scripts/write-index at the map's commit"
+    );
+    let rules = index
+        .get("rules")
+        .and_then(Item::as_table)
+        .expect("the index lists its rules under [rules]");
+    for rule in ["BASE-59", "BASE-60"] {
+        assert!(rules.contains_key(rule), "the index lists {rule}");
     }
 }
 
