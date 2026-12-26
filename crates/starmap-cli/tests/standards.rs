@@ -4,7 +4,9 @@
 //! checks, and the one case of the suite `gates`, that job's result, and
 //! that the `lane` job runs the skill check that KIT-SKILL-1 names, and
 //! that starmap adopts repo-standards and its pull requests run trew's gate
-//! and the file-size check of REPO-12.
+//! and the file-size check of REPO-12, and that the `lane` job runs the
+//! `debug profile` and `rebuild` steps of the Rust standards' BASE-59 and
+//! BASE-60.
 
 #![cfg(test)]
 #![expect(
