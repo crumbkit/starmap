@@ -3,7 +3,8 @@
 //! that scripts/compliance-results.sh gives each rule that the `lane` job
 //! checks, and the one case of the suite `gates`, that job's result, and
 //! that the `lane` job runs the skill check that KIT-SKILL-1 names, and
-//! that starmap adopts repo-standards and its pull requests run trew's gate.
+//! that starmap adopts repo-standards and its pull requests run trew's gate
+//! and the file-size check of REPO-12.
 
 #![cfg(test)]
 #![expect(
@@ -731,7 +732,8 @@ fn the_standards_job_runs_trews_gate_on_each_pull_request() {
 
 /// REPO-2, REPO-3 and REPO-4 are bound to the Dependabot file, which meets
 /// them. REPO-10 and REPO-11 are bound to secrets.toml, whose one record
-/// points to crumbkit/crumbkit's record of the shared release key.
+/// points to crumbkit/crumbkit's record of the shared release key. REPO-12
+/// is bound to the `file-size` job of ci.yml.
 #[test]
 fn repo_standards_toml_binds_the_rules_starmap_meets() {
     let map = document("repo-standards.toml");
@@ -761,7 +763,41 @@ fn repo_standards_toml_binds_the_rules_starmap_meets() {
             ),
             ("REPO-10", BTreeSet::from(["secrets.toml".to_owned()])),
             ("REPO-11", BTreeSet::from(["secrets.toml".to_owned()])),
+            (
+                "REPO-12",
+                BTreeSet::from([
+                    ".github/workflows/ci.yml".to_owned(),
+                    "every source file".to_owned(),
+                ])
+            ),
         ]
+    );
+}
+
+/// REPO-12: the `file-size` job runs crumbkit/standards' file-size.yml on
+/// each pull request. The workflow downloads bin/file-size from the commit
+/// that standards/repo-standards.toml names, so the job pins file-size.yml
+/// at that same commit, and the index lists REPO-12.
+#[test]
+fn the_file_size_job_runs_on_each_pull_request_at_the_index_commit() {
+    let index = document("standards/repo-standards.toml");
+    let commit = string(index.as_table(), "commit");
+    let rules = index
+        .get("rules")
+        .and_then(Item::as_table_like)
+        .expect("the index has a [rules] table");
+    assert!(rules.contains_key("REPO-12"), "the index lists REPO-12");
+    let ci = text(".github/workflows/ci.yml");
+    let file_size = job(&ci, "file-size");
+    assert!(
+        file_size.contains("    if: github.event_name == 'pull_request'\n"),
+        "the `file-size` job runs on pull requests: {file_size}"
+    );
+    assert!(
+        file_size.contains(&format!(
+            "uses: crumbkit/standards/.github/workflows/file-size.yml@{commit}\n"
+        )),
+        "the `file-size` job calls file-size.yml at the index's commit {commit}: {file_size}"
     );
 }
 
