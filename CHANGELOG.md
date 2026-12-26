@@ -11,9 +11,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The crumbkit crates move to 0.9.2, and starmap adopts crumbkit's
   crumbkit-durable profile. starmap writes starmap.toml and clippy.toml,
   reads files up to their size limits and makes the agent's socket
-  directory through crumbkit-durable.
-- `starmap init --clippy` no longer follows a clippy.toml symbolic link
-  that another user owns, and says so.
+  directory through crumbkit-durable. `starmap init` now needs a file
+  system with hard links, and keeps a clippy.toml's mode only when the
+  file is the user's own with one link.
 - `starmap diff` runs git through crumbkit's git runner, so a password
   question from git or ssh fails at once.
 

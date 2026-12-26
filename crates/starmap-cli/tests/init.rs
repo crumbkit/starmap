@@ -289,6 +289,7 @@ fn init_leaves_a_clippy_toml_above_the_repository_as_it_is_and_writes_one_inside
     starmap(&repo, &["init", "--clippy"]).success();
 }
 
+#[cfg(unix)]
 #[test]
 fn init_that_cannot_write_clippy_toml_keeps_the_spec_and_names_init_with_clippy() {
     use std::os::unix::fs::PermissionsExt as _;

@@ -69,7 +69,8 @@ pub(crate) fn write_new(path: &Path, text: &str) -> io::Result<()> {
 }
 
 /// Replaces the file at `path` with `text`, and keeps its mode when this
-/// user owns it. It writes `text` to a new file beside the file and renames
+/// user owns it and it has one link; otherwise the new file gets its mode
+/// less the umask. It writes `text` to a new file beside the file and renames
 /// that file over it, so a write that fails, such as on a full disk, leaves
 /// the file as it was. When `path` is a symbolic link that this user owns,
 /// the file that the link names is replaced, and the link stays. A
