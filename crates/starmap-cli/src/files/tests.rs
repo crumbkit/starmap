@@ -21,11 +21,15 @@ fn a_replaced_file_holds_the_new_text_and_no_other_file_is_left() {
 }
 
 #[test]
-fn a_file_longer_than_the_limit_is_read_up_to_the_limit() {
+fn a_file_longer_than_the_limit_fails_as_too_large() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("long.toml");
     fs::write(&path, "0123456789").unwrap();
-    assert_eq!(read_capped(&path, 4).unwrap(), b"0123");
+    assert_eq!(
+        read_capped(&path, 4).unwrap_err().kind(),
+        ErrorKind::FileTooLarge
+    );
+    assert_eq!(read_capped(&path, 10).unwrap(), b"0123456789");
 }
 
 #[test]
@@ -69,14 +73,29 @@ fn a_new_file_is_written_and_an_existing_file_is_kept() {
 }
 
 #[test]
-fn a_file_left_by_a_killed_run_does_not_stop_a_replacement() {
+fn a_file_left_by_a_killed_run_does_not_stop_a_replacement_and_is_left_alone() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("clippy.toml");
     fs::write(&path, "first").unwrap();
-    fs::write(dir.path().join("clippy.toml.starmap-new"), "half").unwrap();
+    let left = dir
+        .path()
+        .join(format!(".clippy.toml.{}.0.tmp", std::process::id()));
+    fs::write(&left, "half").unwrap();
     replace(&path, "second").unwrap();
     assert_eq!(fs::read_to_string(&path).unwrap(), "second");
-    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    assert_eq!(fs::read_to_string(&left).unwrap(), "half");
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_new_file_takes_the_place_of_no_symbolic_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("starmap.toml");
+    std::os::unix::fs::symlink("elsewhere.toml", &path).unwrap();
+    let error = write_new(&path, "first").unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::AlreadyExists);
+    assert!(!dir.path().join("elsewhere.toml").exists());
 }
 
 #[cfg(unix)]

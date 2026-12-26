@@ -22,7 +22,8 @@ set -eu
 # check` checks BASE-21, and clippy, with clippy.toml, checks BASE-5,
 # BASE-24, BASE-50 and PROC-1, as their bindings in rust-standards.toml say.
 lane_rules="crumbkit/KIT-2 crumbkit/KIT-4 crumbkit/KIT-5 crumbkit/KIT-6
-  crumbkit/KIT-7 crumbkit/KIT-8 crumbkit/KIT-9 crumbkit/KIT-PROC-1 crumbkit/KIT-SKILL-1
+  crumbkit/KIT-7 crumbkit/KIT-8 crumbkit/KIT-9 crumbkit/KIT-DUR-1 crumbkit/KIT-DUR-2
+  crumbkit/KIT-PROC-1 crumbkit/KIT-SKILL-1
   crumbkit/KIT-USE-1 crumbkit/KIT-USE-2
   rust-standards/BASE-5 rust-standards/BASE-21 rust-standards/BASE-24
   rust-standards/BASE-50 rust-standards/PROC-1"

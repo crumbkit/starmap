@@ -111,6 +111,18 @@ fn a_starmap_agent_directory_with_another_mode_or_a_file_in_its_place_is_unsafe(
 }
 
 #[test]
+fn a_starmap_agent_symbolic_link_to_a_private_directory_is_unsafe() {
+    let parent = parent();
+    let real = parent.path().join("real");
+    DirBuilder::new().mode(0o700).create(&real).unwrap();
+    std::os::unix::fs::symlink(&real, parent.path().join("starmap-agent")).unwrap();
+    assert_eq!(
+        code(AgentSocket::in_parent(parent.path(), uid())),
+        "starmap::agent::unsafe_directory"
+    );
+}
+
+#[test]
 fn a_socket_path_that_does_not_fit_in_sun_path_is_refused() {
     let parent = parent();
     let long = parent.path().join("x".repeat(100));

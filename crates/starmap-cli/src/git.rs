@@ -16,10 +16,10 @@
 //!   that runs starmap, so git reads the repository and configuration that
 //!   the person's own `git` commands read, such as `GIT_DIR` and `HOME`.
 //!   starmap adds `GIT_NO_LAZY_FETCH=1`, so git in a partial clone never
-//!   fetches a missing object from the remote, and `GIT_TERMINAL_PROMPT=0`,
-//!   so git never asks for a password on the terminal.
+//!   fetches a missing object from the remote, and `crumbkit_process::Git`
+//!   adds its quiet variables, so git never asks for a password.
 //! - Streams and deadline: standard input is empty, so git cannot wait for
-//!   typed input. `crumbkit_process::run` keeps at most [`SMALL`] bytes of
+//!   typed input. `crumbkit_process::Git` keeps at most [`SMALL`] bytes of
 //!   standard output from a run that prints one object id, one path or one
 //!   tree entry, and at most [`Spec::MAX_BYTES`] from
 //!   `git cat-file blob`, which runs only after `git ls-tree` reports that
@@ -32,17 +32,16 @@
 //!   then stops git and reports that git cannot read the revision. An
 //!   object that a partial clone has not fetched makes git fail, and
 //!   starmap reports the same.
-//! - End: `crumbkit_process::run` starts git in a process group of its
+//! - End: `crumbkit_process::Git` starts git in a process group of its
 //!   own, kills the group when it stops git, and reaps git on every path.
 //!   The exit status decides the result. The commands only read the
 //!   repository, so a run that stops early leaves nothing behind.
 
 use std::io;
 use std::path::Path;
-use std::process::Command;
 use std::time::{Duration, Instant};
 
-use crumbkit_process::{Capture, Outcome, RunOptions, Status};
+use crumbkit_process::{Git, GitError, GitOutput, Status};
 use starmap::Spec;
 
 #[cfg(test)]
@@ -169,55 +168,46 @@ struct Ran {
 /// Returns an error when git cannot start, prints more than `limit` bytes,
 /// is still running at `deadline`, or is ended by a signal.
 fn git(dir: &Path, args: &[&str], limit: usize, deadline: Instant) -> io::Result<Ran> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "crates/starmap-cli/src/git.rs is the module that starts git"
-    )]
-    let mut command = Command::new("git");
-    command
-        .args(args)
-        .current_dir(dir)
+    let run = Git::new()
+        .dir(dir)
         .env("GIT_NO_LAZY_FETCH", "1")
-        .env("GIT_TERMINAL_PROMPT", "0");
-    let options = RunOptions::new()
-        .stdout(Capture::whole(limit))
-        .stderr(Capture::tail(SMALL))
-        .deadline(deadline);
-    let finished = crumbkit_process::run(command, &options).map_err(io::Error::other)?;
-    let success = ended(finished.outcome(), finished.stdout().over_limit(), limit)?;
-    let (stdout, stderr) = finished.into_output();
-    Ok(Ran {
-        success,
-        stdout: stdout.into_bytes(),
-        stderr: stderr.into_bytes(),
-    })
+        .stdout_limit(limit)
+        .stderr_limit(SMALL)
+        .deadline(deadline)
+        .run(args);
+    ran(run)
 }
 
-/// Returns whether a git run that ended with `outcome` succeeded, given
-/// whether its standard output passed `limit`. git may exit before the run
-/// notices that its output passed the limit, so the outcome is then an
-/// exit and not a stop; the output is cut short all the same, and the run
-/// fails.
+/// Returns what the git run `run` printed and whether it exited with
+/// success.
 ///
 /// # Errors
 ///
-/// Returns an error when the deadline passed, when the output passed
-/// `limit`, or when git was ended by a signal. A timeout keeps its own
-/// message even when the output also passed the limit.
-fn ended(outcome: Outcome, over_limit: bool, limit: usize) -> io::Result<bool> {
-    match outcome {
-        Outcome::TimedOut => Err(io::Error::other(format!(
-            "git did not finish within {} seconds",
-            DEADLINE.as_secs()
-        ))),
-        _ if over_limit => Err(io::Error::other(format!(
-            "git printed more than {limit} bytes"
-        ))),
-        // The run uses no cancel, so a stop is for passing the limit.
-        Outcome::Stopped(_) => Err(io::Error::other(format!(
-            "git printed more than {limit} bytes"
-        ))),
-        Outcome::Ended(Status::Code(code)) => Ok(code == 0),
+/// Returns an error when git could not start or be followed to its end,
+/// when the deadline passed, when the output passed its limit, or when git
+/// was ended by a signal.
+fn ran(run: Result<GitOutput, GitError>) -> io::Result<Ran> {
+    let output = match run {
+        Ok(output) => output,
+        Err(GitError::TimedOut { .. }) => {
+            let seconds = DEADLINE.as_secs();
+            return Err(io::Error::other(format!(
+                "git did not finish within {seconds} seconds"
+            )));
+        }
+        Err(GitError::OverLimit { limit, .. }) => {
+            return Err(io::Error::other(format!(
+                "git printed more than {limit} bytes"
+            )));
+        }
+        Err(error) => return Err(io::Error::other(error)),
+    };
+    match output.status {
+        Status::Code(code) => Ok(Ran {
+            success: code == 0,
+            stdout: output.stdout,
+            stderr: output.stderr,
+        }),
         // A signal, or an end that a later crumbkit-process adds.
         _ => Err(io::Error::other("git was ended by a signal")),
     }
