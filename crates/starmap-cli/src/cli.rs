@@ -527,17 +527,8 @@ pub(crate) struct ExplainArgs {
     pub(crate) file: SpecFile,
 }
 
-/// The arguments of `starmap diff`.
-#[derive(Debug, Args)]
-pub(crate) struct DiffArgs {
-    /// The git revision to compare with, such as main or HEAD~3
-    #[arg(value_name = "REVISION", value_parser = NonEmptyStringValueParser::new())]
-    pub(crate) revision: String,
-
-    /// The file that holds the spec.
-    #[command(flatten)]
-    pub(crate) file: SpecFile,
-}
+/// The arguments of `starmap diff`, which live beside the command.
+pub(crate) use crate::diff::args::DiffArgs;
 
 /// The arguments of `starmap run`.
 #[derive(Debug, Args)]

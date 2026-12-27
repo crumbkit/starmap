@@ -11,6 +11,15 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The crumbkit crates move to 0.9.3, and starmap-resolve and the `starmap`
   command read the clock through crumbkit-clock, so neither keeps a clock
   module of its own. Deadlines and timeouts are unchanged.
+- The crumbkit crates move to 0.9.4. `commands list` prints one row per
+  group and `schemas list` one id per line.
+- `starmap diff` prints a first line that names the two specs and counts
+  the removed and added variables and the changed fields. It lists removed
+  and changed variables before added ones, and takes `--limit` and `--all`.
+  Its text prints at most 18 changes, and when it leaves some out, a count
+  line names the command that prints every one. Its JSON document holds
+  the counts under `summary`, and without `--all` the first 18 changes
+  with the total.
 
 ## [0.4.12](https://github.com/crumbkit/starmap/compare/v0.4.11...v0.4.12) - 2026-12-26
 

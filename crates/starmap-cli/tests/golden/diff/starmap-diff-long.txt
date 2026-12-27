@@ -1,0 +1,20 @@
+Compared starmap.toml with main ([..]): 1 removed, 2 changed, 21 added
+CHANGE   NAME             FIELD  WAS                          NOW
+removed  SHELF_VERBOSE    -      enumeration, shown, setting  -
+changed  SHELF_PAGE_SIZE  type   integer 1..=50               integer 1..=100
+changed  SHELF_PORT       unset  default 8080                 required
+added    SHELF_EXTRA_01   -      -                            string, shown, setting
+added    SHELF_EXTRA_02   -      -                            string, shown, setting
+added    SHELF_EXTRA_03   -      -                            string, shown, setting
+added    SHELF_EXTRA_04   -      -                            string, shown, setting
+added    SHELF_EXTRA_05   -      -                            string, shown, setting
+added    SHELF_EXTRA_06   -      -                            string, shown, setting
+added    SHELF_EXTRA_07   -      -                            string, shown, setting
+added    SHELF_EXTRA_08   -      -                            string, shown, setting
+added    SHELF_EXTRA_09   -      -                            string, shown, setting
+added    SHELF_EXTRA_10   -      -                            string, shown, setting
+added    SHELF_EXTRA_11   -      -                            string, shown, setting
+added    SHELF_EXTRA_12   -      -                            string, shown, setting
+added    SHELF_EXTRA_13   -      -                            string, shown, setting
+added    SHELF_EXTRA_14   -      -                            string, shown, setting
+added    SHELF_EXTRA_15   -      -                            string, shown, setting

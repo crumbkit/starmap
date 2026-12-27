@@ -1,3 +1,4 @@
+Compared starmap.toml with main ([..]): 0 removed, 0 changed, 4 added
 CHANGE  NAME                NOW
 added   SHELF_DEBUG         boolean, shown, setting
 added   SHELF_MIRROR_TOKEN  string, withheld, secret

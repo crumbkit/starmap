@@ -14,6 +14,14 @@ Options:
           
           [default: starmap.toml]
 
+      --limit <N>
+          Print at most this many rows; without it, text prints at most 18
+          
+          [default: 18]
+
+      --all
+          Print every row
+
       --json
           Print the result as a JSON document. The default prints text.
 

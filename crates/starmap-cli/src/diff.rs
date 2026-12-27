@@ -22,11 +22,15 @@ use crate::explain::{
 use crate::git::{self, Entry, GitError};
 use crate::spec::{self, SpecFailure};
 
+pub(crate) mod args;
+mod counts;
 #[cfg(test)]
 mod tests;
 
+use counts::Counts;
+
 /// The document that `starmap diff` prints.
-pub(crate) const DIFF: Document<Listing<Change>> = Document::new(
+pub(crate) const DIFF: Document<Listing<Change, Counts>> = Document::new(
     "starmap",
     "diff",
     1,
@@ -130,15 +134,17 @@ impl std::error::Error for RevisionFailure {
 
 /// Reads the spec that `--spec` names, through its pointer when it holds
 /// one, and the spec that the revision holds at the same path, and returns one change for each variable that was
-/// added or removed and for each field that changed, in name order. A
-/// revision without the file counts as an empty spec. The note names the
-/// revision and its commit.
+/// added or removed and for each field that changed: the removed ones, then
+/// the changed ones, then the added ones, each in name order, as many as
+/// `--limit` or `--all` asks for. A revision without the file counts as an
+/// empty spec. The summary names the revision and its commit and counts
+/// each kind of change.
 ///
 /// # Errors
 ///
 /// Returns a [`crumbkit::Error`] when either spec cannot be read or parsed, and when
 /// git cannot read the revision.
-pub(crate) fn diff(args: &DiffArgs) -> Result<Listing<Change>, crumbkit::Error> {
+pub(crate) fn diff(args: &DiffArgs) -> Result<Listing<Change, Counts>, crumbkit::Error> {
     let spec::Opened { spec: now, located } = spec::open(&args.file.spec)?;
     let path = &located.file;
     let file = path.display().to_string();
@@ -169,7 +175,7 @@ pub(crate) fn diff(args: &DiffArgs) -> Result<Listing<Change>, crumbkit::Error> 
     let label = format!("{revision}:{file}");
     let short: String = at.commit.chars().take(7).collect();
     let (shown, shown_revision) = (escaped(&file), escaped(revision));
-    let mut note = format!("Compared {shown} with {shown_revision} ({short}).");
+    let compared = format!("Compared {shown} with {shown_revision} ({short})");
     let was = match at.entry {
         Entry::File(bytes) => Some(spec::parse(label, bytes)?),
         Entry::Missing => None,
@@ -184,15 +190,22 @@ pub(crate) fn diff(args: &DiffArgs) -> Result<Listing<Change>, crumbkit::Error> 
             .into());
         }
     };
-    if was.is_none() {
-        note.push_str(&format!(
-            " {shown_revision} has no {shown}, so every variable counts as added."
-        ));
-    }
-    let changes = changes(was.as_ref(), &now);
-    let count = changes.len();
-    let noun = if count == 1 { "change" } else { "changes" };
-    Ok(Listing::new(changes, count).note(note).described(noun))
+    let mut changes = changes(was.as_ref(), &now);
+    counts::order(&mut changes);
+    let counts = Counts::of(&changes, compared);
+    let noun = if changes.len() == 1 {
+        "change"
+    } else {
+        "changes"
+    };
+    let listing = args.page.first_of(changes).described(noun);
+    let listing = match was {
+        Some(_) => listing,
+        None => listing.note(format!(
+            "{shown_revision} has no {shown}, so every variable counts as added."
+        )),
+    };
+    Ok(listing.summary(counts))
 }
 
 /// Returns the changes from `was`, or an empty spec when it is `None`, to

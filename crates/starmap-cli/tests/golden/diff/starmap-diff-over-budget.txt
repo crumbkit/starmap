@@ -1,2 +1,3 @@
-CHANGE  NAME                NOW
-added   SHELF_MIRROR_TOKEN  string, withheld, secret
+Compared starmap.toml with main ([..]): 1 removed, 2 changed, 1 added
+CHANGE   NAME           WAS
+removed  SHELF_VERBOSE  enumeration, shown, setting

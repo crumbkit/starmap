@@ -1,0 +1,17 @@
+{
+  "unreleased": [],
+  "breaks": [
+    {
+      "date": "2026-12-27",
+      "documents": ["starmap/diff/v1"],
+      "reason": "diff's document gains summary, which counts the removed and added variables and the changed fields that its text prints above the table. Every document holds it, so the schema lists it as required; a reader of the released document that ignores fields it does not know finds the same fields as before. Without --all, data holds at most 18 rows, removed ones first, and truncated says when rows were left out.",
+      "changes": [
+        {
+          "op": "replace",
+          "path": "/required",
+          "value": ["schema", "data", "truncated", "summary"]
+        }
+      ]
+    }
+  ]
+}

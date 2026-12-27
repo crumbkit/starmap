@@ -27,8 +27,9 @@ those names, because each can be part of a withheld value that wraps onto
 more lines. `starmap explain` prints each declared variable with its type,
 unset rule, source and value in the shell, and prints a withheld value as
 eight dots. `starmap diff <REVISION>` compares `starmap.toml` with the file
-at the same path in a git revision, and lists each variable that was added
-or removed and each field that changed. `starmap run -- <program>` resolves
+at the same path in a git revision. It lists removed variables, changed
+fields and added variables, in that order, and its text shows at most 18
+changes; `--all` prints every one. `starmap run -- <program>` resolves
 every declared variable, checks the values and starts the program with each
 declared variable set or removed. A value comes from `--set`, then the
 shell, then the `.env` file beside the spec, then a setting's path bind,

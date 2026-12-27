@@ -222,7 +222,7 @@ fn diff_compares_a_spec_in_a_subdirectory_with_the_same_path_at_the_revision() {
     fs::write(sub.join("starmap.toml"), NOW).unwrap();
     starmap(dir.path(), &["diff", "main", "--spec", "sub/starmap.toml"])
         .success()
-        .stdout_eq(file!["golden/diff/starmap-diff.txt"])
+        .stdout_eq(file!["golden/diff/starmap-diff-sub.txt"])
         .stderr_eq(file!["golden/diff/starmap-diff-sub.stderr"]);
 }
 
@@ -272,4 +272,73 @@ fn an_empty_revision_is_refused() {
         .code(2)
         .stdout_eq("")
         .stderr_eq(file!["golden/diff/starmap-diff-empty.stderr"]);
+}
+
+/// Returns a spec that declares `count` settings, `SHELF_EXTRA_01` and on.
+fn many(count: usize) -> String {
+    (1..=count)
+        .map(|n| {
+            format!(
+                "[variables.SHELF_EXTRA_{n:02}]\npurpose = \"One more setting.\"\ntype = \"string\"\nunset = \"optional\"\nshow = \"shown\"\nsource = \"setting\"\n\n"
+            )
+        })
+        .collect()
+}
+
+/// Returns a repository whose `main` commits [`WAS`] and whose working
+/// tree holds [`NOW`] and 20 more settings, so diff finds 24 changes.
+fn long_repository() -> TempDir {
+    let dir = repository(Some(WAS));
+    fs::write(
+        dir.path().join("starmap.toml"),
+        format!("{NOW}\n{}", many(20)),
+    )
+    .unwrap();
+    dir
+}
+
+#[test]
+fn a_long_diff_prints_the_removed_and_changed_variables_first_and_ends_with_the_count_line() {
+    let dir = long_repository();
+    starmap(dir.path(), &["diff", "main"])
+        .success()
+        .stdout_eq(file!["golden/diff/starmap-diff-long.txt"])
+        .stderr_eq(file!["golden/diff/starmap-diff-long.stderr"]);
+}
+
+#[test]
+fn diff_with_all_prints_every_change_and_no_count_line() {
+    let dir = long_repository();
+    let output = command(
+        env!("CARGO_BIN_EXE_starmap"),
+        dir.path(),
+        &["diff", "main", "--all"],
+    )
+    .output()
+    .unwrap();
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    // The summary line, the header and one row for each of the 24 changes.
+    assert_eq!(stdout.lines().count(), 26, "{stdout}");
+    assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
+}
+
+#[test]
+fn diff_as_json_prints_the_first_page_with_the_total_and_the_counts_of_each_kind() {
+    let dir = long_repository();
+    let output = command(
+        env!("CARGO_BIN_EXE_starmap"),
+        dir.path(),
+        &["diff", "main", "--json"],
+    )
+    .output()
+    .unwrap();
+    let document: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(document["data"].as_array().unwrap().len(), 18);
+    assert_eq!(document["total"], 24);
+    assert_eq!(document["truncated"], true);
+    assert_eq!(
+        document["summary"],
+        serde_json::json!({"removed": 1, "changed": 2, "added": 21})
+    );
 }

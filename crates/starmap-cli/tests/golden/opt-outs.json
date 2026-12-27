@@ -148,6 +148,26 @@
       "budget": null
     },
     {
+      "rule": "screen/one-screen",
+      "applies_to": "starmap init",
+      "reason": "init runs once for each spec file and lists each guess that the person must confirm, and a second run would refuse because the file exists.",
+      "costs": [
+        "A person at an 80 by 24 terminal must scroll back to read the start of the output.",
+        "An agent reads every row into its context, and a list cut short without its count line makes a missing row look absent."
+      ],
+      "budget": null
+    },
+    {
+      "rule": "screen/one-screen",
+      "applies_to": "starmap explain",
+      "reason": "explain prints one row for each variable asked about, and a terminal fits each row on one line by cutting the widest column.",
+      "costs": [
+        "A person at an 80 by 24 terminal must scroll back to read the start of the output.",
+        "An agent reads every row into its context, and a list cut short without its count line makes a missing row look absent."
+      ],
+      "budget": null
+    },
+    {
       "rule": "twins/no-twin",
       "applies_to": "starmap diff -- -x",
       "reason": "Every revision that diff accepts needs a git repository, and the example directory is not one, so tests/diff.rs pins an accepted revision there.",
@@ -168,6 +188,11 @@
       "declaration": "passes-on-exit",
       "applies_to": "starmap run",
       "declares": "The command exits with the exit code of the program after --."
+    },
+    {
+      "declaration": "text-line",
+      "applies_to": "starmap schemas list",
+      "declares": "The text prints each row as the line <ID> in place of a table row."
     },
     {
       "declaration": "text-line",
