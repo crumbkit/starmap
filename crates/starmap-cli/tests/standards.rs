@@ -694,6 +694,8 @@ fn module_wide_suppressions_finds_inner_and_mod_attributes_only() {
     assert!(module_wide_suppressions(split).is_empty());
     let wider = "#![cfg_attr(any(test, feature = \"x\"), allow(clippy::disallowed_methods))]\n";
     assert_eq!(module_wide_suppressions(wider).len(), 1);
+    let production = "#![cfg_attr(not(test), allow(clippy::disallowed_methods))]\n";
+    assert_eq!(module_wide_suppressions(production).len(), 1);
 }
 
 /// Returns the text of the job `name` of ci.yml, up to the comment that

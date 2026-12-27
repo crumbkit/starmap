@@ -102,7 +102,7 @@ note = "starmap takes no file lock, and clippy.toml refuses one outside crumbkit
 rule = "KIT-PROC-1"
 owners = ["crates/starmap-resolve/src/process.rs", "crates/starmap-cli/src/git.rs", "crates/starmap-cli/src/run/child.rs"]
 checks = ["the PROC-1 entries of clippy.toml, which cover the KIT-PROC-1 entries and also refuse std::process::Command::new outside the process owners"]
-note = "process.rs runs `op read`, `op inject`, `getconf` and `starmap agent start` through crumbkit_process::run, and git.rs runs git for `starmap diff` through crumbkit_process::Git, each with a deadline and bounded output. run/child.rs builds the command of the program that `starmap run` starts, which crumbkit_child::hand_over starts. The tests that run a built binary or a fake program carry #[expect] with a reason. xtask's git run starts otherwise, as the exception below says."
+note = "process.rs runs `op read`, `op inject`, `getconf` and `starmap agent start` through crumbkit_process::run, and git.rs runs git for `starmap diff` through crumbkit_process::Git, each with a deadline and bounded output. run/child.rs builds the command of the program that `starmap run` starts, which crumbkit_child::hand_over starts. The tests that run a built binary or a fake program call Command::new under their crate root's `#![cfg_attr(test, allow(clippy::disallowed_methods, ..))]`. xtask's git run starts otherwise, as the exception below says."
 
 [[binding]]
 rule = "KIT-USE-1"
