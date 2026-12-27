@@ -72,7 +72,10 @@ where
         Verb::Explain(args) => {
             crumbkit::finish(output, explain::EXPLAIN, explain::explain(&args, vars))
         }
-        Verb::Diff(args) => crumbkit::finish(output, diff::DIFF, diff::diff(&args)),
+        Verb::Diff(args) => {
+            let json = output.is_json();
+            crumbkit::finish(output, diff::DIFF, diff::diff(&args, json))
+        }
         Verb::Run(args) => {
             #[expect(
                 clippy::disallowed_methods,

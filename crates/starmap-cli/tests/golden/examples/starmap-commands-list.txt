@@ -1,26 +1,12 @@
-PATH                        ABOUT
-starmap                     Write, check, explain and run the environment variables that an application declares in starmap.toml
-starmap init                Write starmap.toml with a guess for each variable that src reads
-starmap check               Check that starmap.toml follows every rule of the file, and that it declares every variable that src reads
-starmap verify              Check that an env file gives each variable of starmap.toml a value that fits
-starmap explain             Describe each declared variable and the value it has in this shell
-starmap diff                List each variable that was added, changed or removed since a git revision's spec
-starmap run                 Run a program with the environment that starmap.toml declares
-starmap commands            Explore starmap's commands
-starmap commands list       List a branch of starmap's commands with their arguments, examples and columns
-starmap schemas             Explore the JSON documents that starmap prints
-starmap schemas list        List the JSON documents that starmap prints, with a description of each
-starmap schemas show        Print the JSON Schema of each document
-starmap self                Review starmap's own use
-starmap self usage          Report the patterns in starmap's usage log where callers waste effort
-starmap self figures        Work with the figures of each command in starmap's usage log
-starmap self figures list   List the figures of each command in starmap's usage log
-starmap self runs           Work with each run in starmap's usage log
-starmap self runs list      List each run in starmap's usage log, grouped by session
-starmap self runs export    Print the records of starmap's usage log after a run, oldest first
-starmap skills              Give coding agents starmap's skill
-starmap skills install      Install starmap's skills into each agent skills directory that exists
-starmap skills check        Check that each installed copy of starmap's skills matches this starmap
-starmap skills print        Print starmap's skill
-starmap completion          Set up starmap's completion in a shell
-starmap completion install  Install starmap's completion where the shell loads it
+GROUP       COMMANDS  ABOUT
+init               1  Write starmap.toml with a guess for each variable that sr…
+check              1  Check that starmap.toml follows every rule of the file, a…
+verify             1  Check that an env file gives each variable of starmap.tom…
+explain            1  Describe each declared variable and the value it has in t…
+diff               1  List each variable that was added, changed or removed sin…
+run                1  Run a program with the environment that starmap.toml decl…
+commands           1  Explore starmap's commands
+schemas            2  Explore the JSON documents that starmap prints
+self               6  Review starmap's own use
+skills             3  Give coding agents starmap's skill
+completion         3  Set up starmap's completion in a shell

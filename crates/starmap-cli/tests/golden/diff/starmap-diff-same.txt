@@ -1,1 +1,1 @@
-CHANGE  NAME  FIELD  WAS  NOW
+Compared starmap.toml with main ([..]): 0 removed, 0 changed, 0 added

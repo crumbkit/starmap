@@ -113,6 +113,16 @@ const ALLOW: &[Allow] = &[
         &["--only-declared", "--", "cargo", "test"],
         RUN_RESOLVES,
     ),
+    Allow::new(
+        Rule::OneScreen,
+        "init",
+        "init runs once for each spec file and lists each guess that the person must confirm, and a second run would refuse because the file exists.",
+    ),
+    Allow::new(
+        Rule::OneScreen,
+        "explain",
+        "explain prints one row for each variable asked about, and a terminal fits each row on one line by cutting the widest column.",
+    ),
     Allow::untwinned(
         DASH_REVISION,
         "Every revision that diff accepts needs a git repository, and the example directory is not one, so tests/diff.rs pins an accepted revision there.",
