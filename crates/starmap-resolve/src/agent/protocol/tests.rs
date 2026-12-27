@@ -1,8 +1,3 @@
-#![expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
-)]
-
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -69,10 +64,6 @@ fn code<T: std::fmt::Debug>(result: Result<T, AgentError>) -> &'static str {
     result.unwrap_err().code()
 }
 
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the tests check the values that a frame carries"
-)]
 fn text(value: &Secret) -> String {
     value.expose().to_owned()
 }
@@ -410,10 +401,6 @@ fn a_hits_returns_each_hit_in_request_order_and_misses_and_over_budget_as_none()
 }
 
 #[cfg(feature = "agent-server")]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "BASE-24: the test checks the frames that the Hits writer builds"
-)]
 #[test]
 fn the_client_reads_the_hits_that_the_agent_wrote() {
     let (one, two) = (secret("one"), secret("two"));
@@ -428,10 +415,6 @@ fn the_client_reads_the_hits_that_the_agent_wrote() {
 }
 
 #[cfg(feature = "agent-server")]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "BASE-24: the test checks the frames that the Hits writer builds"
-)]
 #[test]
 fn the_hits_writer_sends_every_hit_after_the_first_over_budget_as_over_budget() {
     let large = secret(&"x".repeat(64 * 1024));
@@ -449,10 +432,6 @@ fn the_hits_writer_sends_every_hit_after_the_first_over_budget_as_over_budget() 
 }
 
 #[cfg(feature = "agent-server")]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "BASE-24: the test checks the frames that the Hits writer builds"
-)]
 #[test]
 fn the_hits_writer_refuses_more_than_256_entries() {
     assert_eq!(

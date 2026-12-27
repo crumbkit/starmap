@@ -5,10 +5,9 @@
 
 #![cfg(unix)]
 #![expect(
-    clippy::disallowed_methods,
     clippy::disallowed_types,
     clippy::unwrap_used,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do; the test starts starmap, signals it with kill(1) and waits for files and processes, and a broken fixture fails it"
+    reason = "the test holds starmap as a std::process::Child, signals it with kill(1) and waits for files and processes, and a broken fixture fails it"
 )]
 
 use std::fs;

@@ -85,10 +85,6 @@ fn an_os_string_field_reads_a_path_variable() {
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test checks the secret that the field reads"
-)]
 fn a_secret_field_reads_a_copy_of_the_withheld_value() {
     let environment = environment(vec![("SHELF_MIRROR_TOKEN".into(), "anonymous".into())]);
 

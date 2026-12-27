@@ -9,10 +9,6 @@
 //! BASE-60.
 
 #![cfg(test)]
-#![expect(
-    clippy::disallowed_methods,
-    reason = "the tests read the repository's declarations, as trew does, and run cargo and the script as CI does"
-)]
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

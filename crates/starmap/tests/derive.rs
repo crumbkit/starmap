@@ -162,10 +162,6 @@ fn each_field_type_sets_the_shape_presence_and_show_of_its_field() {
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test checks the secrets that the struct reads"
-)]
 fn the_example_struct_loads_from_a_fixed_set_of_variables() {
     let env = ShelfEnv::from_vars(vars(&[
         ("SHELF_PORT", "8080"),
@@ -474,10 +470,6 @@ struct Keys {
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test checks the bytes that the withheld field holds"
-)]
 fn the_derive_gives_a_shown_bytes_field_vec_u8_and_a_withheld_one_the_decoded_bytes() {
     let keys = Keys::from_vars(vars(&[("SHELF_COOKIE_KEY", "3q2+7w==")]))
         .expect("the variables fit the spec");
@@ -548,10 +540,6 @@ fn https(url: &url::Url) -> Result<(), String> {
 }
 
 /// Refuses a session key shorter than 16 characters.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the check reads the secret it is given"
-)]
 fn long_key(key: &starmap::Secret) -> Result<(), &'static str> {
     if key.expose().len() >= 16 {
         Ok(())
@@ -563,10 +551,6 @@ fn long_key(key: &starmap::Secret) -> Result<(), &'static str> {
 const LONG_KEY: (&str, &str) = ("SHELF_SESSION_KEY", "a-session-key-of-32-characters!!");
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test checks the secret that the struct reads"
-)]
 fn a_field_whose_check_passes_lets_the_struct_load() {
     let env = CheckedShelf::from_vars(vars(&[
         ("SHELF_PORT", "8080"),
@@ -1013,10 +997,6 @@ struct Serve {
 }
 
 /// Refuses a token shorter than 16 characters.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the check reads the secret it is given"
-)]
 fn long_token(token: &starmap::Secret) -> Result<(), &'static str> {
     if token.expose().len() >= 16 {
         Ok(())
@@ -1139,10 +1119,6 @@ fn a_deferred_field_holds_the_problem_and_the_quote_of_its_finding() {
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test checks the secret that the struct reads"
-)]
 fn deferred_fields_whose_variables_fit_hold_their_values() {
     let env = Serve::from_vars(vars(&[
         ("SHELF_CATALOGUE_URL", "https://catalogue.example/"),
