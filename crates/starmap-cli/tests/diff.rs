@@ -3,10 +3,7 @@
 //! the working tree and runs the built binary with a cleared environment.
 
 #![cfg(test)]
-#![expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
-)]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::path::Path;
@@ -81,10 +78,6 @@ source = "setting"
 /// Returns the search path of the process that runs the tests, which the
 /// binary needs to find git.
 fn path() -> std::ffi::OsString {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test passes its own PATH to the binary, so the binary finds git"
-    )]
     std::env::var_os("PATH").unwrap_or_default()
 }
 

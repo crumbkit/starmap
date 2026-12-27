@@ -762,10 +762,6 @@ fn bytes_verdict(pairs: &[(&str, &str)]) -> Verdict {
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test checks the text and the bytes that the environment holds"
-)]
 fn a_withheld_bytes_value_is_held_as_its_text_and_its_decoded_bytes() {
     let environment = ready(bytes_verdict(&[("SHELF_COOKIE_KEY", "3q2+7w==")]));
     let key = name("SHELF_COOKIE_KEY");

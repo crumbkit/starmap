@@ -20,10 +20,6 @@ fn a_secret_prints_the_same_dots_whatever_its_length() {
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test checks the value that expose returns"
-)]
 fn expose_returns_the_value_the_secret_was_built_with() {
     let secret = Secret::new("hunter2".to_owned());
 
@@ -31,10 +27,6 @@ fn expose_returns_the_value_the_secret_was_built_with() {
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test checks the value that the copy holds"
-)]
 fn a_duplicate_holds_the_value_of_the_secret_it_copies() {
     let secret = Secret::new("hunter2".to_owned());
 
@@ -50,10 +42,6 @@ fn rule(encoding: Encoding, length: u16) -> ByteRule {
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test checks the bytes that the holder returns"
-)]
 fn a_secret_decodes_into_bytes_held_as_a_secret() {
     let secret = Secret::new("3q2+7w==".to_owned());
 

@@ -4,11 +4,6 @@
 //! records its arguments, environment and runs. No test reaches a real
 //! agent or the real 1Password CLI.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
-)]
-
 mod fake;
 
 use std::fs;
@@ -129,10 +124,6 @@ bind = {{ one-password = "{REFERENCE}"{extra} }}
 }
 
 /// Resolves `spec` in `mode` with `agent`, and returns the variable's text.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the tests check the value that resolution bound"
-)]
 fn resolve_text(agent: &Agent, spec: &Spec, mode: Mode) -> String {
     let caller = starmap::Bindings::new();
     let context = Context::new(
@@ -798,10 +789,6 @@ impl Starmap {
         let deadline = Instant::now() + Duration::from_secs(10);
         while !done.exists() {
             assert!(Instant::now() < deadline, "the fake starmap never ran");
-            #[expect(
-                clippy::disallowed_methods,
-                reason = "the test waits for a process it cannot be signalled by"
-            )]
             std::thread::sleep(Duration::from_millis(10));
         }
     }

@@ -4,11 +4,6 @@
 //! service prefix `starmap.starmap-test-`, and they delete the items when
 //! they finish.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
-)]
-
 use std::time::{Duration, Instant};
 
 use starmap::{Name, SecretRef};
@@ -112,10 +107,6 @@ mod macos {
         ByteCount::generated(count).unwrap()
     }
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests check the text that a stored secret holds"
-    )]
     fn text(secret: &Secret) -> String {
         secret.expose().to_owned()
     }

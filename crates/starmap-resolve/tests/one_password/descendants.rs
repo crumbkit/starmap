@@ -27,10 +27,6 @@ const SETTLE: Duration = Duration::from_secs(5);
 /// Returns true once no process has the id that the fake `program` wrote,
 /// and false when one still runs after [`SETTLE`]. A killed process can
 /// stay a zombie until its new parent reaps it, so the check repeats.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test asks kill(1) whether a process still exists, and waits between checks"
-)]
 fn descendant_gone(program: &Path) -> bool {
     let pid = fs::read_to_string(program.with_file_name("pid")).unwrap();
     let pid = pid.trim();

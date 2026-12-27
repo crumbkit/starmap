@@ -6,8 +6,10 @@
 # crumbkit's adoption guide asks. Each effect belongs to one owning module,
 # which suppresses the lint with #[expect] and a reason (BASE-5). Each
 # entry's reason names the owning module, or the crumbkit_clock crate for
-# the clock, and a test that uses an effect carries the same #[expect] with
-# a reason.
+# the clock. Code compiled only for tests calls these methods without its
+# own exception: each crate root whose tests do so, and each integration test
+# that does, carries #![cfg_attr(test, allow(clippy::disallowed_methods,
+# ..))] (BASE-5).
 
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true

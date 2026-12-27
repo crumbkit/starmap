@@ -4,10 +4,7 @@
 //! reaches an account (PROC-2).
 
 #![cfg(all(unix, feature = "one-password"))]
-#![expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
-)]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 #[path = "one_password/batch.rs"]
 mod batch;
@@ -64,10 +61,6 @@ fn read(program: PathBuf, deadline: Instant) -> Result<Secret, SecretError> {
 }
 
 /// Returns the text a secret holds.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the tests check the text that op read returned"
-)]
 fn text(secret: &Secret) -> &str {
     secret.expose()
 }
@@ -202,10 +195,6 @@ exit 3",
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test waits past the fake's own sleep to see that the kill stopped it"
-)]
 fn op_read_that_outlives_the_deadline_is_stopped() {
     let program = fake_op("slow", "sleep 0.3; touch '{dir}/survived'");
     let error = read(program.clone(), Instant::now() + Duration::from_millis(100)).unwrap_err();
@@ -224,10 +213,6 @@ fn a_deadline_that_has_passed_starts_no_program() {
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test waits past the fake's own sleep to see that the kill stopped it"
-)]
 fn output_over_the_limit_is_refused_and_stops_op() {
     let program = fake_op(
         "long",
