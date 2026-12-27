@@ -4,6 +4,7 @@
 //! `TMPDIR` and state directories. No test runs the real 1Password CLI.
 
 #![cfg(unix)]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::collections::hash_map::RandomState;
 use std::fs;

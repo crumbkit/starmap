@@ -1,6 +1,7 @@
 //! The behaviour of `#[derive(Env)]` and `#[derive(Enumeration)]` through
 //! starmap's `derive` feature, on the example struct `ShelfEnv`.
 #![cfg(feature = "derive")]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::ffi::OsString;
 use std::net::SocketAddr;

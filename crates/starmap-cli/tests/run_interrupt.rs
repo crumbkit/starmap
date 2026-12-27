@@ -9,6 +9,7 @@
     clippy::unwrap_used,
     reason = "the test holds starmap as a std::process::Child, signals it with kill(1) and waits for files and processes, and a broken fixture fails it"
 )]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt as _;

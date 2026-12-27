@@ -4,6 +4,7 @@
 //! reaches an account (PROC-2).
 
 #![cfg(all(unix, feature = "one-password"))]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 #[path = "one_password/batch.rs"]
 mod batch;

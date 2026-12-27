@@ -3,6 +3,7 @@
 //! of its own with a cleared environment and a state directory of its own.
 
 #![cfg(test)]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::path::Path;
