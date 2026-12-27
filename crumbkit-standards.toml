@@ -7,14 +7,16 @@
 # crates/starmap-cli checks.
 
 schema = "crumbkit/adoption/v1"
-standards = { version = "0.9.2", commit = "4cc0ece547e1e26ca53d204e1b5733aa7c92192d" }
+standards = { version = "0.9.3", commit = "d8658889cc236893348b43565da240dc6b4367f3" }
 
 # crates/starmap-cli/Cargo.toml and crates/crumbkit-starmap/Cargo.toml
 # name crumbkit, crates/starmap-cli/Cargo.toml and
 # crates/starmap-resolve/Cargo.toml name crumbkit-durable and
 # crumbkit-process, and crates/starmap-cli/Cargo.toml names crumbkit-skills
 # and crumbkit-usage, and crumbkit-test as a dev-dependency, which the
-# crumbkit profile covers. crumbkit-child has no profile (KIT-7).
+# crumbkit profile covers. crumbkit-child, and crumbkit-clock, which
+# crates/starmap-cli/Cargo.toml and crates/starmap-resolve/Cargo.toml
+# name, have no profile (KIT-7).
 profiles = ["crumbkit", "crumbkit-durable", "crumbkit-process", "crumbkit-skills", "crumbkit-usage"]
 
 # One binding for each rule of the adopted profiles, so `trew report` lists

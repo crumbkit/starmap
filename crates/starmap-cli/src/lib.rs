@@ -10,7 +10,6 @@
 mod check;
 mod cli;
 mod clippy;
-mod clock;
 #[doc(hidden)]
 pub mod codes;
 mod diff;

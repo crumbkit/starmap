@@ -6,6 +6,12 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The crumbkit crates move to 0.9.3, and starmap-resolve and the `starmap`
+  command read the clock through crumbkit-clock, so neither keeps a clock
+  module of its own. Deadlines and timeouts are unchanged.
+
 ## [0.4.12](https://github.com/crumbkit/starmap/compare/v0.4.11...v0.4.12) - 2026-12-26
 
 ### Changed

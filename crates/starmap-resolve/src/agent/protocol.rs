@@ -740,7 +740,7 @@ impl<'a> Reader<'a> {
 /// Returns the time left before `deadline` for one wait, at most two
 /// seconds, or `None` once it has passed.
 pub(super) fn wait(deadline: Instant) -> Option<Duration> {
-    let left = deadline.saturating_duration_since(crate::clock::now());
+    let left = crumbkit_clock::left(deadline);
     (!left.is_zero()).then(|| left.min(WAIT_LIMIT))
 }
 

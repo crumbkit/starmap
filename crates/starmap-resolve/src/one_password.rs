@@ -289,7 +289,7 @@ impl Resolver for OnePassword {
         else {
             return Err(SecretError::Unsupported);
         };
-        if crate::clock::now() >= deadline {
+        if crumbkit_clock::now() >= deadline {
             return Err(SecretError::Deadline);
         }
         let reference = reference.as_str();
