@@ -4,6 +4,7 @@ use clap::Args;
 use clap::builder::NonEmptyStringValueParser;
 use crumbkit::Page;
 
+use super::counts::PAGE;
 use crate::cli::SpecFile;
 
 /// The arguments of `starmap diff`.
@@ -17,8 +18,8 @@ pub(crate) struct DiffArgs {
     #[command(flatten)]
     pub(crate) file: SpecFile,
 
-    /// How many changes print. Text prints at most 18, so the summary line,
-    /// the header, the rows and the count line fit one screen of 22 rows.
+    /// How many changes print. JSON holds up to 1,000 by default, and text
+    /// without `--limit` or `--all` prints the changes that fit one screen.
     #[command(flatten)]
-    pub(crate) page: Page<18>,
+    pub(crate) page: Page<PAGE>,
 }

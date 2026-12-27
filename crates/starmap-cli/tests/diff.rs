@@ -286,12 +286,12 @@ fn many(count: usize) -> String {
 }
 
 /// Returns a repository whose `main` commits [`WAS`] and whose working
-/// tree holds [`NOW`] and 20 more settings, so diff finds 24 changes.
+/// tree holds [`NOW`] and 26 more settings, so diff finds 30 changes.
 fn long_repository() -> TempDir {
     let dir = repository(Some(WAS));
     fs::write(
         dir.path().join("starmap.toml"),
-        format!("{NOW}\n{}", many(20)),
+        format!("{NOW}\n{}", many(26)),
     )
     .unwrap();
     dir
@@ -318,13 +318,13 @@ fn diff_with_all_prints_every_change_and_no_count_line() {
     .unwrap();
     assert!(output.status.success());
     let stdout = String::from_utf8(output.stdout).unwrap();
-    // The summary line, the header and one row for each of the 24 changes.
-    assert_eq!(stdout.lines().count(), 26, "{stdout}");
+    // The summary line, the header and one row for each of the 30 changes.
+    assert_eq!(stdout.lines().count(), 32, "{stdout}");
     assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
 }
 
 #[test]
-fn diff_as_json_prints_the_first_page_with_the_total_and_the_counts_of_each_kind() {
+fn diff_as_json_prints_every_change_with_the_counts_of_each_kind() {
     let dir = long_repository();
     let output = command(
         env!("CARGO_BIN_EXE_starmap"),
@@ -334,11 +334,32 @@ fn diff_as_json_prints_the_first_page_with_the_total_and_the_counts_of_each_kind
     .output()
     .unwrap();
     let document: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(document["data"].as_array().unwrap().len(), 18);
-    assert_eq!(document["total"], 24);
-    assert_eq!(document["truncated"], true);
+    assert_eq!(document["schema"], "starmap/diff/v2");
+    assert_eq!(document["data"].as_array().unwrap().len(), 30);
+    assert_eq!(document["total"], 30);
+    assert_eq!(document["truncated"], false);
     assert_eq!(
         document["summary"],
-        serde_json::json!({"removed": 1, "changed": 2, "added": 21})
+        serde_json::json!({"removed": 1, "changed": 2, "added": 27})
+    );
+}
+
+#[test]
+fn a_typed_limit_prints_that_many_changes_and_the_count_line_counts_every_one() {
+    let dir = long_repository();
+    let output = command(
+        env!("CARGO_BIN_EXE_starmap"),
+        dir.path(),
+        &["diff", "main", "--limit", "25"],
+    )
+    .output()
+    .unwrap();
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    // The summary line, the header and the 25 changes that --limit asks for.
+    assert_eq!(stdout.lines().count(), 27, "{stdout}");
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "25 of 30 changes; `starmap diff main --all` prints every one\n"
     );
 }

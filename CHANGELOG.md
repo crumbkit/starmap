@@ -16,10 +16,10 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `starmap diff` prints a first line that names the two specs and counts
   the removed and added variables and the changed fields. It lists removed
   and changed variables before added ones, and takes `--limit` and `--all`.
-  Its text prints at most 18 changes, and when it leaves some out, a count
-  line names the command that prints every one. Its JSON document holds
-  the counts under `summary`, and without `--all` the first 18 changes
-  with the total.
+  Its text lists the first changes that fit on one screen, and when it
+  leaves some out, a count line names the command that prints every one.
+- `starmap diff --json` now prints `starmap/diff/v2`, which holds the
+  counts under `summary` and lists the changes in the new order.
 
 ## [0.4.12](https://github.com/crumbkit/starmap/compare/v0.4.11...v0.4.12) - 2026-12-26
 

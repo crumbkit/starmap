@@ -4,6 +4,7 @@
 
 use std::fmt;
 
+use crumbkit::{Listing, Page};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -63,4 +64,29 @@ pub(crate) fn order(changes: &mut [Change]) {
         Kind::Changed => 1,
         Kind::Added => 2,
     });
+}
+
+/// The most changes that the text of diff prints when the caller typed
+/// neither `--limit` nor `--all`, so the summary line, the header, the rows
+/// and the count line fit one screen of 22 rows.
+const TEXT_ROWS: usize = 18;
+
+/// The default of diff's `--limit`, so that `--json` holds every change of
+/// any spec a person keeps, and says with `total` and `truncated` when a
+/// larger diff leaves changes out.
+pub(crate) const PAGE: usize = 1000;
+
+/// Returns the listing of `changes` that diff prints. `--json`, and text
+/// with a typed `--limit` or `--all`, take the page that the flags ask for.
+/// Text with neither flag shows the first [`TEXT_ROWS`] changes out of
+/// every change, so its count line counts them all. `Page` does not tell a
+/// typed `--limit 1000` from its default, so that limit counts as no flag.
+pub(crate) fn listing(changes: Vec<Change>, page: &Page<PAGE>, json: bool) -> Listing<Change> {
+    if json || page.limit() != Some(PAGE) || changes.len() <= TEXT_ROWS {
+        return page.first_of(changes);
+    }
+    let total = changes.len();
+    let mut shown = changes;
+    shown.truncate(TEXT_ROWS);
+    Listing::new(shown, total)
 }

@@ -12,7 +12,7 @@ use crumbkit::{Document, Failure, Listing, Row};
 use schemars::JsonSchema;
 use serde::Serialize;
 use starmap::__private::escaped;
-use starmap::{Name, Source, Spec, Type, Variable};
+use starmap::{Name, Spec, Variable};
 
 use crate::cli::DiffArgs;
 use crate::codes;
@@ -26,14 +26,16 @@ pub(crate) mod args;
 mod counts;
 #[cfg(test)]
 mod tests;
+mod words;
 
 use counts::Counts;
+use words::summary;
 
 /// The document that `starmap diff` prints.
 pub(crate) const DIFF: Document<Listing<Change, Counts>> = Document::new(
     "starmap",
     "diff",
-    1,
+    2,
     "Each variable that was added, changed or removed between a git revision's spec and the spec in the working tree.",
 );
 
@@ -136,15 +138,18 @@ impl std::error::Error for RevisionFailure {
 /// one, and the spec that the revision holds at the same path, and returns one change for each variable that was
 /// added or removed and for each field that changed: the removed ones, then
 /// the changed ones, then the added ones, each in name order, as many as
-/// `--limit` or `--all` asks for. A revision without the file counts as an
-/// empty spec. The summary names the revision and its commit and counts
-/// each kind of change.
+/// [`counts::listing`] shows for a run that prints JSON when `json` is true.
+/// A revision without the file counts as an empty spec. The summary names
+/// the revision and its commit and counts each kind of change.
 ///
 /// # Errors
 ///
 /// Returns a [`crumbkit::Error`] when either spec cannot be read or parsed, and when
 /// git cannot read the revision.
-pub(crate) fn diff(args: &DiffArgs) -> Result<Listing<Change, Counts>, crumbkit::Error> {
+pub(crate) fn diff(
+    args: &DiffArgs,
+    json: bool,
+) -> Result<Listing<Change, Counts>, crumbkit::Error> {
     let spec::Opened { spec: now, located } = spec::open(&args.file.spec)?;
     let path = &located.file;
     let file = path.display().to_string();
@@ -198,7 +203,7 @@ pub(crate) fn diff(args: &DiffArgs) -> Result<Listing<Change, Counts>, crumbkit:
     } else {
         "changes"
     };
-    let listing = args.page.first_of(changes).described(noun);
+    let listing = counts::listing(changes, &args.page, json).described(noun);
     let listing = match was {
         Some(_) => listing,
         None => listing.note(format!(
@@ -354,46 +359,4 @@ fn group_change(was: Option<&Spec>, now: &Spec, name: &Name) -> Option<FieldChan
     let group = |spec: &Spec| spec.group_of(name).map(|group| group.name().to_string());
     let (before, after) = (was.and_then(group), group(now));
     (before != after).then_some(("group", before, after))
-}
-
-/// Returns the type, show and source of a variable that was added or
-/// removed, such as `port, shown, setting`.
-fn summary(variable: &Variable) -> String {
-    format!(
-        "{}, {}, {}",
-        type_word(variable.value_type()),
-        variable.show(),
-        source_word(variable.source())
-    )
-}
-
-/// Returns the word of a type, such as `integer`, without its range or its
-/// choices.
-fn type_word(ty: &Type) -> &'static str {
-    match ty {
-        Type::Path { .. } => "path",
-        Type::Port => "port",
-        Type::Url { .. } => "url",
-        Type::SocketAddress => "ip socket address",
-        Type::Boolean { .. } => "boolean",
-        Type::Integer(_) => "integer",
-        Type::Enumeration(_) => "enumeration",
-        Type::String { .. } => "string",
-        Type::Bytes(_) => "bytes",
-        // A type that a later release of starmap adds.
-        _ => "another type",
-    }
-}
-
-/// Returns the word of a source, such as `secret`, without its bind.
-fn source_word(source: &Source) -> &'static str {
-    match source {
-        Source::Setting { .. } => "setting",
-        Source::Secret { .. } => "secret",
-        Source::Generated { .. } => "generated",
-        Source::Inherited => "inherited",
-        Source::Provided(_) => "provided",
-        // A source that a later release of starmap adds.
-        _ => "another source",
-    }
 }

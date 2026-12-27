@@ -3,7 +3,7 @@ starmap/init/v1
 starmap/check/v1
 starmap/verify/v1
 starmap/explain/v1
-starmap/diff/v1
+starmap/diff/v2
 starmap/commands-list/v1
 starmap/schemas-list/v1
 starmap/schemas-show/v1

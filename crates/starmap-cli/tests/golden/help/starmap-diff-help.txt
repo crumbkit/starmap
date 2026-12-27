@@ -1,6 +1,6 @@
 List each variable that was added, changed or removed since a git revision's spec.
 
-diff compares the spec with the file at the same path in the revision. A revision without the file counts as an empty spec.
+diff compares the spec with the file at the same path in the revision. A revision without the file counts as an empty spec. Text lists the first changes that fit on one screen; pass --all to print every change.
 
 Usage: starmap diff [OPTIONS] <REVISION>
 
@@ -15,9 +15,9 @@ Options:
           [default: starmap.toml]
 
       --limit <N>
-          Print at most this many rows; without it, text prints at most 18
+          Print at most this many rows; without it, text prints at most 20
           
-          [default: 18]
+          [default: 1000]
 
       --all
           Print every row

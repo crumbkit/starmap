@@ -1,4 +1,4 @@
-Compared starmap.toml with main ([..]): 1 removed, 2 changed, 21 added
+Compared starmap.toml with main ([..]): 1 removed, 2 changed, 27 added
 CHANGE   NAME             FIELD  WAS                          NOW
 removed  SHELF_VERBOSE    -      enumeration, shown, setting  -
 changed  SHELF_PAGE_SIZE  type   integer 1..=50               integer 1..=100

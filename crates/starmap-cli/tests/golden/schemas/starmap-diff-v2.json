@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "starmap/diff/v1",
+  "title": "starmap/diff/v2",
   "description": "Each variable that was added, changed or removed between a git revision's spec and the spec in the working tree.",
   "type": "object",
   "properties": {
@@ -89,7 +89,7 @@
     },
     "schema": {
       "description": "The id of this document.",
-      "const": "starmap/diff/v1"
+      "const": "starmap/diff/v2"
     },
     "summary": {
       "$ref": "#/$defs/Counts"

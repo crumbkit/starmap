@@ -204,13 +204,13 @@ Effects: read-only, closed-world.
 
 List each variable that was added, changed or removed since a git revision's spec.
 
-diff compares the spec with the file at the same path in the revision. A revision without the file counts as an empty spec.
+diff compares the spec with the file at the same path in the revision. A revision without the file counts as an empty spec. Text lists the first changes that fit on one screen; pass --all to print every change.
 
 ### Arguments
 
 - `<REVISION>`: The git revision to compare with, such as main or HEAD\~3. Required.
 - `--spec <FILE>`: Read the spec from this file. Default: `starmap.toml`.
-- `--limit <N>`: Print at most this many rows; without it, text prints at most 18. Default: `18`.
+- `--limit <N>`: Print at most this many rows; without it, text prints at most 20. Default: `1000`.
 - `--all`: Print every row
 
 ### Examples

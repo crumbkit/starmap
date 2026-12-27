@@ -321,7 +321,9 @@ pub(crate) enum Verb {
     /// revision's spec.
     ///
     /// diff compares the spec with the file at the same path in the
-    /// revision. A revision without the file counts as an empty spec.
+    /// revision. A revision without the file counts as an empty spec. Text
+    /// lists the first changes that fit on one screen; pass --all to print
+    /// every change.
     Diff(DiffArgs),
     /// Run a program with the environment that starmap.toml declares.
     ///
