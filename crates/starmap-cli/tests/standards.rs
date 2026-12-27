@@ -683,6 +683,13 @@ fn module_wide_suppressions_finds_inner_and_mod_attributes_only() {
     assert!(module_wide_suppressions(on_fn).is_empty());
     let other = "#![expect(clippy::unwrap_used, reason = \"r\")]\nmod a;\n";
     assert!(module_wide_suppressions(other).is_empty());
+    let test_only =
+        "#![cfg_attr(test, allow(clippy::disallowed_methods, reason = \"BASE-5: test code\"))]\n";
+    assert!(module_wide_suppressions(test_only).is_empty());
+    let split = "#![cfg_attr(\n    test,\n    allow(clippy::disallowed_methods, reason = \"r\")\n)]\n";
+    assert!(module_wide_suppressions(split).is_empty());
+    let wider = "#![cfg_attr(any(test, feature = \"x\"), allow(clippy::disallowed_methods))]\n";
+    assert_eq!(module_wide_suppressions(wider).len(), 1);
 }
 
 /// Returns the text of the job `name` of ci.yml, up to the comment that
