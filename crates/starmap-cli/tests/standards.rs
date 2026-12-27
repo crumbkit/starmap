@@ -585,7 +585,8 @@ fn is_test_code(path: &Path) -> bool {
 /// Returns each attribute of `source` that expects or allows
 /// `clippy::disallowed_methods` for a whole module: an inner attribute,
 /// which covers the file or the inline module it opens, or an outer one
-/// on a `mod` item.
+/// on a `mod` item. An inner `cfg_attr(test, ..)` is left out, because it
+/// applies only when Cargo builds a test target.
 fn module_wide_suppressions(source: &str) -> Vec<String> {
     let mut found = Vec::new();
     let mut rest = source;
@@ -609,7 +610,12 @@ fn module_wide_suppressions(source: &str) -> Vec<String> {
             })
             .unwrap_or(attribute.len());
         let (text, after) = attribute.split_at(end);
-        let suppresses = text.contains("disallowed_methods")
+        // BASE-5 lets test code call the banned methods through one
+        // `cfg_attr(test, allow(..))`, which production builds never see.
+        let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+        let test_only = compact.starts_with("#![cfg_attr(test,");
+        let suppresses = !test_only
+            && text.contains("disallowed_methods")
             && (text.contains("expect(") || text.contains("allow("));
         let inner = text.starts_with("#![");
         let on_module = || {
@@ -686,7 +692,8 @@ fn module_wide_suppressions_finds_inner_and_mod_attributes_only() {
     let test_only =
         "#![cfg_attr(test, allow(clippy::disallowed_methods, reason = \"BASE-5: test code\"))]\n";
     assert!(module_wide_suppressions(test_only).is_empty());
-    let split = "#![cfg_attr(\n    test,\n    allow(clippy::disallowed_methods, reason = \"r\")\n)]\n";
+    let split =
+        "#![cfg_attr(\n    test,\n    allow(clippy::disallowed_methods, reason = \"r\")\n)]\n";
     assert!(module_wide_suppressions(split).is_empty());
     let wider = "#![cfg_attr(any(test, feature = \"x\"), allow(clippy::disallowed_methods))]\n";
     assert_eq!(module_wide_suppressions(wider).len(), 1);
