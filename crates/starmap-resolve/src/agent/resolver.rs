@@ -207,7 +207,7 @@ impl Resolver for Agent {
             }
         };
         for group in groups {
-            if crate::clock::now() >= prepared.deadline {
+            if crumbkit_clock::now() >= prepared.deadline {
                 return;
             }
             if let Err(error) = self

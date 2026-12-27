@@ -144,7 +144,7 @@ fn user_parent(_uid: u32) -> Result<PathBuf, AgentError> {
 /// reason it gave none.
 #[cfg(target_os = "macos")]
 fn user_temp_dir() -> Result<PathBuf, String> {
-    let deadline = crate::clock::now() + GETCONF_DEADLINE;
+    let deadline = crumbkit_clock::now() + GETCONF_DEADLINE;
     match process::getconf_user_temp_dir(deadline) {
         Ok(OpRun::Printed(output)) => {
             let text = output.strip_suffix(b"\n").unwrap_or(&output);

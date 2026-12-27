@@ -224,7 +224,7 @@ pub(crate) fn agent_start(
     socket: &Path,
     environment: &[(OsString, OsString)],
 ) -> io::Result<()> {
-    let deadline = crate::clock::now() + AGENT_START_DEADLINE;
+    let deadline = crumbkit_clock::now() + AGENT_START_DEADLINE;
     let command = agent_start_command(program, socket, environment);
     let (sender, started) = mpsc::channel();
     let (options, _) = options(Input::Null, AGENT_START_OUTPUT_LIMIT, deadline);
