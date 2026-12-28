@@ -29,8 +29,8 @@ index = "standards/crumbkit.toml"
 
 # repo-standards, whose REPO-1 holds each AGENTS.md to 200 words, whose
 # REPO-10 and REPO-11 need a record in secrets.toml for each secret, and
-# whose REPO-12 fails a pull request that grows a source file past 400
-# lines.
+# whose REPO-12 fails a pull request or a commit on main that grows a
+# source file past 400 lines.
 # standards/repo-standards.toml is its index, which trew's
 # scripts/write-index writes from crumbkit/standards at the commit the
 # index names.
@@ -52,8 +52,9 @@ cases = ["lane"]
 # of crumbkit's standard but KIT-1 and KIT-3. Its repository step judges the
 # Rust standards' BASE-21, and its clippy judges BASE-5, BASE-24, BASE-50
 # and PROC-1. CI's `compliance` job passes GitHub's `needs` to trew, which
-# gives each id below the `lane` job's result. A new job that judges a rule
-# gets a `[[job]]` here and a place in the `needs` of `compliance`.
+# gives each id of a `[[job]]` below that job's result. A new job that
+# judges a rule gets a `[[job]]` here and a place in the `needs` of
+# `compliance`.
 
 [[job]]
 name = "lane"
@@ -78,6 +79,13 @@ judges = [
   "rust-standards/PROC-1",
   "gates/lane",
 ]
+
+# The `file-size` job gives REPO-12 its result. It runs on each pull request
+# and in each run on main, where it compares the newest commit with its
+# first parent.
+[[job]]
+name = "file-size"
+judges = ["repo-standards/REPO-12"]
 
 # No lane checks KIT-1 and KIT-3 in full, so each has a review here: the
 # review of the pull request that adopted crumbkit 0.6.5's standard checked
