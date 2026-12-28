@@ -3,10 +3,10 @@
 //! that the `lane` job's `[[job]]` gives each rule that the job checks,
 //! and the one case of the suite `gates`, that job's result, and
 //! that the `lane` job runs the skill check that KIT-SKILL-1 names, and
-//! that starmap adopts repo-standards and its pull requests run trew's gate
-//! and the file-size check of REPO-12, and that the `lane` job runs the
-//! `debug profile` and `rebuild` steps of the Rust standards' BASE-59 and
-//! BASE-60.
+//! that starmap adopts repo-standards and its pull requests run the
+//! file-size check of REPO-12 and then trew's gate on its result, and that
+//! the `lane` job runs the `debug profile` and `rebuild` steps of the Rust
+//! standards' BASE-59 and BASE-60.
 
 #![cfg(test)]
 #![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
@@ -823,23 +823,34 @@ fn no_job_or_script_of_starmap_writes_a_results_file() {
     );
 }
 
+/// The ruleset requires `standards / compliance`, so the `standards` job
+/// waits for the `lane` and `file-size` jobs and passes their results to
+/// trew's gate: a failed, cancelled or skipped `file-size` job fails
+/// REPO-12 or leaves it unreadable, and the gate fails either way.
 #[test]
-fn the_standards_job_runs_trews_gate_on_each_pull_request() {
+fn the_standards_job_gates_each_pull_request_on_the_lane_and_file_size_results() {
     let ci = text(".github/workflows/ci.yml");
     let standards = job(&ci, "standards");
     assert!(
-        standards.contains("    if: github.event_name == 'pull_request'\n"),
-        "the `standards` job runs on pull requests: {standards}"
+        standards.contains("    needs: [lane, file-size]\n"),
+        "the `standards` job runs after the `lane` and `file-size` jobs: {standards}"
+    );
+    assert!(
+        standards.contains(
+            "    if: >-\n      !cancelled()\n      && github.event_name == 'pull_request'\n    \
+             permissions:\n"
+        ),
+        "the `standards` job runs on each pull request unless the run is cancelled: {standards}"
+    );
+    assert!(
+        standards.contains("    with:\n      needs: ${{ toJSON(needs) }}\n      gate: true"),
+        "the `standards` job passes GitHub's `needs` to trew's gate: {standards}"
     );
     assert!(
         standards.contains(&format!(
             "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_9_0} # v0.9.0"
         )),
         "the `standards` job calls trew's compliance.yml at v0.9.0: {standards}"
-    );
-    assert!(
-        standards.contains("      gate: true"),
-        "the `standards` job turns the gate on: {standards}"
     );
 }
 
