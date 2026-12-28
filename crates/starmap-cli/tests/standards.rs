@@ -1,7 +1,7 @@
 //! The checks that starmap's standards.toml adopts the Rust standards and
 //! the rules of crumbkit's standard for each crumbkit crate starmap uses,
-//! that scripts/compliance-results.sh gives each rule that the `lane` job
-//! checks, and the one case of the suite `gates`, that job's result, and
+//! that the `lane` job's `[[job]]` gives each rule that the job checks,
+//! and the one case of the suite `gates`, that job's result, and
 //! that the `lane` job runs the skill check that KIT-SKILL-1 names, and
 //! that starmap adopts repo-standards and its pull requests run trew's gate
 //! and the file-size check of REPO-12, and that the `lane` job runs the
@@ -13,7 +13,7 @@
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Command;
 
 use toml_edit::{DocumentMut, Item, Table, TableLike};
 
@@ -23,12 +23,12 @@ use toml_edit::{DocumentMut, Item, Table, TableLike};
 /// commit.
 const TREW_V0_9_0: &str = "16e6aa0a8a2824a3da36bc54a9dad624fff3eac2";
 
-/// The rules that the `lane` job judges, in the order the script prints
-/// them. starmap's lane is one job. Its clippy, tests and skill check judge
-/// every adopted rule of crumbkit's standard but KIT-1 and KIT-3, which a
-/// review in standards.toml judges instead. `cargo xtask check` judges the
-/// Rust standards' BASE-21, and clippy judges BASE-5, BASE-24, BASE-50 and
-/// PROC-1.
+/// The rules that the `lane` job judges, in the order of the `judges` of
+/// its `[[job]]` in standards.toml. starmap's lane is one job. Its clippy,
+/// tests and skill check judge every adopted rule of crumbkit's standard
+/// but KIT-1 and KIT-3, which a review in standards.toml judges instead.
+/// `cargo xtask check` judges the Rust standards' BASE-21, and clippy
+/// judges BASE-5, BASE-24, BASE-50 and PROC-1.
 const LANE_RULES: [&str; 18] = [
     "crumbkit/KIT-2",
     "crumbkit/KIT-4",
@@ -213,7 +213,7 @@ fn reviewed_rules() -> BTreeSet<String> {
 #[test]
 fn standards_toml_adopts_three_standards_with_their_indexes() {
     let standards = document("standards.toml");
-    assert_eq!(string(standards.as_table(), "schema"), "trew/standards/v2");
+    assert_eq!(string(standards.as_table(), "schema"), "trew/standards/v3");
     assert_eq!(
         string(standards.as_table(), "repository"),
         "crumbkit/starmap"
@@ -743,15 +743,33 @@ fn ci_yml_runs_on_a_daily_schedule_and_the_lane_job_does_not_skip_it() {
 }
 
 #[test]
-fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_9_0_reports_it() {
-    let ci = text(".github/workflows/ci.yml");
-    let results = job(&ci, "results");
-    assert!(
-        results.contains("    needs: [lane]\n")
-            && results.contains("\n          LANE: ${{ needs.lane.result }}\n")
-            && results.contains("sh scripts/compliance-results.sh \"lane=$LANE\""),
-        "the `results` job passes the `lane` job's result to the script: {results}"
+fn the_lane_jobs_entry_judges_each_rule_that_the_lane_checks_and_the_case() {
+    let standards = document("standards.toml");
+    let entries: Vec<(&str, Vec<&str>)> = tables(&standards, "job")
+        .into_iter()
+        .map(|entry| {
+            let judges = entry
+                .get("judges")
+                .and_then(Item::as_array)
+                .map(|ids| ids.iter().filter_map(|id| id.as_str()).collect())
+                .unwrap_or_default();
+            (string(entry, "name"), judges)
+        })
+        .collect();
+    let case = format!("gates/{GATE}");
+    let mut judged = LANE_RULES.to_vec();
+    judged.push(case.as_str());
+    assert_eq!(
+        entries,
+        [(GATE, judged)],
+        "standards.toml has one `[[job]]`, the `lane` job's, which judges the lane's rules \
+         and then the case of the suite `gates`"
     );
+}
+
+#[test]
+fn the_compliance_job_passes_the_lanes_result_to_trew_v0_9_0_on_main() {
+    let ci = text(".github/workflows/ci.yml");
     let compliance = job(&ci, "compliance");
     assert!(
         compliance.contains(&format!(
@@ -760,8 +778,44 @@ fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_9_0_reports
         "the `compliance` job calls trew's compliance.yml at v0.9.0: {compliance}"
     );
     assert!(
-        compliance.contains("results-artifact: compliance-results"),
-        "the `compliance` job reports with the `results` job's artifact: {compliance}"
+        compliance.contains("    needs: [lane]\n"),
+        "the `compliance` job runs after the `lane` job: {compliance}"
+    );
+    for condition in [
+        "!cancelled()",
+        "github.event_name != 'pull_request'",
+        "github.event_name != 'merge_group'",
+        "github.ref == 'refs/heads/main'",
+    ] {
+        assert!(
+            compliance.contains(condition),
+            "the `compliance` job runs only when {condition}: {compliance}"
+        );
+    }
+    assert!(
+        compliance.contains("    with:\n      needs: ${{ toJSON(needs) }}"),
+        "the `compliance` job passes GitHub's `needs` to trew: {compliance}"
+    );
+    assert!(
+        !compliance.contains("results-artifact"),
+        "the `compliance` job reports with no results artifact: {compliance}"
+    );
+}
+
+#[test]
+fn no_job_or_script_of_starmap_writes_a_results_file() {
+    let ci = text(".github/workflows/ci.yml");
+    assert!(
+        !ci.contains("\n  results:\n"),
+        "ci.yml has no `results` job that writes a results file"
+    );
+    assert!(
+        !ci.contains("compliance-results"),
+        "ci.yml names no results script or artifact"
+    );
+    assert!(
+        !root().join("scripts/compliance-results.sh").exists(),
+        "trew's `results from-jobs` takes the place of scripts/compliance-results.sh"
     );
 }
 
@@ -867,85 +921,4 @@ fn the_repo_standards_index_carries_both_secrets_checks() {
         .map(|check| (string(check, "rule"), string(check, "check")))
         .collect();
     assert_eq!(checks, [("REPO-10", "records"), ("REPO-11", "rotation")]);
-}
-
-/// Runs scripts/compliance-results.sh with `args`.
-fn script(args: &[&str]) -> Output {
-    Command::new("sh")
-        .arg(root().join("scripts/compliance-results.sh"))
-        .args(args)
-        .env_clear()
-        .output()
-        .expect("sh starts")
-}
-
-/// Returns the results document that the script prints for `args`.
-fn results(args: &[&str]) -> serde_json::Value {
-    let output = script(args);
-    assert!(output.status.success(), "{output:?}");
-    serde_json::from_slice(&output.stdout).expect("the script prints JSON")
-}
-
-/// Returns the entries of `document`, one for each rule and then one for the
-/// case of the suite `gates`.
-fn entries(document: &serde_json::Value) -> Vec<serde_json::Value> {
-    assert_eq!(document["schema"], "trew/results/v1");
-    document["rules"].as_array().expect("a rules array").clone()
-}
-
-#[test]
-fn the_script_gives_each_rule_and_the_case_the_lanes_result() {
-    for (lane, expected) in [("success", "pass"), ("failure", "fail")] {
-        let entries = entries(&results(&[&format!("lane={lane}")]));
-        let ids: Vec<&str> = entries
-            .iter()
-            .map(|entry| entry["id"].as_str().expect("an id"))
-            .collect();
-        let expected_ids: Vec<String> = LANE_RULES
-            .iter()
-            .map(|rule| (*rule).to_owned())
-            .chain([format!("gates/{GATE}")])
-            .collect();
-        assert_eq!(ids, expected_ids);
-        for entry in &entries {
-            assert_eq!(entry["result"], expected, "lane={lane}: {entry}");
-        }
-    }
-}
-
-#[test]
-fn the_script_marks_each_rule_and_the_case_not_run_when_the_lane_did_not_finish() {
-    for result in ["skipped", "cancelled"] {
-        let entries = entries(&results(&[&format!("lane={result}")]));
-        assert_eq!(entries.len(), LANE_RULES.len() + 1);
-        for entry in &entries {
-            assert_eq!(entry["result"], "not_run", "lane={result}: {entry}");
-            assert_eq!(
-                entry["code"],
-                format!("starmap::lanes::{result}"),
-                "lane={result}: {entry}"
-            );
-        }
-    }
-}
-
-#[test]
-fn the_script_refuses_a_missing_repeated_or_unknown_job_or_result_and_admits_the_lane_once() {
-    for args in [
-        &[][..],
-        &["lane=success", "lane=success"][..],
-        &["lane=success", "advisories=success"][..],
-        &["advisories=success"][..],
-        &["lane=done"][..],
-        &["lane"][..],
-    ] {
-        let output = script(args);
-        assert_eq!(output.status.code(), Some(2), "{args:?}: {output:?}");
-        assert!(output.stdout.is_empty(), "{args:?}: {output:?}");
-        assert!(!output.stderr.is_empty(), "{args:?}: {output:?}");
-    }
-    for args in [&["lane=success"][..], &["lane=skipped"][..]] {
-        let output = script(args);
-        assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
-    }
 }
