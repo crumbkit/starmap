@@ -271,14 +271,14 @@ jobs:
     with:
       gate: true
 
-  # REPO-12: crumbkit/standards' file-size.yml fails a pull request that
-  # adds a source file over 400 lines, takes one past 400, or grows one
-  # already over 400. It downloads bin/file-size from the commit that
-  # standards/repo-standards.toml names, and the pin below is that same
-  # commit, so the two move together. A pull request is compared with its
-  # base, and a run on main compares the newest commit with its first
-  # parent. Its result on main is REPO-12's result in the report, so it is in
-  # the `needs` of `compliance`.
+  # REPO-12: crumbkit/standards' file-size.yml fails a pull request or a
+  # commit on main that adds a source file over 400 lines, takes one past
+  # 400, or grows one already over 400. It downloads bin/file-size from
+  # the commit that standards/repo-standards.toml names, and the pin below
+  # is that same commit, so the two move together. A pull request is
+  # compared with its base, and a run on main compares the newest commit
+  # with its first parent. Its result on main is REPO-12's result in the
+  # report, so it is in the `needs` of `compliance`.
   file-size:
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main'
     permissions:
