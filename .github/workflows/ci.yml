@@ -4,6 +4,7 @@
 # records it. The step names are the standards' step names, so a failure
 # reads the same in CI and in AGENTS.md. `compliance` uploads trew's report
 # of standards.toml from every run on main that is not a pull request.
+# `file-size` checks REPO-12 on each pull request and in each run on main.
 name: CI
 
 on:
@@ -233,15 +234,18 @@ jobs:
   # trew's report of standards.toml, which compliance-site's
   # `github-artifact` source reads as the artifact `compliance`. The
   # reusable workflow runs `trew validate`, `trew results from-jobs` with
-  # GitHub's `needs`, which gives each id of the `lane` job's `[[job]]` in
-  # standards.toml that job's result, and `trew report`. It runs after
-  # `lane` in every run on main that is not a pull request or the merge
-  # queue, whatever the lane's result, so a failing lane fails its rules and
-  # the suite on the page. compliance-site reads the newest finished run of
-  # ci.yml on main. Nothing waits for it, and it fails only when
-  # standards.toml, an index or the `needs` document is invalid.
+  # GitHub's `needs`, which gives each id of a job's `[[job]]` in
+  # standards.toml that job's result, and `trew report`. The `lane` job's
+  # entry judges the lane's rules and the suite `gates`, and the
+  # `file-size` job's entry judges REPO-12. It runs after `lane` and
+  # `file-size` in every run on main that is not a pull request or the
+  # merge queue, whatever their results, so a failing lane fails its rules
+  # and the suite on the page and a failing file-size fails REPO-12.
+  # compliance-site reads the newest finished run of ci.yml on main.
+  # Nothing waits for it, and it fails only when standards.toml, an index or
+  # the `needs` document is invalid.
   compliance:
-    needs: [lane]
+    needs: [lane, file-size]
     if: >-
       !cancelled()
       && github.event_name != 'pull_request'
@@ -267,14 +271,16 @@ jobs:
     with:
       gate: true
 
-  # REPO-12: crumbkit/standards' file-size.yml fails a pull request that
-  # adds a source file over 400 lines, takes one past 400, or grows one
-  # already over 400. It downloads bin/file-size from the commit that
-  # standards/repo-standards.toml names, and the pin below is that same
-  # commit, so the two move together. It compares a pull request with its
-  # base, so it runs on pull requests only.
+  # REPO-12: crumbkit/standards' file-size.yml fails a pull request or a
+  # commit on main that adds a source file over 400 lines, takes one past
+  # 400, or grows one already over 400. It downloads bin/file-size from
+  # the commit that standards/repo-standards.toml names, and the pin below
+  # is that same commit, so the two move together. A pull request is
+  # compared with its base, and a run on main compares the newest commit
+  # with its first parent. Its result on main is REPO-12's result in the
+  # report, so it is in the `needs` of `compliance`.
   file-size:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main'
     permissions:
       contents: read # The reusable workflow's actions/checkout reads the repository.
-    uses: crumbkit/standards/.github/workflows/file-size.yml@b32c7266a366e3a69cf931d0f392aa4d7ee71606
+    uses: crumbkit/standards/.github/workflows/file-size.yml@4a577b7c8d7c425816483fe03c642a2d406b474a
