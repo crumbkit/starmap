@@ -20,8 +20,8 @@ cite its rules by ID, such as KIT-2 or KIT-PROC-1.
 under [standards/](../../standards), which trew's `scripts/write-index`
 writes. The `compliance` job in ci.yml runs trew over it on main and
 uploads the report that the compliance page reads, with the lane's result
-for each rule that the lane checks and for the suite `gates` from
-[scripts/compliance-results.sh](../../scripts/compliance-results.sh).
+for each rule that the lane checks and for the suite `gates`, which the
+`lane` job's `[[job]]` in standards.toml lists.
 
 The pull-request lane in [ci.yml](../../.github/workflows/ci.yml) runs the
 checks that a tool can make, and `cargo xtask check` runs the drift checks
