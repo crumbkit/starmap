@@ -258,17 +258,26 @@ jobs:
       needs: ${{ toJSON(needs) }}
 
   # trew's gate on each pull request: the reusable workflow runs `trew
-  # validate` and `trew report --gate`, which fails when a rule is failing
-  # or cannot be read, such as an AGENTS.md over the 200 words of
-  # repo-standards' REPO-1. A rule with no results is stale, and stale
-  # rules pass. It uploads nothing. The ruleset of main requires it as
-  # `standards / compliance`.
+  # validate`, `trew results from-jobs` with GitHub's `needs` and `trew
+  # report --gate`, which fails when a rule is failing or cannot be read,
+  # such as an AGENTS.md over the 200 words of repo-standards' REPO-1. It
+  # uploads nothing. It waits for the jobs that `compliance` waits for and
+  # runs on each pull request unless the run is cancelled. A failed
+  # `file-size` job makes REPO-12 fail, and a cancelled or skipped one makes
+  # it unreadable, so either fails this job, and a failed `lane` fails it
+  # through the rules its `[[job]]` judges. The ruleset of main requires it
+  # as `standards / compliance`, so a failed `file-size` job blocks the
+  # merge.
   standards:
-    if: github.event_name == 'pull_request'
+    needs: [lane, file-size]
+    if: >-
+      !cancelled()
+      && github.event_name == 'pull_request'
     permissions:
       contents: read # The reusable workflow's actions/checkout reads the repository.
     uses: crumbkit/trew/.github/workflows/compliance.yml@16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
     with:
+      needs: ${{ toJSON(needs) }}
       gate: true
 
   # REPO-12: crumbkit/standards' file-size.yml fails a pull request or a
@@ -277,8 +286,8 @@ jobs:
   # the commit that standards/repo-standards.toml names, and the pin below
   # is that same commit, so the two move together. A pull request is
   # compared with its base, and a run on main compares the newest commit
-  # with its first parent. Its result on main is REPO-12's result in the
-  # report, so it is in the `needs` of `compliance`.
+  # with its first parent. Its result is REPO-12's result, so it is in the
+  # `needs` of `standards` and `compliance`.
   file-size:
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main'
     permissions:

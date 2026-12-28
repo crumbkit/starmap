@@ -1,7 +1,8 @@
 # starmap's standards, which trew reads to write the report that the
 # `compliance` job in .github/workflows/ci.yml uploads from every run of
 # ci.yml on main that is not a pull request. The `standards` job runs
-# `trew report --gate` on each pull request.
+# `trew report --gate` on each pull request, after the `lane` and
+# `file-size` jobs.
 # https://github.com/crumbkit/trew/blob/v0.9.0/docs/standards-toml.md
 # describes this file, the indexes and the suite.
 #
@@ -51,10 +52,10 @@ cases = ["lane"]
 # The `lane` job's clippy, tests and skill check judge every adopted rule
 # of crumbkit's standard but KIT-1 and KIT-3. Its repository step judges the
 # Rust standards' BASE-21, and its clippy judges BASE-5, BASE-24, BASE-50
-# and PROC-1. CI's `compliance` job passes GitHub's `needs` to trew, which
-# gives each id of a `[[job]]` below that job's result. A new job that
-# judges a rule gets a `[[job]]` here and a place in the `needs` of
-# `compliance`.
+# and PROC-1. CI's `standards` and `compliance` jobs pass GitHub's `needs`
+# to trew, which gives each id of a `[[job]]` below that job's result. A
+# new job that judges a rule gets a `[[job]]` here and a place in the
+# `needs` of `standards` and `compliance`.
 
 [[job]]
 name = "lane"
