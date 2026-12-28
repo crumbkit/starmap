@@ -743,7 +743,7 @@ fn ci_yml_runs_on_a_daily_schedule_and_the_lane_job_does_not_skip_it() {
 }
 
 #[test]
-fn the_lane_jobs_entry_judges_each_rule_that_the_lane_checks_and_the_case() {
+fn the_lane_and_file_size_jobs_entries_judge_their_rules_and_the_case() {
     let standards = document("standards.toml");
     let entries: Vec<(&str, Vec<&str>)> = tables(&standards, "job")
         .into_iter()
@@ -761,14 +761,18 @@ fn the_lane_jobs_entry_judges_each_rule_that_the_lane_checks_and_the_case() {
     judged.push(case.as_str());
     assert_eq!(
         entries,
-        [(GATE, judged)],
-        "standards.toml has one `[[job]]`, the `lane` job's, which judges the lane's rules \
-         and then the case of the suite `gates`"
+        [
+            (GATE, judged),
+            ("file-size", vec!["repo-standards/REPO-12"])
+        ],
+        "standards.toml has two `[[job]]` entries: the `lane` job's, which judges the lane's \
+         rules and then the case of the suite `gates`, and the `file-size` job's, which \
+         judges REPO-12"
     );
 }
 
 #[test]
-fn the_compliance_job_passes_the_lanes_result_to_trew_v0_9_0_on_main() {
+fn the_compliance_job_passes_the_lanes_and_file_sizes_results_to_trew_v0_9_0_on_main() {
     let ci = text(".github/workflows/ci.yml");
     let compliance = job(&ci, "compliance");
     assert!(
@@ -778,8 +782,8 @@ fn the_compliance_job_passes_the_lanes_result_to_trew_v0_9_0_on_main() {
         "the `compliance` job calls trew's compliance.yml at v0.9.0: {compliance}"
     );
     assert!(
-        compliance.contains("    needs: [lane]\n"),
-        "the `compliance` job runs after the `lane` job: {compliance}"
+        compliance.contains("    needs: [lane, file-size]\n"),
+        "the `compliance` job runs after the `lane` and `file-size` jobs: {compliance}"
     );
     for condition in [
         "!cancelled()",
@@ -884,11 +888,12 @@ fn repo_standards_toml_binds_the_rules_starmap_meets() {
 }
 
 /// REPO-12: the `file-size` job runs crumbkit/standards' file-size.yml on
-/// each pull request. The workflow downloads bin/file-size from the commit
-/// that standards/repo-standards.toml names, so the job pins file-size.yml
-/// at that same commit, and the index lists REPO-12.
+/// each pull request, in the merge queue and in each run on main. The
+/// workflow downloads bin/file-size from the commit that
+/// standards/repo-standards.toml names, so the job pins file-size.yml at
+/// that same commit, and the index lists REPO-12.
 #[test]
-fn the_file_size_job_runs_on_each_pull_request_at_the_index_commit() {
+fn the_file_size_job_runs_on_pull_requests_and_on_main_at_the_index_commit() {
     let index = document("standards/repo-standards.toml");
     let commit = string(index.as_table(), "commit");
     let rules = index
@@ -899,8 +904,11 @@ fn the_file_size_job_runs_on_each_pull_request_at_the_index_commit() {
     let ci = text(".github/workflows/ci.yml");
     let file_size = job(&ci, "file-size");
     assert!(
-        file_size.contains("    if: github.event_name == 'pull_request'\n"),
-        "the `file-size` job runs on pull requests: {file_size}"
+        file_size.contains(
+            "    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' \
+             || github.ref == 'refs/heads/main'\n"
+        ),
+        "the `file-size` job runs on pull requests, in the merge queue and on main: {file_size}"
     );
     assert!(
         file_size.contains(&format!(
