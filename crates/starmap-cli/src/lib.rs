@@ -7,10 +7,11 @@
 //! built binary. It is not an API for other crates, so each public item is
 //! hidden from the documentation and outside the semver promise.
 
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
+
 mod check;
 mod cli;
 mod clippy;
-mod clock;
 #[doc(hidden)]
 pub mod codes;
 mod diff;
@@ -71,7 +72,10 @@ where
         Verb::Explain(args) => {
             crumbkit::finish(output, explain::EXPLAIN, explain::explain(&args, vars))
         }
-        Verb::Diff(args) => crumbkit::finish(output, diff::DIFF, diff::diff(&args)),
+        Verb::Diff(args) => {
+            let json = output.is_json();
+            crumbkit::finish(output, diff::DIFF, diff::diff(&args, json))
+        }
         Verb::Run(args) => {
             #[expect(
                 clippy::disallowed_methods,

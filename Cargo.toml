@@ -11,7 +11,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.4.11"
+version = "0.4.12"
 edition = "2024"
 rust-version = "1.89"
 license = "MIT OR Apache-2.0"
@@ -77,14 +77,14 @@ snapbox = { version = "1.2.2", default-features = false }
 # starmap checks. Each entry gives a version beside the path, because
 # cargo-deny treats a path dependency without a version as a wildcard, and
 # the release pull request moves both versions with the workspace version.
-starmap = { version = "0.4.11", path = "crates/starmap" }
-starmap-derive = { version = "0.4.11", path = "crates/starmap-derive" }
-starmap-resolve = { version = "0.4.11", path = "crates/starmap-resolve" }
+starmap = { version = "0.4.12", path = "crates/starmap" }
+starmap-derive = { version = "0.4.12", path = "crates/starmap-derive" }
+starmap-resolve = { version = "0.4.12", path = "crates/starmap-resolve" }
 
 # crumbkit-starmap gives a crumbkit tool that derives `starmap::Env` the
 # built-in `self environment list`, and starmap-cli shares its row type so
 # that `starmap explain` and the built-in print the same columns.
-crumbkit-starmap = { version = "0.4.11", path = "crates/crumbkit-starmap" }
+crumbkit-starmap = { version = "0.4.12", path = "crates/crumbkit-starmap" }
 
 # syn, quote and proc-macro2 build starmap-derive, the `Env` and
 # `Enumeration` derives behind starmap's `derive` feature. The entries enable
@@ -101,12 +101,18 @@ trybuild = "1.0.122"
 # (the cli profile of the Rust standards): `parse` and `finish`, documents,
 # failures with codes and next steps, and the help guide. The workspace entry
 # enables no feature, and starmap-cli enables the ones it uses.
-crumbkit = { version = "0.9.0", default-features = false }
+crumbkit = { version = "0.9.4", default-features = false }
 
 # crumbkit-child hands the terminal to the program that `starmap run`
 # starts: the child reads and writes the terminal, Ctrl-C reaches only the
 # child, and the command returns the child's exit code.
-crumbkit-child = "0.9.0"
+crumbkit-child = "0.9.4"
+
+# crumbkit-clock reads the monotonic clock and the wall clock for
+# starmap-resolve and the `starmap` command, which start their deadlines
+# from it (BASE-5 of the Rust standards). It depends on nothing beyond std
+# and on no other crumbkit crate.
+crumbkit-clock = "0.9.4"
 
 # rpassword reads a secret that `starmap run` asks a person for from the
 # terminal with echo turned off, so the value never shows on screen.
@@ -116,21 +122,26 @@ rpassword = "7.5.4"
 # `starmap agent start` for starmap-resolve, with a byte limit on each
 # output stream and a deadline, and kills the child's process group when it
 # stops it (ADR-0004). starmap-cli enables its `forward` feature.
-crumbkit-process = "0.9.0"
+crumbkit-process = "0.9.4"
+
+# crumbkit-durable writes the files of the `starmap` command whole or not
+# at all, reads a file only up to a size limit, and makes the agent's
+# private socket directory, which only its owner can use.
+crumbkit-durable = "0.9.4"
 
 # crumbkit-usage keeps the `starmap` command's local usage log and adds
 # `self usage`, `self figures list`, `self runs list` and `self runs export`
 # (crumbkit's KIT-8, KIT-USE-1 and KIT-USE-2).
-crumbkit-usage = "0.9.0"
+crumbkit-usage = "0.9.4"
 
 # crumbkit-skills gives the `starmap` command `skills install`, `skills check`
 # and `skills print`, which install the agent skill that starmap embeds into
 # the agent skills directories and check the installed copies.
-crumbkit-skills = "0.9.0"
+crumbkit-skills = "0.9.4"
 
 # crumbkit-test checks the `starmap` command against crumbkit's conventions
 # (CLI-6). Only tests use it.
-crumbkit-test = "0.9.0"
+crumbkit-test = "0.9.4"
 
 # miette describes a spec problem as a diagnostic whose labels point into
 # starmap.toml, which crumbkit's `miette` feature prints with an excerpt of
@@ -209,3 +220,16 @@ must_use_candidate = "deny"              # LIB-3
 # defaults.
 [profile.release]
 overflow-checks = true
+
+# BASE-59 of crumbkit/rust-standards: development and test builds keep line
+# tables for the workspace's own code and no debug information for
+# dependencies, which makes test builds faster and target/ smaller. A debugger
+# then shows files and lines but no local variables, and
+# `cargo build --config 'profile.dev.debug=true'` builds once with them. The
+# lane's `debug profile` step fails when either key differs here, in
+# `[profile.test]` or in a Cargo config file.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

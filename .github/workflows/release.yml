@@ -1,7 +1,8 @@
 # The release lane, which the map's `lanes` decision records. On each push to
 # main, release-plz opens or updates the release pull request, and publishes
 # to crates.io every version that crates.io does not have yet, after the
-# advisories check passes (BASE-29). binaries.yml then attaches the
+# advisories check passes (BASE-29) and the shapes check finds the frozen
+# copies of the released schemas up to date. binaries.yml then attaches the
 # `starmap` binaries to the release's GitHub release. release-plz.toml says
 # which crates it releases. Every job runs only in this repository, so a push
 # to a fork's main does nothing, and only while the repository variable
@@ -37,18 +38,41 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: cargo-deny@0.20.2
           fallback: none
       - name: advisories
         run: cargo deny --locked check advisories
 
+  # This job stops a release whose frozen copies of the released schemas are
+  # out of date (release-plz.toml). It repeats the freeze that a person ran
+  # before merging the release pull request, and fails when that changes a
+  # file or finds a break that no entry lists. It does nothing when the
+  # workspace's version has its tag, because then no release is due. It is a
+  # job of its own, so the tests never run beside publish's permissions.
+  shapes:
+    if: github.repository == 'crumbkit/starmap' && vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history holds the release tags.
+          fetch-depth: 0
+          persist-credentials: false
+      # rustup installs the toolchain that rust-toolchain.toml pins.
+      - run: rustup toolchain install
+      - name: frozen copies of the released schemas
+        run: .github/scripts/released-shapes.sh
+
   # This job publishes the versions that the merged release pull request set,
   # tags the release and creates its GitHub release. It has no concurrency
   # group, because a newer push to main would cancel a publish halfway.
   publish:
-    needs: advisories
+    needs: [advisories, shapes]
     if: github.repository == 'crumbkit/starmap' && vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -149,16 +173,18 @@ jobs:
           sha256sum --check --strict <<< "$RELEASE_PLZ_SHA256  $archive"
           tar -xzf "$archive" -C "$RUNNER_TEMP" release-plz
       # release-plz skips the semver check when cargo-semver-checks is missing.
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: cargo-semver-checks@0.52.0
           fallback: none
       # The token can write only this repository's contents and pull
-      # requests, and the action revokes it when the job ends.
+      # requests, and the action revokes it when the job ends. The App's
+      # client ID is public, so it is a variable. secrets.toml points to the
+      # record of the private key.
       - id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write

@@ -21,9 +21,10 @@
 //! `starmap::<area>::<name>`, such as `starmap::agent::off`, which a host
 //! prints as it is.
 
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
+
 #[cfg(all(feature = "agent", any(target_os = "macos", target_os = "linux")))]
 pub mod agent;
-mod clock;
 #[cfg(feature = "keychain")]
 mod keychain;
 #[cfg(feature = "one-password")]

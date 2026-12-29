@@ -40,6 +40,8 @@
 //! value in, and the `load` that the derive generates in the application
 //! crate reads the process environment.
 
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
+
 use std::error::Error;
 use std::ffi::OsString;
 use std::fmt;

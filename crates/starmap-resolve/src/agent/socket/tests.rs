@@ -1,8 +1,3 @@
-#![expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
-)]
-
 use std::fs::{self, DirBuilder};
 use std::os::unix::fs::{DirBuilderExt as _, PermissionsExt as _};
 use std::path::Path;
@@ -104,6 +99,18 @@ fn a_starmap_agent_directory_with_another_mode_or_a_file_in_its_place_is_unsafe(
     );
     fs::remove_dir(&directory).unwrap();
     fs::write(&directory, "").unwrap();
+    assert_eq!(
+        code(AgentSocket::in_parent(parent.path(), uid())),
+        "starmap::agent::unsafe_directory"
+    );
+}
+
+#[test]
+fn a_starmap_agent_symbolic_link_to_a_private_directory_is_unsafe() {
+    let parent = parent();
+    let real = parent.path().join("real");
+    DirBuilder::new().mode(0o700).create(&real).unwrap();
+    std::os::unix::fs::symlink(&real, parent.path().join("starmap-agent")).unwrap();
     assert_eq!(
         code(AgentSocket::in_parent(parent.path(), uid())),
         "starmap::agent::unsafe_directory"

@@ -877,7 +877,8 @@ and a setting that only the file above holds no longer applies to the
 crate.
 
 `starmap init` adds each missing entry after the entries that a file
-lists, and keeps the file's other entries, comments, layout and mode. It
+lists, and keeps the file's other entries, comments and layout, and its
+mode when the file is the user's own with one link. It
 writes through a symbolic link to the file that the link names, and its
 messages name that file. When no directory has a file, init writes
 `clippy.toml` beside the spec when the spec's directory is the crate's

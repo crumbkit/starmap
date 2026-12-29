@@ -129,23 +129,14 @@ pub(crate) fn locate(path: &Path) -> Result<Located, SpecFailure> {
 /// too large without being parsed (BASE-34).
 fn read(path: &Path) -> Result<Vec<u8>, SpecFailure> {
     let file = path.display().to_string();
-    let bytes = files::read_capped(path, Spec::MAX_BYTES + 1).map_err(|error| {
-        if error.kind() == io::ErrorKind::NotFound {
-            SpecFailure::NotFound {
-                file: file.clone(),
-                pointer: None,
-            }
-        } else {
-            SpecFailure::Unreadable {
-                file: file.clone(),
-                error,
-            }
-        }
-    })?;
-    if bytes.len() > Spec::MAX_BYTES {
-        return Err(SpecFailure::TooLarge { file });
-    }
-    Ok(bytes)
+    files::read_capped(path, Spec::MAX_BYTES).map_err(move |error| match error.kind() {
+        io::ErrorKind::NotFound => SpecFailure::NotFound {
+            file,
+            pointer: None,
+        },
+        io::ErrorKind::FileTooLarge => SpecFailure::TooLarge { file },
+        _ => SpecFailure::Unreadable { file, error },
+    })
 }
 
 /// Returns `bytes`, the text of the file that `file` names, as text.

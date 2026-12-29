@@ -5,10 +5,7 @@
 // clippy allows `unwrap` only in code under `cfg(test)`, and an integration
 // test's helper functions are not under it without this attribute.
 #![cfg(test)]
-#![expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
-)]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::path::Path;

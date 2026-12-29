@@ -321,7 +321,9 @@ pub(crate) enum Verb {
     /// revision's spec.
     ///
     /// diff compares the spec with the file at the same path in the
-    /// revision. A revision without the file counts as an empty spec.
+    /// revision. A revision without the file counts as an empty spec. Text
+    /// lists the first changes that fit on one screen; pass --all to print
+    /// every change.
     Diff(DiffArgs),
     /// Run a program with the environment that starmap.toml declares.
     ///
@@ -527,17 +529,8 @@ pub(crate) struct ExplainArgs {
     pub(crate) file: SpecFile,
 }
 
-/// The arguments of `starmap diff`.
-#[derive(Debug, Args)]
-pub(crate) struct DiffArgs {
-    /// The git revision to compare with, such as main or HEAD~3
-    #[arg(value_name = "REVISION", value_parser = NonEmptyStringValueParser::new())]
-    pub(crate) revision: String,
-
-    /// The file that holds the spec.
-    #[command(flatten)]
-    pub(crate) file: SpecFile,
-}
+/// The arguments of `starmap diff`, which live beside the command.
+pub(crate) use crate::diff::args::DiffArgs;
 
 /// The arguments of `starmap run`.
 #[derive(Debug, Args)]

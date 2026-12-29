@@ -56,10 +56,6 @@ fn environment(pairs: &[(&str, &str)]) -> Environment {
 }
 
 /// Returns a command that the tests configure and never start.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the tests read the command's environment and never start it"
-)]
 fn command() -> Command {
     Command::new("child")
 }

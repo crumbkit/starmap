@@ -2,11 +2,6 @@
 //! resolver and a fake person, so no test needs 1Password, a Keychain or a
 //! terminal.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
-)]
-
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -168,10 +163,6 @@ impl Resolver for FakeResolver {
             .ok_or(SecretError::NotFound)
     }
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the fake keeps the text of a saved secret so a later lookup returns it"
-    )]
     fn save(
         &self,
         lookup: Lookup<'_>,
@@ -251,10 +242,6 @@ fn value(ready: &Ready, variable: &str) -> Option<String> {
 }
 
 /// Returns the withheld value of `variable`.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the tests check the text of a resolved secret"
-)]
 fn secret(ready: &Ready, variable: &str) -> Option<String> {
     ready
         .environment

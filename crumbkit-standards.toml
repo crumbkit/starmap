@@ -7,20 +7,21 @@
 # crates/starmap-cli checks.
 
 schema = "crumbkit/adoption/v1"
-standards = { version = "0.9.0", commit = "1227473298dc32eeee2e0d7819ff1fe0c5f4279c" }
+standards = { version = "0.9.4", commit = "71dd22c69a34000044c610d5126c9ac0aedefda2" }
 
 # crates/starmap-cli/Cargo.toml and crates/crumbkit-starmap/Cargo.toml
 # name crumbkit, crates/starmap-cli/Cargo.toml and
-# crates/starmap-resolve/Cargo.toml name crumbkit-process, and
-# crates/starmap-cli/Cargo.toml names crumbkit-skills and crumbkit-usage,
-# and crumbkit-test as a dev-dependency, which the crumbkit profile covers.
-# crumbkit-child has no profile, and no package names crumbkit-durable,
-# which crumbkit, crumbkit-skills and crumbkit-usage bring in (KIT-7).
-profiles = ["crumbkit", "crumbkit-process", "crumbkit-skills", "crumbkit-usage"]
+# crates/starmap-resolve/Cargo.toml name crumbkit-durable and
+# crumbkit-process, and crates/starmap-cli/Cargo.toml names crumbkit-skills
+# and crumbkit-usage, and crumbkit-test as a dev-dependency, which the
+# crumbkit profile covers. crumbkit-child, and crumbkit-clock, which
+# crates/starmap-cli/Cargo.toml and crates/starmap-resolve/Cargo.toml
+# name, have no profile (KIT-7).
+profiles = ["crumbkit", "crumbkit-durable", "crumbkit-process", "crumbkit-skills", "crumbkit-usage"]
 
 # One binding for each rule of the adopted profiles, so `trew report` lists
 # each rule with where starmap meets it. CI's `lane` job judges every rule
-# but KIT-1 and KIT-3 through scripts/compliance-results.sh, and a review
+# but KIT-1 and KIT-3 through its `[[job]]` in standards.toml, and a review
 # in standards.toml judges those two. starmap's convention suite skips no
 # crumbkit-test check; its opt-outs are Allow and Unprovoked entries with
 # reasons.
@@ -48,9 +49,12 @@ note = "Each failure derives or implements crumbkit's Failure, and codes.rs and 
 
 [[binding]]
 rule = "KIT-4"
-owners = ["crates/starmap-cli/tests/golden/schemas"]
-checks = ["check_schema_goldens, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs"]
-note = "Each document's schema is pinned in a golden file under crates/starmap-cli/tests/golden/schemas."
+owners = ["crates/starmap-cli/tests/golden/schemas", "crates/starmap-cli/tests/released"]
+checks = [
+  "check_schema_goldens, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs",
+  "check_released_shapes, through crumbkit_test::conventions! in crates/starmap-cli/tests/conventions.rs, and the `shapes` job in .github/workflows/release.yml, which stops a release whose frozen copies are out of date",
+]
+note = "Each document's schema is pinned in a golden file under crates/starmap-cli/tests/golden/schemas. crates/starmap-cli/tests/released holds the schema that the last release published for each document, and check_released_shapes compares each with the schema the code generates."
 
 [[binding]]
 rule = "KIT-5"
@@ -68,7 +72,7 @@ note = "One Suite holds every check's inputs, and each opt-out is an Allow or an
 rule = "KIT-7"
 owners = ["crumbkit-standards.toml", "crates/starmap-cli/Cargo.toml", "crates/starmap-resolve/Cargo.toml", "crates/crumbkit-starmap/Cargo.toml"]
 checks = ["crates/starmap-cli/tests/standards.rs compares `profiles` with the crumbkit crates with a profile that `cargo metadata --format-version 1 --no-deps` lists as normal or build dependencies, and requires a binding for each rule of the adopted profiles"]
-note = "profiles names crumbkit, crumbkit-process, crumbkit-skills and crumbkit-usage, the crumbkit crates with a profile that starmap's packages name."
+note = "profiles names crumbkit, crumbkit-durable, crumbkit-process, crumbkit-skills and crumbkit-usage, the crumbkit crates with a profile that starmap's packages name."
 
 [[binding]]
 rule = "KIT-8"
@@ -83,10 +87,22 @@ checks = ["check_process_starts, through crumbkit_test::conventions! in crates/s
 note = "git.rs gives each git run a deadline, and run/child.rs starts the program that `starmap run` runs through crumbkit_child::hand_over. starmap-resolve's process.rs also gives each run a deadline, though the check does not read that package. xtask's git run has no deadline, as the KIT-PROC-1 exception below says, and the check does not read xtask either."
 
 [[binding]]
+rule = "KIT-DUR-1"
+owners = ["crates/starmap-cli/src/files.rs", "clippy.toml"]
+checks = ["the KIT-DUR-1 entries of clippy.toml: std::fs::rename, std::fs::copy and std::fs::hard_link"]
+note = "files.rs replaces a file through crumbkit_durable::write_atomically and creates one through crumbkit_durable::create_atomically. No other starmap code renames, copies or links a file."
+
+[[binding]]
+rule = "KIT-DUR-2"
+owners = ["clippy.toml"]
+checks = ["the KIT-DUR-2 entries of clippy.toml: std::fs::File::lock, try_lock, lock_shared and try_lock_shared"]
+note = "starmap takes no file lock, and clippy.toml refuses one outside crumbkit_durable::PathLock."
+
+[[binding]]
 rule = "KIT-PROC-1"
 owners = ["crates/starmap-resolve/src/process.rs", "crates/starmap-cli/src/git.rs", "crates/starmap-cli/src/run/child.rs"]
 checks = ["the PROC-1 entries of clippy.toml, which cover the KIT-PROC-1 entries and also refuse std::process::Command::new outside the process owners"]
-note = "process.rs runs `op read`, `op inject`, `getconf` and `starmap agent start`, and git.rs runs git for `starmap diff`, each through crumbkit_process::run with a deadline and bounded output. run/child.rs builds the command of the program that `starmap run` starts, which crumbkit_child::hand_over starts. The tests that run a built binary or a fake program carry #[expect] with a reason. xtask's git run starts otherwise, as the exception below says."
+note = "process.rs runs `op read`, `op inject`, `getconf` and `starmap agent start` through crumbkit_process::run, and git.rs runs git for `starmap diff` through crumbkit_process::Git, each with a deadline and bounded output. run/child.rs builds the command of the program that `starmap run` starts, which crumbkit_child::hand_over starts. The tests that run a built binary or a fake program call Command::new under their crate root's `#![cfg_attr(test, allow(clippy::disallowed_methods, ..))]`. xtask's git run starts otherwise, as the exception below says."
 
 [[binding]]
 rule = "KIT-USE-1"

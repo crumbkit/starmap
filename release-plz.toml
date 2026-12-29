@@ -9,13 +9,14 @@
 # no job until step 6 sets the RELEASE_ENABLED variable, so a merge to main
 # publishes nothing before the owner publishes 0.1.0 by hand in step 4.
 #
-# 1. Create a GitHub App for release pull requests, in the crumbkit
-#    organisation's settings under Developer settings, GitHub Apps. Give it
+# 1. Install the organisation's release App, crumbkit-release, on
+#    crumbkit/starmap, with no new App and no new private key. The App has
 #    the repository permissions Contents: Read and write and Pull requests:
-#    Read and write, and no webhook. Install it on crumbkit/starmap only.
-#    Generate a private key, and add two repository secrets: the App's
-#    client ID as RELEASE_APP_CLIENT_ID, and the private key as
-#    RELEASE_APP_PRIVATE_KEY.
+#    Read and write, and no webhook. release.yml reads the App's client ID
+#    from the organisation variable RELEASE_APP_CLIENT_ID and its private
+#    key from the organisation secret RELEASE_APP_PRIVATE_KEY, whose record
+#    is in crumbkit/crumbkit's secrets.toml. Give crumbkit/starmap access to
+#    both, and make no repository copy of either value.
 # 2. In the repository's settings, create the environment `crates-io` and
 #    limit its deployment branches to main.
 # 3. The 0.1.0 pull request sets `version = "0.1.0"` in `[workspace.package]`
@@ -37,12 +38,17 @@
 #    Variables, add the repository variable RELEASE_ENABLED with the value
 #    `true`.
 #
-# Before the owner merges a release pull request, the pull request's branch
-# runs `RELEASED_SHAPES=freeze cargo test -p starmap-cli --all-features
-# released` and commits the files that it changes under
-# crates/starmap-cli/tests/released. The released shape check of
-# crates/starmap-cli/tests/conventions.rs then compares each later schema
-# with the schema of that release (crumbkit's KIT-4).
+# Before the owner merges a release pull request, a person runs
+# `RELEASED_SHAPES=freeze cargo test -p starmap-cli --all-features released`
+# on a branch from main and merges the files that it changes under
+# crates/starmap-cli/tests/released in a pull request of its own, because
+# release-plz rewrites the release pull request's branch on each push to
+# main. The released shape check of crates/starmap-cli/tests/conventions.rs
+# then compares each later schema with the schema of that release
+# (crumbkit's KIT-4). The `shapes` job of release.yml repeats the freeze when
+# the workspace's version has no tag, and stops the release when that
+# changes a file. Merging the freeze then lets the next push to main publish
+# the release.
 
 [workspace]
 # Only starmap updates the changelog and tags the release, because the five
@@ -55,7 +61,14 @@ git_release_enable = false
 # release-plz inserts the body below right after that heading, so the
 # release pull request moves the hand-written entries under the new
 # version's heading and adds no entries generated from commit messages.
+#
+# `trim = false` keeps the newline at the end of the `## [Unreleased]` line
+# and at the end of the body, so release-plz writes `## [Unreleased]`, a
+# blank line, the new heading, and then the text that followed
+# `## [Unreleased]`. Leave a blank line after `## [Unreleased]` before the
+# first entry, so the new heading is followed by a blank line too.
 [changelog]
+trim = false
 body = """
 ## [{{ version }}]{%- if release_link -%}({{ release_link }}){% endif %} - {{ timestamp | date(format="%Y-%m-%d") }}
 """

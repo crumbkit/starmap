@@ -1,11 +1,6 @@
 //! Tests for resolving a spec's variables, with fake providers and
 //! resolvers.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
-)]
-
 use std::cell::RefCell;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -129,10 +124,6 @@ fn places() -> Places {
 
 /// Returns the value bound to `variable` as text: `plain:<value>`,
 /// `secret:<value>` or `not unicode`.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the tests check the text that a resolved secret holds"
-)]
 fn bound(resolution: &Resolution, variable: &str) -> Option<String> {
     match resolution.bindings.get(&name(variable))? {
         Bound::Plain(raw) => Some(format!("plain:{}", raw.to_string_lossy())),
@@ -288,11 +279,6 @@ impl Provider for PlainProvider {
 }
 
 /// Returns once `deadline` has passed.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "BASE-11: the deadline passing is the event this fake waits for, and the \
-              resolution's Instant deadline has no clock owner to sleep in"
-)]
 fn wait_out(deadline: Instant) {
     while Instant::now() < deadline {
         std::thread::sleep(deadline.saturating_duration_since(Instant::now()));

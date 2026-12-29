@@ -1,7 +1,8 @@
 # starmap's standards, which trew reads to write the report that the
 # `compliance` job in .github/workflows/ci.yml uploads from every run of
 # ci.yml on main that is not a pull request. The `standards` job runs
-# `trew report --gate` on each pull request.
+# `trew report --gate` on each pull request, after the `lane` and
+# `file-size` jobs.
 # https://github.com/crumbkit/trew/blob/v0.9.0/docs/standards-toml.md
 # describes this file, the indexes and the suite.
 #
@@ -10,7 +11,7 @@
 # profiles from the index, with its concern group, its profile and the
 # version pins. The map's commit and the index move together, in a
 # standards upgrade.
-schema = "trew/standards/v2"
+schema = "trew/standards/v3"
 repository = "crumbkit/starmap"
 set = "crumbkit/standards"
 
@@ -27,7 +28,10 @@ index = "standards/rust-standards.toml"
 file = "crumbkit-standards.toml"
 index = "standards/crumbkit.toml"
 
-# repo-standards, whose REPO-1 holds each AGENTS.md to 200 words.
+# repo-standards, whose REPO-1 holds each AGENTS.md to 200 words, whose
+# REPO-10 and REPO-11 need a record in secrets.toml for each secret, and
+# whose REPO-12 fails a pull request or a commit on main that grows a
+# source file past 400 lines.
 # standards/repo-standards.toml is its index, which trew's
 # scripts/write-index writes from crumbkit/standards at the commit the
 # index names.
@@ -36,25 +40,59 @@ file = "repo-standards.toml"
 index = "standards/repo-standards.toml"
 
 # The job that the ruleset of main requires, as one result, which the report
-# counts in the concern group Tests. CI's `results` job gives the case the
-# `lane` job's result through scripts/compliance-results.sh. The job runs on
-# every run of ci.yml on main, the daily schedule included, because a skipped
-# job would leave the suite with no run.
+# counts in the concern group Tests. The `lane` job's `[[job]]` below gives
+# the case that job's result. The job runs on every run of ci.yml on main,
+# the daily schedule included, because a skipped job would leave the suite
+# with no run.
 [[suite]]
 name = "gates"
 groups = ["testing"]
 cases = ["lane"]
 
-# The `lane` job's clippy, tests and skill check judge KIT-2, KIT-4, KIT-5,
-# KIT-6, KIT-7, KIT-8, KIT-9, KIT-PROC-1, KIT-SKILL-1, KIT-USE-1 and KIT-USE-2. Its repository step judges the
+# The `lane` job's clippy, tests and skill check judge every adopted rule
+# of crumbkit's standard but KIT-1 and KIT-3. Its repository step judges the
 # Rust standards' BASE-21, and its clippy judges BASE-5, BASE-24, BASE-50
-# and PROC-1. CI's `results` job gives each of them the `lane` job's result
-# through scripts/compliance-results.sh. No lane checks KIT-1 and KIT-3 in
-# full, so each has a review here: the review of the pull request that
-# adopted crumbkit 0.6.5's standard checked each against starmap's code. A
-# row turns stale after 90 days; nothing in starmap asks for a new review
-# sooner, so a change to one of these rules or to the code it binds needs
-# one by hand.
+# and PROC-1. CI's `standards` and `compliance` jobs pass GitHub's `needs`
+# to trew, which gives each id of a `[[job]]` below that job's result. A
+# new job that judges a rule gets a `[[job]]` here and a place in the
+# `needs` of `standards` and `compliance`.
+
+[[job]]
+name = "lane"
+judges = [
+  "crumbkit/KIT-2",
+  "crumbkit/KIT-4",
+  "crumbkit/KIT-5",
+  "crumbkit/KIT-6",
+  "crumbkit/KIT-7",
+  "crumbkit/KIT-8",
+  "crumbkit/KIT-9",
+  "crumbkit/KIT-DUR-1",
+  "crumbkit/KIT-DUR-2",
+  "crumbkit/KIT-PROC-1",
+  "crumbkit/KIT-SKILL-1",
+  "crumbkit/KIT-USE-1",
+  "crumbkit/KIT-USE-2",
+  "rust-standards/BASE-5",
+  "rust-standards/BASE-21",
+  "rust-standards/BASE-24",
+  "rust-standards/BASE-50",
+  "rust-standards/PROC-1",
+  "gates/lane",
+]
+
+# The `file-size` job gives REPO-12 its result. It runs on each pull request
+# and in each run on main, where it compares the newest commit with its
+# first parent.
+[[job]]
+name = "file-size"
+judges = ["repo-standards/REPO-12"]
+
+# No lane checks KIT-1 and KIT-3 in full, so each has a review here: the
+# review of the pull request that adopted crumbkit 0.6.5's standard checked
+# each against starmap's code. A row turns stale after 90 days; nothing in
+# starmap asks for a new review sooner, so a change to one of these rules or
+# to the code it binds needs one by hand.
 
 [[review]]
 rule = "crumbkit/KIT-1"
@@ -65,3 +103,14 @@ on = 2026-12-05
 rule = "crumbkit/KIT-3"
 by = "the review report of the pull request that adopted crumbkit 0.6.5's standard"
 on = 2026-12-05
+
+# The index of repo-standards was written again for REPO-10 and REPO-11,
+# which brought in REPO-2 to REPO-9. repo-standards.toml binds REPO-2,
+# REPO-3 and REPO-4, which starmap meets. trew 0.9.0 reports that starmap
+# does not meet REPO-7, so it is an opt-out until the work that adopts
+# REPO-2 to REPO-9 in crumbkit and starmap lands. REPO-5, REPO-6, REPO-8
+# and REPO-9 stay unbound until then, because trew does not measure them.
+
+[[opt_out]]
+rule = "repo-standards/REPO-7"
+reason = "starmap has no DOCS.md yet. The work that adopts REPO-2 to REPO-9 in crumbkit and starmap adds the docs tree and removes this opt-out."

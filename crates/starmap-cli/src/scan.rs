@@ -283,11 +283,11 @@ fn scan_dir(src: &Path, presence: Presence) -> Result<Scanned, SourceFailure> {
         if !scanned.rust.iter().any(|found| found == dir) {
             scanned.rust.push(dir.to_path_buf());
         }
-        let bytes = files::read_capped(&path, MAX_SOURCE_BYTES + 1)
-            .map_err(|error| SourceFailure::new(&path, format!("cannot be read: {error}")))?;
-        if bytes.len() > MAX_SOURCE_BYTES {
-            return Err(SourceFailure::too_large(&path));
-        }
+        let bytes =
+            files::read_capped(&path, MAX_SOURCE_BYTES).map_err(|error| match error.kind() {
+                io::ErrorKind::FileTooLarge => SourceFailure::too_large(&path),
+                _ => SourceFailure::new(&path, format!("cannot be read: {error}")),
+            })?;
         let text = String::from_utf8(bytes)
             .map_err(|_| SourceFailure::new(&path, "is not UTF-8 text".to_owned()))?;
         let lines = lines_of_reads(&text).map_err(|error| {

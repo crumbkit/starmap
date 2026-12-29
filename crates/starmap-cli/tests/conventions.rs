@@ -113,6 +113,16 @@ const ALLOW: &[Allow] = &[
         &["--only-declared", "--", "cargo", "test"],
         RUN_RESOLVES,
     ),
+    Allow::new(
+        Rule::OneScreen,
+        "init",
+        "init runs once for each spec file and lists each guess that the person must confirm, and a second run would refuse because the file exists.",
+    ),
+    Allow::new(
+        Rule::OneScreen,
+        "explain",
+        "explain prints one row for each variable asked about, and a terminal fits each row on one line by cutting the widest column.",
+    ),
     Allow::untwinned(
         DASH_REVISION,
         "Every revision that diff accepts needs a git repository, and the example directory is not one, so tests/diff.rs pins an accepted revision there.",
@@ -354,15 +364,6 @@ const STARTS: &[Failing<'static>] = &[
         codes::CLIPPY_INVALID,
         &["init", "--clippy", "--spec", "clippy-invalid/starmap.toml"],
     ),
-    source(
-        codes::CLIPPY_UNWRITABLE,
-        &[
-            "init",
-            "--clippy",
-            "--spec",
-            "clippy-unwritable/starmap.toml",
-        ],
-    ),
     verify(
         codes::VARIABLE_MISSING,
         &["verify", "--env-file", ".env.missing"],
@@ -430,6 +431,10 @@ const UNPROVOKED: &[Unprovoked<'_>] = &[
     Unprovoked::new(
         codes::SPEC_TOO_LARGE,
         "Only a file over 256 KiB provokes it, which is too large to keep as a fixture, so tests/spec.rs writes one and checks the failure.",
+    ),
+    Unprovoked::new(
+        codes::CLIPPY_UNWRITABLE,
+        "Only a clippy.toml in a directory that starmap cannot write provokes it, and git keeps no directory's permissions in a fixture, so tests/init.rs makes such a directory and checks the failure.",
     ),
     Unprovoked::new(codes::REVISION_NO_REPOSITORY, DIFF_NEEDS_GIT),
     Unprovoked::new(
@@ -526,18 +531,17 @@ const PAIRS: &[Twin<'static>] = &[
     Twin::new(STARTS[36], VALID_SOURCE),
     Twin::new(STARTS[37], &["check", "--spec", "starmap.toml"]),
     Twin::new(STARTS[38], VALID_BAN),
-    Twin::new(STARTS[39], VALID_BAN),
+    Twin::new(STARTS[39], VALID_ENV),
     Twin::new(STARTS[40], VALID_ENV),
     Twin::new(STARTS[41], VALID_ENV),
     Twin::new(STARTS[42], VALID_ENV),
     Twin::new(STARTS[43], VALID_ENV),
-    Twin::new(STARTS[44], VALID_ENV),
     Twin::new(
-        STARTS[45],
+        STARTS[44],
         &["verify", "--env-file", ".env.local", "--mode", "local"],
     ),
     Twin::new(
-        STARTS[46],
+        STARTS[45],
         &[
             "verify",
             "--env-file",
@@ -546,9 +550,9 @@ const PAIRS: &[Twin<'static>] = &[
             "starmap.toml",
         ],
     ),
+    Twin::new(STARTS[46], VALID_GROUPS),
     Twin::new(STARTS[47], VALID_GROUPS),
-    Twin::new(STARTS[48], VALID_GROUPS),
-    Twin::new(STARTS[49], VALID),
+    Twin::new(STARTS[48], VALID),
 ];
 
 /// The settings of the twin check.

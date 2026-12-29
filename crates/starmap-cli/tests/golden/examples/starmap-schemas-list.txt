@@ -1,20 +1,19 @@
-ID                             KIND    FORM      DESCRIPTION
-starmap/failure/v1             output  document  The document that a command prints on standard output when it fails with --json.
-starmap/init/v1                output  document  Each variable that src reads, with the guesses that init writes to the spec.
-starmap/check/v1               output  document  A spec that follows every rule of the file: its path, digest, number of variables, the reads in src and the mode.
-starmap/verify/v1              output  document  An env file checked against a spec: both paths, the spec's digest and number of variables, the mode, and the names that the spec does not declare or the numbers of the lines that hold them.
-starmap/explain/v1             output  document  Each variable that a spec declares, with its rules and the value it has in this shell.
-starmap/diff/v1                output  document  Each variable that was added, changed or removed between a git revision's spec and the spec in the working tree.
-starmap/commands-list/v1       output  document  One branch of the tool's commands with their arguments, examples and columns.
-starmap/schemas-list/v1        output  document  The JSON documents that the tool prints, with a description of each.
-starmap/schemas-show/v1        output  document  The JSON Schema of each document id given.
-starmap/self-usage/v1          output  document  The patterns in the usage log where callers waste effort, and a summary of the runs read.
-starmap/self-figures-list/v1   output  document  The figures of each command in the usage log, and a summary of the runs read.
-starmap/self-runs-list/v1      output  document  Each run in the usage log, grouped by session and in order within each session, and a summary of the runs read.
-starmap/self-runs-export/v1    output  stream    Each record of the usage log after a run, oldest first, as the log stores it.
-starmap/skills-install/v1      output  document  What install did with each skill in each skills directory: written, unchanged, skipped or failed.
-starmap/skills-check/v1        output  document  Whether each skills directory holds each skill that the binary embeds: current, linked, missing, differs or unreadable.
-starmap/skills-print/v1        output  document  One agent skill of the tool: the tool's name and version, the skill's name, the text of its SKILL.md and the names of its other files.
-starmap/completion-install/v1  output  document  What install did with the shell's completion file: written, unchanged, skipped or failed.
-starmap/completion-check/v1    output  document  Whether the shell's completion file holds the script that install writes: current, linked, missing, differs or unreadable.
-starmap/completion-print/v1    output  document  The shell's registration script for the tool's completion.
+starmap/failure/v1
+starmap/init/v1
+starmap/check/v1
+starmap/verify/v1
+starmap/explain/v1
+starmap/diff/v2
+starmap/commands-list/v1
+starmap/schemas-list/v1
+starmap/schemas-show/v1
+starmap/self-usage/v1
+starmap/self-figures-list/v1
+starmap/self-runs-list/v1
+starmap/self-runs-export/v1
+starmap/skills-install/v1
+starmap/skills-check/v1
+starmap/skills-print/v1
+starmap/completion-install/v1
+starmap/completion-check/v1
+starmap/completion-print/v1

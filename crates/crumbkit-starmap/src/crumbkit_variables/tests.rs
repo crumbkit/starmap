@@ -1,8 +1,3 @@
-#![expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: these tests use the file system, the clock or sockets themselves, as the rule lets a test do"
-)]
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -67,10 +62,6 @@ fn locked_version(name: &str) -> String {
 }
 
 /// Returns the directory of the registry source of `name` at `version`.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test finds cargo's registry from the environment that cargo gives it"
-)]
 fn registry_source(name: &str, version: &str) -> PathBuf {
     let home = std::env::var_os("CARGO_HOME").map_or_else(
         || {

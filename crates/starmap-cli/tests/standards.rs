@@ -1,19 +1,19 @@
 //! The checks that starmap's standards.toml adopts the Rust standards and
 //! the rules of crumbkit's standard for each crumbkit crate starmap uses,
-//! that scripts/compliance-results.sh gives each rule that the `lane` job
-//! checks, and the one case of the suite `gates`, that job's result, and
+//! that the `lane` job's `[[job]]` gives each rule that the job checks,
+//! and the one case of the suite `gates`, that job's result, and
 //! that the `lane` job runs the skill check that KIT-SKILL-1 names, and
-//! that starmap adopts repo-standards and its pull requests run trew's gate.
+//! that starmap adopts repo-standards and its pull requests run the
+//! file-size check of REPO-12 and then trew's gate on its result, and that
+//! the `lane` job runs the `debug profile` and `rebuild` steps of the Rust
+//! standards' BASE-59 and BASE-60.
 
 #![cfg(test)]
-#![expect(
-    clippy::disallowed_methods,
-    reason = "the tests read the repository's declarations, as trew does, and run cargo and the script as CI does"
-)]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Command;
 
 use toml_edit::{DocumentMut, Item, Table, TableLike};
 
@@ -23,13 +23,13 @@ use toml_edit::{DocumentMut, Item, Table, TableLike};
 /// commit.
 const TREW_V0_9_0: &str = "16e6aa0a8a2824a3da36bc54a9dad624fff3eac2";
 
-/// The rules that the `lane` job judges, in the order the script prints
-/// them. starmap's lane is one job. Its clippy, tests and skill check judge
-/// every adopted rule of crumbkit's standard but KIT-1 and KIT-3, which a
-/// review in standards.toml judges instead. `cargo xtask check` judges the
-/// Rust standards' BASE-21, and clippy judges BASE-5, BASE-24, BASE-50 and
-/// PROC-1.
-const LANE_RULES: [&str; 16] = [
+/// The rules that the `lane` job judges, in the order of the `judges` of
+/// its `[[job]]` in standards.toml. starmap's lane is one job. Its clippy,
+/// tests and skill check judge every adopted rule of crumbkit's standard
+/// but KIT-1 and KIT-3, which a review in standards.toml judges instead.
+/// `cargo xtask check` judges the Rust standards' BASE-21, and clippy
+/// judges BASE-5, BASE-24, BASE-50 and PROC-1.
+const LANE_RULES: [&str; 18] = [
     "crumbkit/KIT-2",
     "crumbkit/KIT-4",
     "crumbkit/KIT-5",
@@ -37,6 +37,8 @@ const LANE_RULES: [&str; 16] = [
     "crumbkit/KIT-7",
     "crumbkit/KIT-8",
     "crumbkit/KIT-9",
+    "crumbkit/KIT-DUR-1",
+    "crumbkit/KIT-DUR-2",
     "crumbkit/KIT-PROC-1",
     "crumbkit/KIT-SKILL-1",
     "crumbkit/KIT-USE-1",
@@ -103,7 +105,7 @@ const PINNED_RULE: &str = "rust-standards/BASE-58";
 /// requires.
 const GATE: &str = "lane";
 
-/// Each profile of crumbkit 0.9.0 with the prefix of its rule ids. The
+/// Each profile of crumbkit 0.9.4 with the prefix of its rule ids. The
 /// `crumbkit` profile's ids are `KIT-<number>`, so it comes last.
 const PROFILES: [(&str, &str); 5] = [
     ("crumbkit-durable", "KIT-DUR-"),
@@ -179,7 +181,7 @@ fn profile_of(rule: &str) -> &'static str {
                 .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit()))
         })
         .map(|(profile, _)| *profile)
-        .unwrap_or_else(|| panic!("{rule} belongs to no profile of crumbkit 0.9.0"))
+        .unwrap_or_else(|| panic!("{rule} belongs to no profile of crumbkit 0.9.4"))
 }
 
 /// Returns the ids of the rules that the index standards/crumbkit.toml
@@ -211,7 +213,7 @@ fn reviewed_rules() -> BTreeSet<String> {
 #[test]
 fn standards_toml_adopts_three_standards_with_their_indexes() {
     let standards = document("standards.toml");
-    assert_eq!(string(standards.as_table(), "schema"), "trew/standards/v2");
+    assert_eq!(string(standards.as_table(), "schema"), "trew/standards/v3");
     assert_eq!(
         string(standards.as_table(), "repository"),
         "crumbkit/starmap"
@@ -228,17 +230,28 @@ fn standards_toml_adopts_three_standards_with_their_indexes() {
             ("repo-standards.toml", "standards/repo-standards.toml"),
         ]
     );
-    for (_, index) in &adopted {
-        assert_eq!(
-            string(document(index).as_table(), "schema"),
-            "trew/index/v3",
-            "{index} is a trew/index/v3 index, which names each rule's profile"
-        );
-    }
+    // Each index names each rule's profile, which trew/index/v3 and newer
+    // do. The Rust standards' and repo-standards' indexes are v5, which
+    // scripts/write-index writes today.
+    let schemas: Vec<(&str, String)> = adopted
+        .iter()
+        .map(|(_, index)| {
+            let schema = string(document(index).as_table(), "schema").to_owned();
+            (*index, schema)
+        })
+        .collect();
+    assert_eq!(
+        schemas,
+        [
+            ("standards/rust-standards.toml", "trew/index/v5".to_owned()),
+            ("standards/crumbkit.toml", "trew/index/v3".to_owned()),
+            ("standards/repo-standards.toml", "trew/index/v5".to_owned()),
+        ]
+    );
     let map = document("crumbkit-standards.toml");
     assert_eq!(string(map.as_table(), "schema"), "crumbkit/adoption/v1");
     let version = map_standards(&map);
-    assert_eq!(string(version, "version"), "0.9.0");
+    assert_eq!(string(version, "version"), "0.9.4");
     assert_eq!(
         string(version, "commit"),
         string(document("standards/crumbkit.toml").as_table(), "commit"),
@@ -298,8 +311,7 @@ fn crumbkit_standards_toml_binds_each_rule_of_each_adopted_profile_once() {
 /// Returns each crumbkit crate with a profile that a package of the
 /// workspace names as a normal or build dependency: the crates whose
 /// profiles KIT-7 asks starmap to adopt. A dev-dependency such as
-/// crumbkit-test, a crate with no profile such as crumbkit-child, and a
-/// crate that only another crate brings in, such as crumbkit-durable, need
+/// crumbkit-test and a crate with no profile such as crumbkit-child need
 /// none.
 fn profiled_dependencies() -> BTreeSet<String> {
     let output = Command::new(env!("CARGO"))
@@ -452,6 +464,45 @@ fn the_lane_job_runs_the_checks_that_the_rust_rules_name() {
     }
 }
 
+/// BASE-59 and BASE-60: the `lane` job runs the `debug profile` step right
+/// after `format` and the `rebuild` step right after `tests`, as rust-lane.yml
+/// of the Rust standards does, and the index that lists both rules is written
+/// at the commit that rust-standards.toml names, the commit the steps are
+/// copied from.
+#[test]
+fn the_lane_job_runs_the_debug_profile_and_rebuild_steps_of_the_maps_commit() {
+    let ci = text(".github/workflows/ci.yml");
+    let lane = job(&ci, "lane");
+    let steps: Vec<&str> = lane
+        .lines()
+        .filter_map(|line| line.trim_start().strip_prefix("- name: "))
+        .collect();
+    for (before, step) in [("format", "debug profile"), ("tests", "rebuild")] {
+        let position = steps
+            .iter()
+            .position(|name| *name == before)
+            .unwrap_or_else(|| panic!("the `lane` job has a `{before}` step: {steps:?}"));
+        assert_eq!(
+            steps.get(position + 1),
+            Some(&step),
+            "the `lane` job runs `{step}` right after `{before}`: {steps:?}"
+        );
+    }
+    let index = document("standards/rust-standards.toml");
+    assert_eq!(
+        string(index.as_table(), "commit"),
+        string(map_standards(&document("rust-standards.toml")), "commit"),
+        "write the index again with trew's scripts/write-index at the map's commit"
+    );
+    let rules = index
+        .get("rules")
+        .and_then(Item::as_table)
+        .expect("the index lists its rules under [rules]");
+    for rule in ["BASE-59", "BASE-60"] {
+        assert!(rules.contains_key(rule), "the index lists {rule}");
+    }
+}
+
 #[test]
 fn clippy_toml_refuses_the_calls_of_base_5_and_base_50_outside_their_owners() {
     let clippy = document("clippy.toml");
@@ -531,7 +582,8 @@ fn is_test_code(path: &Path) -> bool {
 /// Returns each attribute of `source` that expects or allows
 /// `clippy::disallowed_methods` for a whole module: an inner attribute,
 /// which covers the file or the inline module it opens, or an outer one
-/// on a `mod` item.
+/// on a `mod` item. An inner `cfg_attr(test, ..)` is left out, because it
+/// applies only when Cargo builds a test target.
 fn module_wide_suppressions(source: &str) -> Vec<String> {
     let mut found = Vec::new();
     let mut rest = source;
@@ -555,7 +607,12 @@ fn module_wide_suppressions(source: &str) -> Vec<String> {
             })
             .unwrap_or(attribute.len());
         let (text, after) = attribute.split_at(end);
-        let suppresses = text.contains("disallowed_methods")
+        // BASE-5 lets test code call the banned methods through one
+        // `cfg_attr(test, allow(..))`, which production builds never see.
+        let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+        let test_only = compact.starts_with("#![cfg_attr(test,");
+        let suppresses = !test_only
+            && text.contains("disallowed_methods")
             && (text.contains("expect(") || text.contains("allow("));
         let inner = text.starts_with("#![");
         let on_module = || {
@@ -629,6 +686,16 @@ fn module_wide_suppressions_finds_inner_and_mod_attributes_only() {
     assert!(module_wide_suppressions(on_fn).is_empty());
     let other = "#![expect(clippy::unwrap_used, reason = \"r\")]\nmod a;\n";
     assert!(module_wide_suppressions(other).is_empty());
+    let test_only =
+        "#![cfg_attr(test, allow(clippy::disallowed_methods, reason = \"BASE-5: test code\"))]\n";
+    assert!(module_wide_suppressions(test_only).is_empty());
+    let split =
+        "#![cfg_attr(\n    test,\n    allow(clippy::disallowed_methods, reason = \"r\")\n)]\n";
+    assert!(module_wide_suppressions(split).is_empty());
+    let wider = "#![cfg_attr(any(test, feature = \"x\"), allow(clippy::disallowed_methods))]\n";
+    assert_eq!(module_wide_suppressions(wider).len(), 1);
+    let production = "#![cfg_attr(not(test), allow(clippy::disallowed_methods))]\n";
+    assert_eq!(module_wide_suppressions(production).len(), 1);
 }
 
 /// Returns the text of the job `name` of ci.yml, up to the comment that
@@ -644,7 +711,7 @@ fn the_lane_job_runs_the_skill_check_that_kit_skill_1_names() {
     let ci = text(".github/workflows/ci.yml");
     let lane = job(&ci, "lane");
     assert!(
-        lane.contains("run: cargo install cargo-crumbkit --version 0.9.0 --locked"),
+        lane.contains("run: cargo install cargo-crumbkit --version 0.9.4 --locked"),
         "the `lane` job installs the cargo-crumbkit of the adopted crumbkit release"
     );
     assert!(
@@ -676,15 +743,37 @@ fn ci_yml_runs_on_a_daily_schedule_and_the_lane_job_does_not_skip_it() {
 }
 
 #[test]
-fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_9_0_reports_it() {
-    let ci = text(".github/workflows/ci.yml");
-    let results = job(&ci, "results");
-    assert!(
-        results.contains("    needs: [lane]\n")
-            && results.contains("\n          LANE: ${{ needs.lane.result }}\n")
-            && results.contains("sh scripts/compliance-results.sh \"lane=$LANE\""),
-        "the `results` job passes the `lane` job's result to the script: {results}"
+fn the_lane_and_file_size_jobs_entries_judge_their_rules_and_the_case() {
+    let standards = document("standards.toml");
+    let entries: Vec<(&str, Vec<&str>)> = tables(&standards, "job")
+        .into_iter()
+        .map(|entry| {
+            let judges = entry
+                .get("judges")
+                .and_then(Item::as_array)
+                .map(|ids| ids.iter().filter_map(|id| id.as_str()).collect())
+                .unwrap_or_default();
+            (string(entry, "name"), judges)
+        })
+        .collect();
+    let case = format!("gates/{GATE}");
+    let mut judged = LANE_RULES.to_vec();
+    judged.push(case.as_str());
+    assert_eq!(
+        entries,
+        [
+            (GATE, judged),
+            ("file-size", vec!["repo-standards/REPO-12"])
+        ],
+        "standards.toml has two `[[job]]` entries: the `lane` job's, which judges the lane's \
+         rules and then the case of the suite `gates`, and the `file-size` job's, which \
+         judges REPO-12"
     );
+}
+
+#[test]
+fn the_compliance_job_passes_the_lanes_and_file_sizes_results_to_trew_v0_9_0_on_main() {
+    let ci = text(".github/workflows/ci.yml");
     let compliance = job(&ci, "compliance");
     assert!(
         compliance.contains(&format!(
@@ -693,18 +782,69 @@ fn the_results_job_passes_the_lanes_result_to_the_script_and_trew_v0_9_0_reports
         "the `compliance` job calls trew's compliance.yml at v0.9.0: {compliance}"
     );
     assert!(
-        compliance.contains("results-artifact: compliance-results"),
-        "the `compliance` job reports with the `results` job's artifact: {compliance}"
+        compliance.contains("    needs: [lane, file-size]\n"),
+        "the `compliance` job runs after the `lane` and `file-size` jobs: {compliance}"
+    );
+    for condition in [
+        "!cancelled()",
+        "github.event_name != 'pull_request'",
+        "github.event_name != 'merge_group'",
+        "github.ref == 'refs/heads/main'",
+    ] {
+        assert!(
+            compliance.contains(condition),
+            "the `compliance` job runs only when {condition}: {compliance}"
+        );
+    }
+    assert!(
+        compliance.contains("    with:\n      needs: ${{ toJSON(needs) }}"),
+        "the `compliance` job passes GitHub's `needs` to trew: {compliance}"
+    );
+    assert!(
+        !compliance.contains("results-artifact"),
+        "the `compliance` job reports with no results artifact: {compliance}"
     );
 }
 
 #[test]
-fn the_standards_job_runs_trews_gate_on_each_pull_request() {
+fn no_job_or_script_of_starmap_writes_a_results_file() {
+    let ci = text(".github/workflows/ci.yml");
+    assert!(
+        !ci.contains("\n  results:\n"),
+        "ci.yml has no `results` job that writes a results file"
+    );
+    assert!(
+        !ci.contains("compliance-results"),
+        "ci.yml names no results script or artifact"
+    );
+    assert!(
+        !root().join("scripts/compliance-results.sh").exists(),
+        "trew's `results from-jobs` takes the place of scripts/compliance-results.sh"
+    );
+}
+
+/// The ruleset requires `standards / compliance`, so the `standards` job
+/// waits for the `lane` and `file-size` jobs and passes their results to
+/// trew's gate: a failed, cancelled or skipped `file-size` job fails
+/// REPO-12 or leaves it unreadable, and the gate fails either way.
+#[test]
+fn the_standards_job_gates_each_pull_request_on_the_lane_and_file_size_results() {
     let ci = text(".github/workflows/ci.yml");
     let standards = job(&ci, "standards");
     assert!(
-        standards.contains("    if: github.event_name == 'pull_request'\n"),
-        "the `standards` job runs on pull requests: {standards}"
+        standards.contains("    needs: [lane, file-size]\n"),
+        "the `standards` job runs after the `lane` and `file-size` jobs: {standards}"
+    );
+    assert!(
+        standards.contains(
+            "    if: >-\n      !cancelled()\n      && github.event_name == 'pull_request'\n    \
+             permissions:\n"
+        ),
+        "the `standards` job runs on each pull request unless the run is cancelled: {standards}"
+    );
+    assert!(
+        standards.contains("    with:\n      needs: ${{ toJSON(needs) }}\n      gate: true"),
+        "the `standards` job passes GitHub's `needs` to trew's gate: {standards}"
     );
     assert!(
         standards.contains(&format!(
@@ -712,14 +852,14 @@ fn the_standards_job_runs_trews_gate_on_each_pull_request() {
         )),
         "the `standards` job calls trew's compliance.yml at v0.9.0: {standards}"
     );
-    assert!(
-        standards.contains("      gate: true"),
-        "the `standards` job turns the gate on: {standards}"
-    );
 }
 
+/// REPO-2, REPO-3 and REPO-4 are bound to the Dependabot file, which meets
+/// them. REPO-10 and REPO-11 are bound to secrets.toml, whose one record
+/// points to crumbkit/crumbkit's record of the shared release key. REPO-12
+/// is bound to the `file-size` job of ci.yml.
 #[test]
-fn repo_standards_toml_binds_repo_1_to_agents_md() {
+fn repo_standards_toml_binds_the_rules_starmap_meets() {
     let map = document("repo-standards.toml");
     assert_eq!(
         string(map.as_table(), "schema"),
@@ -731,87 +871,73 @@ fn repo_standards_toml_binds_repo_1_to_agents_md() {
         .collect();
     assert_eq!(
         bindings,
-        [("REPO-1", BTreeSet::from(["AGENTS.md".to_owned()]))]
+        [
+            ("REPO-1", BTreeSet::from(["AGENTS.md".to_owned()])),
+            (
+                "REPO-2",
+                BTreeSet::from([".github/dependabot.yml".to_owned()])
+            ),
+            (
+                "REPO-3",
+                BTreeSet::from([".github/dependabot.yml".to_owned()])
+            ),
+            (
+                "REPO-4",
+                BTreeSet::from([".github/dependabot.yml".to_owned()])
+            ),
+            ("REPO-10", BTreeSet::from(["secrets.toml".to_owned()])),
+            ("REPO-11", BTreeSet::from(["secrets.toml".to_owned()])),
+            (
+                "REPO-12",
+                BTreeSet::from([
+                    ".github/workflows/ci.yml".to_owned(),
+                    "every source file".to_owned(),
+                ])
+            ),
+        ]
     );
 }
 
-/// Runs scripts/compliance-results.sh with `args`.
-fn script(args: &[&str]) -> Output {
-    Command::new("sh")
-        .arg(root().join("scripts/compliance-results.sh"))
-        .args(args)
-        .env_clear()
-        .output()
-        .expect("sh starts")
-}
-
-/// Returns the results document that the script prints for `args`.
-fn results(args: &[&str]) -> serde_json::Value {
-    let output = script(args);
-    assert!(output.status.success(), "{output:?}");
-    serde_json::from_slice(&output.stdout).expect("the script prints JSON")
-}
-
-/// Returns the entries of `document`, one for each rule and then one for the
-/// case of the suite `gates`.
-fn entries(document: &serde_json::Value) -> Vec<serde_json::Value> {
-    assert_eq!(document["schema"], "trew/results/v1");
-    document["rules"].as_array().expect("a rules array").clone()
-}
-
+/// REPO-12: the `file-size` job runs crumbkit/standards' file-size.yml on
+/// each pull request, in the merge queue and in each run on main. The
+/// workflow downloads bin/file-size from the commit that
+/// standards/repo-standards.toml names, so the job pins file-size.yml at
+/// that same commit, and the index lists REPO-12.
 #[test]
-fn the_script_gives_each_rule_and_the_case_the_lanes_result() {
-    for (lane, expected) in [("success", "pass"), ("failure", "fail")] {
-        let entries = entries(&results(&[&format!("lane={lane}")]));
-        let ids: Vec<&str> = entries
-            .iter()
-            .map(|entry| entry["id"].as_str().expect("an id"))
-            .collect();
-        let expected_ids: Vec<String> = LANE_RULES
-            .iter()
-            .map(|rule| (*rule).to_owned())
-            .chain([format!("gates/{GATE}")])
-            .collect();
-        assert_eq!(ids, expected_ids);
-        for entry in &entries {
-            assert_eq!(entry["result"], expected, "lane={lane}: {entry}");
-        }
-    }
+fn the_file_size_job_runs_on_pull_requests_and_on_main_at_the_index_commit() {
+    let index = document("standards/repo-standards.toml");
+    let commit = string(index.as_table(), "commit");
+    let rules = index
+        .get("rules")
+        .and_then(Item::as_table_like)
+        .expect("the index has a [rules] table");
+    assert!(rules.contains_key("REPO-12"), "the index lists REPO-12");
+    let ci = text(".github/workflows/ci.yml");
+    let file_size = job(&ci, "file-size");
+    assert!(
+        file_size.contains(
+            "    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' \
+             || github.ref == 'refs/heads/main'\n"
+        ),
+        "the `file-size` job runs on pull requests, in the merge queue and on main: {file_size}"
+    );
+    assert!(
+        file_size.contains(&format!(
+            "uses: crumbkit/standards/.github/workflows/file-size.yml@{commit}\n"
+        )),
+        "the `file-size` job calls file-size.yml at the index's commit {commit}: {file_size}"
+    );
 }
 
+/// trew judges REPO-10 and REPO-11 only through the secrets checks of a
+/// `trew/index/v5` index, which trew 0.7.0's write-index and newer write.
 #[test]
-fn the_script_marks_each_rule_and_the_case_not_run_when_the_lane_did_not_finish() {
-    for result in ["skipped", "cancelled"] {
-        let entries = entries(&results(&[&format!("lane={result}")]));
-        assert_eq!(entries.len(), LANE_RULES.len() + 1);
-        for entry in &entries {
-            assert_eq!(entry["result"], "not_run", "lane={result}: {entry}");
-            assert_eq!(
-                entry["code"],
-                format!("starmap::lanes::{result}"),
-                "lane={result}: {entry}"
-            );
-        }
-    }
-}
-
-#[test]
-fn the_script_refuses_a_missing_repeated_or_unknown_job_or_result_and_admits_the_lane_once() {
-    for args in [
-        &[][..],
-        &["lane=success", "lane=success"][..],
-        &["lane=success", "advisories=success"][..],
-        &["advisories=success"][..],
-        &["lane=done"][..],
-        &["lane"][..],
-    ] {
-        let output = script(args);
-        assert_eq!(output.status.code(), Some(2), "{args:?}: {output:?}");
-        assert!(output.stdout.is_empty(), "{args:?}: {output:?}");
-        assert!(!output.stderr.is_empty(), "{args:?}: {output:?}");
-    }
-    for args in [&["lane=success"][..], &["lane=skipped"][..]] {
-        let output = script(args);
-        assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
-    }
+fn the_repo_standards_index_carries_both_secrets_checks() {
+    let index = document("standards/repo-standards.toml");
+    assert_eq!(string(index.as_table(), "schema"), "trew/index/v5");
+    let checks: Vec<(&str, &str)> = tables(&index, "secrets")
+        .into_iter()
+        .map(|check| (string(check, "rule"), string(check, "check")))
+        .collect();
+    assert_eq!(checks, [("REPO-10", "records"), ("REPO-11", "rotation")]);
 }

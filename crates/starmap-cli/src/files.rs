@@ -1,31 +1,25 @@
 //! The one module of the `starmap` command that reads and writes files
 //! (BASE-5).
 
-use std::fs::{self, File};
-use std::io::{self, Read as _, Write as _};
+use std::fs;
+use std::io;
 use std::path::{Component, Path, PathBuf};
+
+use crumbkit_durable::Mode;
 
 #[cfg(test)]
 mod tests;
 
-/// Reads at most `limit` bytes from the start of the file at `path`, so a
-/// file of any size costs at most `limit` bytes of memory (BASE-34). A
-/// caller that passes one byte more than it accepts learns that the file is
-/// too large from the length of what it gets back.
+/// Returns the bytes of the file at `path` when it holds at most `limit`
+/// bytes, so a file of any size costs at most `limit` bytes of memory
+/// (BASE-34).
 ///
 /// # Errors
 ///
 /// Returns the I/O error of a file that cannot be opened or read, such as a
-/// missing file or a directory.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: this module is the starmap command's one owner of the file system, and this opens the file it reads"
-)]
+/// missing file or a directory, and `FileTooLarge` for a file over `limit`.
 pub(crate) fn read_capped(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
-    let limit = u64::try_from(limit).unwrap_or(u64::MAX);
-    let mut bytes = Vec::new();
-    File::open(path)?.take(limit).read_to_end(&mut bytes)?;
-    Ok(bytes)
+    crumbkit_durable::read_capped(path, u64::try_from(limit).unwrap_or(u64::MAX))
 }
 
 /// Returns the path of every regular file whose name ends in `.rs` under
@@ -61,65 +55,36 @@ pub(crate) fn rust_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
 }
 
 /// Writes `text` to a new file at `path`, and keeps a file that is already
-/// there unchanged. It asks the system to store the text before it
-/// returns, so a power loss after a rename of the file leaves the text in
-/// it. When the write fails after the file is created, such as on a full
-/// disk, it removes the partial file, so a later run does not find a
-/// truncated spec in its place.
+/// there unchanged. The file appears whole or not at all, and the text is
+/// on disk before it returns, so a run that fails or a power loss never
+/// leaves a truncated spec in its place.
 ///
 /// # Errors
 ///
 /// Returns the I/O error of a file that cannot be created or written, and
-/// `AlreadyExists` when `path` names an existing file.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: this module is the starmap command's one owner of the file system, and this creates, writes and removes the new file"
-)]
+/// `AlreadyExists` when anything is at `path`.
 pub(crate) fn write_new(path: &Path, text: &str) -> io::Result<()> {
-    let mut file = File::options().write(true).create_new(true).open(path)?;
-    let written = file
-        .write_all(text.as_bytes())
-        .and_then(|()| file.sync_all());
-    drop(file);
-    written.inspect_err(|_| {
-        // The write error is what the caller needs, so a failed removal
-        // is not reported in its place.
-        let _ = fs::remove_file(path);
-    })
+    crumbkit_durable::create_atomically(path, text.as_bytes(), Mode::Umask)
+        .map_err(|error| error.source)
 }
 
-/// Replaces the file at `path` with `text`, and keeps its mode. It writes
-/// `text` to a new file beside the file and renames that file over it, so
-/// a write that fails, such as on a full disk, leaves the file as it was.
-/// When `path` is a symbolic link, the file that the link names is
-/// replaced, and the link stays. A read-only file is replaced too,
-/// because the rename needs only a writable directory.
+/// Replaces the file at `path` with `text`, and keeps its mode when this
+/// user owns it and it has one link; otherwise the new file gets its mode
+/// less the umask. It writes `text` to a new file beside the file and renames
+/// that file over it, so a write that fails, such as on a full disk, leaves
+/// the file as it was. When `path` is a symbolic link that this user owns,
+/// the file that the link names is replaced, and the link stays. A
+/// read-only file is replaced too, because the rename needs only a writable
+/// directory.
 ///
 /// # Errors
 ///
-/// Returns the I/O error of a file that cannot be found, created, written
-/// or renamed.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "BASE-5: this module is the starmap command's one owner of the file system, and this reads, writes, renames and removes the files of the replacement"
-)]
+/// Returns the I/O error of a link that another user owns, and of a file
+/// that cannot be created, written or renamed.
 pub(crate) fn replace(path: &Path, text: &str) -> io::Result<()> {
-    let path = fs::canonicalize(path)?;
-    let mode = fs::metadata(&path)?.permissions();
-    let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(".starmap-new");
-    let new = path.with_file_name(name);
-    // A run that was killed may have left its new file behind. When the
-    // removal fails, the write that follows reports why.
-    let _ = fs::remove_file(&new);
-    write_new(&new, text)
-        .and_then(|()| fs::set_permissions(&new, mode))
-        .and_then(|()| fs::rename(&new, &path))
-        .inspect_err(|_| {
-            // The first error is what the caller needs, so a failed removal
-            // is not reported in its place.
-            let _ = fs::remove_file(&new);
-        })
+    let path = crumbkit_durable::link_target(path)?;
+    crumbkit_durable::write_atomically(&path, text.as_bytes(), Mode::Keep)
+        .map_err(|error| error.source)
 }
 
 /// Reports whether anything is at `path`. A path that cannot be checked,

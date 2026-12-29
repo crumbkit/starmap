@@ -273,11 +273,10 @@ fn read(file: PathBuf, exists: bool) -> Result<Ban, ClippyFailure> {
         file: file.display().to_string(),
         reason,
     };
-    let bytes = files::read_capped(&file, MAX_BYTES + 1)
-        .map_err(|error| invalid(format!("cannot be read: {error}")))?;
-    if bytes.len() > MAX_BYTES {
-        return Err(invalid("is over 256 KiB".to_owned()));
-    }
+    let bytes = files::read_capped(&file, MAX_BYTES).map_err(|error| match error.kind() {
+        io::ErrorKind::FileTooLarge => invalid("is over 256 KiB".to_owned()),
+        _ => invalid(format!("cannot be read: {error}")),
+    })?;
     let text = String::from_utf8(bytes).map_err(|_| invalid("is not UTF-8 text".to_owned()))?;
     let document: DocumentMut = text.parse().map_err(|error: toml_edit::TomlError| {
         invalid(format!("is not valid TOML: {}", error.message()))
