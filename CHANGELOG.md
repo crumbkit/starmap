@@ -12,18 +12,26 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   command read the clock through crumbkit-clock, so neither keeps a clock
   module of its own. Deadlines and timeouts are unchanged.
 - The crumbkit crates move to 0.9.4. `commands list` prints one row per
-  group and `schemas list` one id per line.
+  group and `schemas list` one id per line. `starmap self usage` takes
+  `--limit`, which is 25 by default, and `--all`. The text of `commands
+  list`, `schemas list`, `self figures list` and `self runs list` prints at
+  most 20 rows without `--limit` or `--all`, where it printed 25.
 - The crumbkit crates move to 0.10.0, and a tool that uses crumbkit-starmap
   needs crumbkit 0.10.0. At a terminal, a failure's label is red and the
   commands it suggests are bold, and `commands list` and `schemas list` end
   at their last row.
-- `starmap diff` prints a first line that names the two specs and counts
-  the removed and added variables and the changed fields. It lists removed
-  and changed variables before added ones, and takes `--limit` and `--all`.
-  Its text lists the first changes that fit on one screen, and when it
-  leaves some out, a count line names the command that prints every one.
-- `starmap diff --json` now prints `starmap/diff/v2`, which holds the
-  counts under `summary` and lists the changes in the new order.
+- **Breaking:** the text of `starmap diff` starts with a line on standard
+  output that names the two specs and counts the removed and added
+  variables and the changed fields, where a line on standard error named
+  them. It lists removed variables, then changed ones, then added ones,
+  and prints at most 18 changes without `--limit` or `--all`, which are
+  new. When it leaves some out, a count line names the command that prints
+  every one.
+- **Breaking:** `starmap diff --json` prints `starmap/diff/v2` in place of
+  `starmap/diff/v1`. The document holds the counts under `summary` and
+  lists the changes in the new order. It holds at most 1,000 changes, where
+  v1 held every one, unless `--limit` or `--all` asks for more; `total`
+  counts every change and `truncated` says whether some were left out.
 
 ## [0.4.12](https://github.com/crumbkit/starmap/compare/v0.4.11...v0.4.12) - 2026-12-26
 
