@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0](https://github.com/crumbkit/starmap/compare/v0.4.12...v0.5.0) - 2026-12-30
+
 ### Changed
 
 - The crumbkit crates move to 0.9.3, and starmap-resolve and the `starmap`
