@@ -363,3 +363,22 @@ fn a_typed_limit_prints_that_many_changes_and_the_count_line_counts_every_one() 
         "25 of 30 changes; `starmap diff main --all` prints every one\n"
     );
 }
+
+#[test]
+fn a_typed_limit_that_equals_the_default_prints_more_changes_than_fit_one_screen() {
+    let dir = long_repository();
+    for limit in [&["--limit", "1000"][..], &["--limit=1000"]] {
+        let output = command(
+            env!("CARGO_BIN_EXE_starmap"),
+            dir.path(),
+            &[&["diff", "main"], limit].concat(),
+        )
+        .output()
+        .unwrap();
+        assert!(output.status.success());
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        // The summary line, the header and one row for each of the 30 changes.
+        assert_eq!(stdout.lines().count(), 32, "{limit:?}: {stdout}");
+        assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
+    }
+}

@@ -15,7 +15,7 @@ Options:
           [default: starmap.toml]
 
       --limit <N>
-          Print at most this many rows; without it, text prints at most 20
+          Print at most this many rows; without it, text prints at most 18
           
           [default: 1000]
 

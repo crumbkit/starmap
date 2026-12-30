@@ -7,7 +7,7 @@ Arguments:
 
 Options:
       --spec <FILE>  Read the spec from this file [default: starmap.toml]
-      --limit <N>    Print at most this many rows; without it, text prints at most 20 [default: 1000]
+      --limit <N>    Print at most this many rows; without it, text prints at most 18 [default: 1000]
       --all          Print every row
   -h, --help         Print help (see more with '--help')
 

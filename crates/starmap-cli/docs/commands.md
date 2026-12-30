@@ -210,8 +210,8 @@ diff compares the spec with the file at the same path in the revision. A revisio
 
 - `<REVISION>`: The git revision to compare with, such as main or HEAD\~3. Required.
 - `--spec <FILE>`: Read the spec from this file. Default: `starmap.toml`.
-- `--limit <N>`: Print at most this many rows; without it, text prints at most 20. Default: `1000`.
 - `--all`: Print every row
+- `--limit <N>`: Print at most this many rows; without it, text prints at most 18. Default: `1000`.
 
 ### Examples
 
