@@ -14,9 +14,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The crumbkit crates move to 0.9.4. `commands list` prints one row per
   group and `schemas list` one id per line.
 - The crumbkit crates move to 0.10.0, and a tool that uses crumbkit-starmap
-  needs crumbkit 0.10.0. At a terminal, a failure's `error:` label is bold
-  red and the commands it suggests are bold. A text table leaves out a
-  column whose cells are all empty.
+  needs crumbkit 0.10.0. At a terminal, a failure's label is red and the
+  commands it suggests are bold, and `commands list` and `schemas list` end
+  at their last row.
 - `starmap diff` prints a first line that names the two specs and counts
   the removed and added variables and the changed fields. It lists removed
   and changed variables before added ones, and takes `--limit` and `--all`.
