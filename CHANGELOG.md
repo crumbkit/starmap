@@ -13,9 +13,10 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   module of its own. Deadlines and timeouts are unchanged.
 - The crumbkit crates move to 0.9.4. `commands list` prints one row per
   group and `schemas list` one id per line. `starmap self usage` takes
-  `--limit`, which is 25 by default, and `--all`. The text of `commands
-  list`, `schemas list`, `self figures list` and `self runs list` prints at
-  most 20 rows without `--limit` or `--all`, where it printed 25.
+  `--limit` and `--all`. Without either, its text prints at most 20 rows
+  and its `--json` at most 25. The text of `commands list`, `schemas list`,
+  `self figures list` and `self runs list` prints at most 20 rows without
+  `--limit` or `--all`, where it printed 25.
 - The crumbkit crates move to 0.10.0, and a tool that uses crumbkit-starmap
   needs crumbkit 0.10.0. At a terminal, a failure's label is red and the
   commands it suggests are bold, and `commands list` and `schemas list` end
