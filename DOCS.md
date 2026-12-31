@@ -12,5 +12,5 @@ same list.
   were considered.
 - [Glossary](docs/glossary/README.md) names each starmap concept once, with
   its spelling in `starmap.toml` and in the Rust API.
-- [Standards](docs/standards/MISSING.md) says which Rust standards starmap
+- [Standards](docs/standards/README.md) says which Rust standards starmap
   follows and where the adoption map records how.
