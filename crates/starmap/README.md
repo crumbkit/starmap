@@ -14,7 +14,7 @@ each withheld value in a `Secret`. With the `derive` feature, it
 re-exports `#[derive(Env)]` and `#[derive(Enumeration)]`, which read an
 application's environment into a typed struct. The repository's [README](https://github.com/crumbkit/starmap)
 describes the project, and its
-[glossary](https://github.com/crumbkit/starmap/blob/main/docs/glossary.md)
+[glossary](https://github.com/crumbkit/starmap/blob/main/docs/glossary/README.md)
 names each concept once.
 
 Licensed under either of Apache License, Version 2.0 or MIT license at your

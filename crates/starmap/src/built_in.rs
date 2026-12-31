@@ -1,7 +1,7 @@
 //! The built-in variables: the names that pass from the caller's
 //! environment into an environment of only declared variables, because the
 //! operating system and common tools need them. The glossary entry
-//! "built-in variable" in `docs/glossary.md` states why each name passes.
+//! "built-in variable" in `docs/glossary/env-files.md` states why each name passes.
 
 use std::ffi::OsStr;
 

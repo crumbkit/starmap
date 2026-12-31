@@ -50,7 +50,7 @@ module Starmap
     def child_values = held.filter_map { |name, value| [name, value.text] if value&.text }.to_h
   end
 
-  # The check of an environment against a spec, as docs/glossary.md and
+  # The check of an environment against a spec, as docs/glossary/ and
   # the Rust crate's check describe it. It reads the whole file, decides
   # the mode, and reports every finding in the file's order.
   module Check

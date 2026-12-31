@@ -11,7 +11,7 @@ module Starmap
   # A value that does not fit its type. The reason never holds the value.
   class Invalid < StandardError; end
 
-  # The types of the +type+ field, which docs/glossary.md describes. Each
+  # The types of the +type+ field, which docs/glossary/names-and-types.md describes. Each
   # type's #parse returns a Value, nil when the value counts as unset, or
   # raises Invalid.
   module Types
