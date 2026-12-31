@@ -4,7 +4,8 @@
 # records it. The step names are the standards' step names, so a failure
 # reads the same in CI and in AGENTS.md. `compliance` uploads trew's report
 # of standards.toml from every run on main that is not a pull request.
-# `file-size` checks REPO-12 on each pull request and in each run on main.
+# `file-size` checks REPO-12 on each pull request and in each run on main,
+# and `docs-tree` checks REPO-6, REPO-8 and REPO-9 there.
 name: CI
 
 on:
@@ -237,15 +238,17 @@ jobs:
   # GitHub's `needs`, which gives each id of a job's `[[job]]` in
   # standards.toml that job's result, and `trew report`. The `lane` job's
   # entry judges the lane's rules and the suite `gates`, and the
-  # `file-size` job's entry judges REPO-12. It runs after `lane` and
-  # `file-size` in every run on main that is not a pull request or the
-  # merge queue, whatever their results, so a failing lane fails its rules
-  # and the suite on the page and a failing file-size fails REPO-12.
-  # compliance-site reads the newest finished run of ci.yml on main.
-  # Nothing waits for it, and it fails only when standards.toml, an index or
-  # the `needs` document is invalid.
+  # `file-size` job's entry judges REPO-12. The `docs-tree` job's artifact
+  # gives REPO-6, REPO-8 and REPO-9 their results. It runs after `lane`,
+  # `file-size` and `docs-tree` in every run on main that is not a pull
+  # request or the merge queue, whatever their results, so a failing lane
+  # fails its rules and the suite on the page and a failing file-size fails
+  # REPO-12. compliance-site reads the newest finished run of ci.yml on
+  # main. Nothing waits for it, and it fails only when standards.toml, an
+  # index or the `needs` document is invalid, or when `docs-tree` uploaded
+  # no artifact.
   compliance:
-    needs: [lane, file-size]
+    needs: [lane, file-size, docs-tree]
     if: >-
       !cancelled()
       && github.event_name != 'pull_request'
@@ -256,6 +259,7 @@ jobs:
     uses: crumbkit/trew/.github/workflows/compliance.yml@16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
     with:
       needs: ${{ toJSON(needs) }}
+      results-artifact: docs-tree
 
   # trew's gate on each pull request: the reusable workflow runs `trew
   # validate`, `trew results from-jobs` with GitHub's `needs` and `trew
@@ -265,11 +269,13 @@ jobs:
   # runs on each pull request unless the run is cancelled. A failed
   # `file-size` job makes REPO-12 fail, and a cancelled or skipped one makes
   # it unreadable, so either fails this job, and a failed `lane` fails it
-  # through the rules its `[[job]]` judges. The ruleset of main requires it
-  # as `standards / compliance`, so a failed `file-size` job blocks the
-  # merge.
+  # through the rules its `[[job]]` judges. The `docs-tree` job's artifact
+  # gives REPO-6, REPO-8 and REPO-9 their results, so a docs tree that
+  # breaks one of them fails this job, and so does a `docs-tree` job that
+  # uploaded no artifact. The ruleset of main requires it as
+  # `standards / compliance`, so each of these blocks the merge.
   standards:
-    needs: [lane, file-size]
+    needs: [lane, file-size, docs-tree]
     if: >-
       !cancelled()
       && github.event_name == 'pull_request'
@@ -278,6 +284,7 @@ jobs:
     uses: crumbkit/trew/.github/workflows/compliance.yml@16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
     with:
       needs: ${{ toJSON(needs) }}
+      results-artifact: docs-tree
       gate: true
 
   # REPO-12: crumbkit/standards' file-size.yml fails a pull request or a
@@ -293,3 +300,18 @@ jobs:
     permissions:
       contents: read # The reusable workflow's actions/checkout reads the repository.
     uses: crumbkit/standards/.github/workflows/file-size.yml@4a577b7c8d7c425816483fe03c642a2d406b474a
+
+  # REPO-6, REPO-8 and REPO-9: crumbkit/standards' docs-tree.yml runs
+  # bin/docs-tree from the commit that standards/repo-standards.toml names,
+  # and the pin below is that same commit, so the two move together. It
+  # runs without `gate`, so it uploads the results as the artifact
+  # `docs-tree` in every run, and fails only when the script cannot run.
+  # `standards` passes the artifact to trew's gate on each pull request, so
+  # a pull request fails when DOCS.md, a doc's word budget or a link of the
+  # docs tree breaks a rule, and `compliance` passes it to trew on main. It
+  # is in the `needs` of `standards` and `compliance`.
+  docs-tree:
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main'
+    permissions:
+      contents: read # The reusable workflow's actions/checkout reads the repository.
+    uses: crumbkit/standards/.github/workflows/docs-tree.yml@4a577b7c8d7c425816483fe03c642a2d406b474a
