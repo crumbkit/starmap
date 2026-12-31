@@ -4,7 +4,8 @@
 //! and the one case of the suite `gates`, that job's result, and
 //! that the `lane` job runs the skill check that KIT-SKILL-1 names, and
 //! that starmap adopts repo-standards and its pull requests run the
-//! file-size check of REPO-12 and then trew's gate on its result, and that
+//! file-size check of REPO-12 and the docs-tree check of REPO-6, REPO-8
+//! and REPO-9 and then trew's gate on their results, and that
 //! the `lane` job runs the `debug profile` and `rebuild` steps of the Rust
 //! standards' BASE-59 and BASE-60.
 
@@ -101,9 +102,14 @@ const REFUSED: [(&str, &[&str]); 2] = [
 /// version pin in its index.
 const PINNED_RULE: &str = "rust-standards/BASE-58";
 
-/// The one case of the suite `gates`: the job that the ruleset of main
+/// The first case of the suite `gates`: the job that the ruleset of main
 /// requires.
 const GATE: &str = "lane";
+
+/// The second case of the suite `gates`: the job that runs
+/// crumbkit/standards' docs-tree.yml, which fails a pull request whose
+/// docs tree breaks REPO-6, REPO-8 or REPO-9.
+const DOCS_TREE: &str = "docs-tree";
 
 /// Each profile of crumbkit 0.10.0 with the prefix of its rule ids. The
 /// `crumbkit` profile's ids are `KIT-<number>`, so it comes last.
@@ -278,7 +284,7 @@ fn every_index_names_the_same_crumbkit_standards_commit() {
 }
 
 #[test]
-fn the_suite_gates_holds_the_lane_job_in_the_testing_group() {
+fn the_suite_gates_holds_the_lane_and_docs_tree_jobs_in_the_testing_group() {
     let standards = document("standards.toml");
     let suites = tables(&standards, "suite");
     let [suite] = suites.as_slice() else {
@@ -289,7 +295,10 @@ fn the_suite_gates_holds_the_lane_job_in_the_testing_group() {
         strings(suite, "groups"),
         BTreeSet::from(["testing".to_owned()])
     );
-    assert_eq!(strings(suite, "cases"), BTreeSet::from([GATE.to_owned()]));
+    assert_eq!(
+        strings(suite, "cases"),
+        BTreeSet::from([GATE.to_owned(), DOCS_TREE.to_owned()])
+    );
 }
 
 #[test]
@@ -743,7 +752,7 @@ fn ci_yml_runs_on_a_daily_schedule_and_the_lane_job_does_not_skip_it() {
 }
 
 #[test]
-fn the_lane_and_file_size_jobs_entries_judge_their_rules_and_the_case() {
+fn the_lane_file_size_and_docs_tree_jobs_entries_judge_their_rules_and_cases() {
     let standards = document("standards.toml");
     let entries: Vec<(&str, Vec<&str>)> = tables(&standards, "job")
         .into_iter()
@@ -759,20 +768,22 @@ fn the_lane_and_file_size_jobs_entries_judge_their_rules_and_the_case() {
     let case = format!("gates/{GATE}");
     let mut judged = LANE_RULES.to_vec();
     judged.push(case.as_str());
+    let docs_tree_case = format!("gates/{DOCS_TREE}");
     assert_eq!(
         entries,
         [
             (GATE, judged),
-            ("file-size", vec!["repo-standards/REPO-12"])
+            ("file-size", vec!["repo-standards/REPO-12"]),
+            (DOCS_TREE, vec![docs_tree_case.as_str()]),
         ],
-        "standards.toml has two `[[job]]` entries: the `lane` job's, which judges the lane's \
-         rules and then the case of the suite `gates`, and the `file-size` job's, which \
-         judges REPO-12"
+        "standards.toml has three `[[job]]` entries: the `lane` job's, which judges the lane's \
+         rules and then its case of the suite `gates`, the `file-size` job's, which judges \
+         REPO-12, and the `docs-tree` job's, which judges its case of the suite `gates`"
     );
 }
 
 #[test]
-fn the_compliance_job_passes_the_lanes_and_file_sizes_results_to_trew_v0_9_0_on_main() {
+fn the_compliance_job_passes_the_lane_file_size_and_docs_tree_results_to_trew_v0_9_0_on_main() {
     let ci = text(".github/workflows/ci.yml");
     let compliance = job(&ci, "compliance");
     assert!(
@@ -782,8 +793,9 @@ fn the_compliance_job_passes_the_lanes_and_file_sizes_results_to_trew_v0_9_0_on_
         "the `compliance` job calls trew's compliance.yml at v0.9.0: {compliance}"
     );
     assert!(
-        compliance.contains("    needs: [lane, file-size]\n"),
-        "the `compliance` job runs after the `lane` and `file-size` jobs: {compliance}"
+        compliance.contains("    needs: [lane, file-size, docs-tree]\n"),
+        "the `compliance` job runs after the `lane`, `file-size` and `docs-tree` jobs: \
+         {compliance}"
     );
     for condition in [
         "!cancelled()",
@@ -797,12 +809,11 @@ fn the_compliance_job_passes_the_lanes_and_file_sizes_results_to_trew_v0_9_0_on_
         );
     }
     assert!(
-        compliance.contains("    with:\n      needs: ${{ toJSON(needs) }}"),
-        "the `compliance` job passes GitHub's `needs` to trew: {compliance}"
-    );
-    assert!(
-        !compliance.contains("results-artifact"),
-        "the `compliance` job reports with no results artifact: {compliance}"
+        compliance.contains(
+            "    with:\n      needs: ${{ toJSON(needs) }}\n      results-artifact: docs-tree"
+        ),
+        "the `compliance` job passes GitHub's `needs` and the `docs-tree` job's results \
+         artifact to trew: {compliance}"
     );
 }
 
@@ -824,16 +835,18 @@ fn no_job_or_script_of_starmap_writes_a_results_file() {
 }
 
 /// The ruleset requires `standards / compliance`, so the `standards` job
-/// waits for the `lane` and `file-size` jobs and passes their results to
-/// trew's gate: a failed, cancelled or skipped `file-size` job fails
-/// REPO-12 or leaves it unreadable, and the gate fails either way.
+/// waits for the `lane`, `file-size` and `docs-tree` jobs and passes their
+/// results to trew's gate: a failed, cancelled or skipped `file-size` job
+/// fails REPO-12 or leaves it unreadable, a failed `docs-tree` job fails
+/// the case `gates/docs-tree`, and the gate fails either way.
 #[test]
-fn the_standards_job_gates_each_pull_request_on_the_lane_and_file_size_results() {
+fn the_standards_job_gates_each_pull_request_on_the_lane_file_size_and_docs_tree_results() {
     let ci = text(".github/workflows/ci.yml");
     let standards = job(&ci, "standards");
     assert!(
-        standards.contains("    needs: [lane, file-size]\n"),
-        "the `standards` job runs after the `lane` and `file-size` jobs: {standards}"
+        standards.contains("    needs: [lane, file-size, docs-tree]\n"),
+        "the `standards` job runs after the `lane`, `file-size` and `docs-tree` jobs: \
+         {standards}"
     );
     assert!(
         standards.contains(
@@ -855,9 +868,11 @@ fn the_standards_job_gates_each_pull_request_on_the_lane_and_file_size_results()
 }
 
 /// REPO-2, REPO-3 and REPO-4 are bound to the Dependabot file, which meets
-/// them. REPO-10 and REPO-11 are bound to secrets.toml, whose one record
-/// points to crumbkit/crumbkit's record of the shared release key. REPO-12
-/// is bound to the `file-size` job of ci.yml.
+/// them. REPO-5 is bound to whoever merges a security update, which a
+/// review checks. REPO-6 to REPO-9 are bound to DOCS.md and docs/.
+/// REPO-10 and REPO-11 are bound to secrets.toml, whose one record points
+/// to crumbkit/crumbkit's record of the shared release key. REPO-12 is
+/// bound to the `file-size` job of ci.yml.
 #[test]
 fn repo_standards_toml_binds_the_rules_starmap_meets() {
     let map = document("repo-standards.toml");
@@ -884,6 +899,25 @@ fn repo_standards_toml_binds_the_rules_starmap_meets() {
             (
                 "REPO-4",
                 BTreeSet::from([".github/dependabot.yml".to_owned()])
+            ),
+            (
+                "REPO-5",
+                BTreeSet::from([
+                    "whoever merges a Dependabot security-update pull request".to_owned()
+                ])
+            ),
+            (
+                "REPO-6",
+                BTreeSet::from(["DOCS.md".to_owned(), "AGENTS.md".to_owned()])
+            ),
+            ("REPO-7", BTreeSet::from(["DOCS.md".to_owned()])),
+            (
+                "REPO-8",
+                BTreeSet::from(["DOCS.md".to_owned(), "docs/".to_owned()])
+            ),
+            (
+                "REPO-9",
+                BTreeSet::from(["DOCS.md".to_owned(), "docs/".to_owned()])
             ),
             ("REPO-10", BTreeSet::from(["secrets.toml".to_owned()])),
             ("REPO-11", BTreeSet::from(["secrets.toml".to_owned()])),
@@ -921,11 +955,73 @@ fn the_file_size_job_runs_on_pull_requests_and_on_main_at_the_index_commit() {
         ),
         "the `file-size` job runs on pull requests, in the merge queue and on main: {file_size}"
     );
+    let uses = format!("    uses: crumbkit/standards/.github/workflows/file-size.yml@{commit}");
     assert!(
-        file_size.contains(&format!(
-            "uses: crumbkit/standards/.github/workflows/file-size.yml@{commit}\n"
-        )),
+        file_size.lines().any(|line| line == uses),
         "the `file-size` job calls file-size.yml at the index's commit {commit}: {file_size}"
+    );
+}
+
+/// REPO-6, REPO-8 and REPO-9: the `docs-tree` job runs crumbkit/standards'
+/// docs-tree.yml on each pull request, in the merge queue and in each run
+/// on main, at the commit that standards/repo-standards.toml names, so the
+/// workflow and the bin/docs-tree it downloads move together. It fails a
+/// pull request whose docs tree breaks a rule, and on main it uploads the
+/// results that the `compliance` job passes to trew.
+#[test]
+fn the_docs_tree_job_gates_pull_requests_at_the_index_commit() {
+    let index = document("standards/repo-standards.toml");
+    let commit = string(index.as_table(), "commit");
+    let ci = text(".github/workflows/ci.yml");
+    let docs_tree = job(&ci, DOCS_TREE);
+    assert!(
+        docs_tree.contains(
+            "    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' \
+             || github.ref == 'refs/heads/main'\n"
+        ),
+        "the `docs-tree` job runs on pull requests, in the merge queue and on main: {docs_tree}"
+    );
+    let uses = format!("    uses: crumbkit/standards/.github/workflows/docs-tree.yml@{commit}");
+    assert!(
+        docs_tree.lines().any(|line| line == uses),
+        "the `docs-tree` job calls docs-tree.yml at the index's commit {commit}: {docs_tree}"
+    );
+    assert!(
+        docs_tree.contains("    with:\n      gate: ${{ github.event_name == 'pull_request' }}"),
+        "the `docs-tree` job fails a pull request when a rule fails: {docs_tree}"
+    );
+}
+
+/// DOCS.md exists, so starmap opts out of no rule of repo-standards, and
+/// trew cannot judge REPO-5, so a review row judges it for at most 365
+/// days.
+#[test]
+fn standards_toml_opts_out_of_no_repo_rule_and_reviews_repo_5_yearly() {
+    let standards = document("standards.toml");
+    let opted_out: Vec<&str> = tables(&standards, "opt_out")
+        .into_iter()
+        .map(|entry| string(entry, "rule"))
+        .filter(|rule| rule.starts_with("repo-standards/"))
+        .collect();
+    assert_eq!(
+        opted_out,
+        Vec::<&str>::new(),
+        "starmap opts out of no repo-standards rule"
+    );
+    let reviews: Vec<&Table> = tables(&standards, "review")
+        .into_iter()
+        .filter(|review| string(*review, "rule") == "repo-standards/REPO-5")
+        .collect();
+    let [review] = reviews.as_slice() else {
+        panic!(
+            "standards.toml has one review of REPO-5, not {}",
+            reviews.len()
+        );
+    };
+    assert_eq!(
+        review.get("max_age_days").and_then(Item::as_integer),
+        Some(365),
+        "the review of REPO-5 stays in date for 365 days"
     );
 }
 
