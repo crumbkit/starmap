@@ -29,9 +29,11 @@ file = "crumbkit-standards.toml"
 index = "standards/crumbkit.toml"
 
 # repo-standards, whose REPO-1 holds each AGENTS.md to 200 words, whose
-# REPO-10 and REPO-11 need a record in secrets.toml for each secret, and
-# whose REPO-12 fails a pull request or a commit on main that grows a
-# source file past 400 lines.
+# REPO-2 to REPO-5 keep the dependencies current through Dependabot, whose
+# REPO-6 to REPO-9 hold the docs tree under DOCS.md to its word budgets and
+# links, whose REPO-10 and REPO-11 need a record in secrets.toml for each
+# secret, and whose REPO-12 fails a pull request or a commit on main that
+# grows a source file past 400 lines.
 # standards/repo-standards.toml is its index, which trew's
 # scripts/write-index writes from crumbkit/standards at the commit the
 # index names.
@@ -39,15 +41,15 @@ index = "standards/crumbkit.toml"
 file = "repo-standards.toml"
 index = "standards/repo-standards.toml"
 
-# The job that the ruleset of main requires, as one result, which the report
-# counts in the concern group Tests. The `lane` job's `[[job]]` below gives
-# the case that job's result. The job runs on every run of ci.yml on main,
-# the daily schedule included, because a skipped job would leave the suite
-# with no run.
+# The jobs that gate pull requests, as one result, which the report counts
+# in the concern group Tests. The `lane` and `docs-tree` jobs' `[[job]]`
+# entries below give each case its job's result. Both jobs run on every run
+# of ci.yml on main, the daily schedule included, because a skipped job
+# would leave the suite with no run.
 [[suite]]
 name = "gates"
 groups = ["testing"]
-cases = ["lane"]
+cases = ["lane", "docs-tree"]
 
 # The `lane` job's clippy, tests and skill check judge every adopted rule
 # of crumbkit's standard but KIT-1 and KIT-3. Its repository step judges the
@@ -88,6 +90,17 @@ judges = [
 name = "file-size"
 judges = ["repo-standards/REPO-12"]
 
+# The `docs-tree` job runs crumbkit/standards' bin/docs-tree, which judges
+# REPO-6, REPO-8 and REPO-9. On a pull request it runs with `gate: true`,
+# so it fails when one of them fails and uploads nothing, and its result is
+# the case `gates/docs-tree`, which fails the `standards` job with it. In a
+# run on main it uploads its results as the artifact `docs-tree`, which the
+# `compliance` job passes to trew, so the three rules take their results
+# from that file there and the case passes when the script ran.
+[[job]]
+name = "docs-tree"
+judges = ["gates/docs-tree"]
+
 # No lane checks KIT-1 and KIT-3 in full, so each has a review here: the
 # review of the pull request that adopted crumbkit 0.6.5's standard checked
 # each against starmap's code. A row turns stale after 90 days; nothing in
@@ -104,13 +117,16 @@ rule = "crumbkit/KIT-3"
 by = "the review report of the pull request that adopted crumbkit 0.6.5's standard"
 on = 2026-12-05
 
-# The index of repo-standards was written again for REPO-10 and REPO-11,
-# which brought in REPO-2 to REPO-9. repo-standards.toml binds REPO-2,
-# REPO-3 and REPO-4, which starmap meets. trew 0.9.0 reports that starmap
-# does not meet REPO-7, so it is an opt-out until the work that adopts
-# REPO-2 to REPO-9 in crumbkit and starmap lands. REPO-5, REPO-6, REPO-8
-# and REPO-9 stay unbound until then, because trew does not measure them.
+# trew cannot judge REPO-5, so the review of the pull request that bound
+# it checked every Dependabot security-update pull request merged in the
+# year before 2026-12-31, with the time its release was published and the
+# time it merged. starmap had merged none: each Dependabot pull request
+# merged in that year was a version update, and GitHub listed no Dependabot
+# alert for the repository. The review stays in date for 365 days, and its
+# renewal lists the merges of the year since.
 
-[[opt_out]]
-rule = "repo-standards/REPO-7"
-reason = "starmap has no DOCS.md yet. The work that adopts REPO-2 to REPO-9 in crumbkit and starmap adds the docs tree and removes this opt-out."
+[[review]]
+rule = "repo-standards/REPO-5"
+by = "the review report of the pull request that bound REPO-5 to REPO-9"
+on = 2026-12-31
+max_age_days = 365
