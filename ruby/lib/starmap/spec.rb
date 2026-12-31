@@ -127,7 +127,7 @@ module Starmap
       !family.nil? && family.lists?(family.key_of(name))
     end
 
-    # The canonical form, which docs/glossary.md describes.
+    # The canonical form, which docs/glossary/canonical-form.md describes.
     def to_toml = Canonical.write(self)
 
     # sha256: and the hex digest of the canonical form.

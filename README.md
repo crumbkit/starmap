@@ -7,7 +7,7 @@ application reads its environment once, in `main`, into a typed struct that
 `#[derive(starmap::Env)]` generates from that file, and a test fails when
 the struct and the file disagree. Programs that start the application, such
 as a development host, resolve the declared values and apply them to the
-child process. The [glossary](docs/glossary.md) names each concept once,
+child process. The [glossary](docs/glossary/README.md) names each concept once,
 including `type`, `withheld`, `secret`, `provided` and `unset`.
 
 starmap 0.1.0 is the first release. `cargo install starmap-cli` installs
@@ -24,7 +24,7 @@ binaries for Apple silicon macOS, Linux and Windows.
 | [`starmap-test`](crates/starmap-test) | Provides the test that keeps an application's declaration and its reads matched. |
 | [`starmap-resolve`](crates/starmap-resolve) | Turns bindings into values for the programs that start applications. Its `one-password` and `keychain` features are off by default. |
 | [`crumbkit-starmap`](crates/crumbkit-starmap) | Gives a crumbkit tool the built-in `self environment list`, which prints each declared variable and its value in the tool's own process. `starmap explain` builds its rows with the same code. |
-| [`starmap-cli`](crates/starmap-cli) | Builds the `starmap` command. `starmap init` writes a `starmap.toml` of guesses from the variables that `src` reads, and adds the [Clippy entries](docs/glossary.md#clippy-entries) that disallow other reads of the environment. `starmap check` checks the file against its rules and against `src`, or against the directories that `--src` names, `starmap verify` checks an [env file](docs/glossary.md#env-file) against the spec without the shell or the secrets, `starmap explain` describes each variable and its value in the shell, `starmap diff` lists what changed since a git revision, and `starmap run` starts a program with the declared environment. `starmap run --only-declared` leaves every undeclared variable of the shell out of that environment, except a fixed list of [built-in variables](docs/glossary.md#built-in-variable) such as `PATH` and `HOME`. |
+| [`starmap-cli`](crates/starmap-cli) | Builds the `starmap` command. `starmap init` writes a `starmap.toml` of guesses from the variables that `src` reads, and adds the [Clippy entries](docs/glossary/files.md#clippy-entries) that disallow other reads of the environment. `starmap check` checks the file against its rules and against `src`, or against the directories that `--src` names, `starmap verify` checks an [env file](docs/glossary/env-files.md#env-file) against the spec without the shell or the secrets, `starmap explain` describes each variable and its value in the shell, `starmap diff` lists what changed since a git revision, and `starmap run` starts a program with the declared environment. `starmap run --only-declared` leaves every undeclared variable of the shell out of that environment, except a fixed list of [built-in variables](docs/glossary/env-files.md#built-in-variable) such as `PATH` and `HOME`. |
 
 An application depends on `starmap` with its `derive` feature, and on
 `starmap-test` as a dev-dependency.
@@ -96,7 +96,7 @@ let port = cli.port.unwrap_or(env.port);
 ```
 
 starmap adds no function for this. The glossary's
-[flag override](docs/glossary.md#flag-override) entry gives the `Option`
+[flag override](docs/glossary/reading.md#flag-override) entry gives the `Option`
 method for each kind of variable and the limits of the pattern.
 
 ## Several commands that share one file
@@ -118,7 +118,7 @@ fn the_structs_together_read_every_declared_variable() {
 
 `starmap run` still checks every variable, because it does not know which
 command the child runs. The glossary's
-[scoped read](docs/glossary.md#scoped-read) entry states the rule.
+[scoped read](docs/glossary/reading.md#scoped-read) entry states the rule.
 
 ## Checking a value where the application uses it
 
@@ -153,12 +153,12 @@ fn start() -> Result<(), ShelfError> {
 The finding names the variable and holds the problem, and its text is the
 text a refused read writes, such as `SHELF_TOKEN is required and has no
 value`. An invalid value of the mode variable still refuses the read. The
-glossary's [deferred](docs/glossary.md#deferred) entry states the rule.
+glossary's [deferred](docs/glossary/reading.md#deferred) entry states the rule.
 
 ## Contributing
 
 [AGENTS.md](AGENTS.md) lists the checks that a change must pass, and
-[docs/README.md](docs/README.md) leads to the decision records and the
+[DOCS.md](DOCS.md) leads to the decision records and the
 standards that starmap follows.
 
 ## Licence

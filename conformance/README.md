@@ -68,8 +68,8 @@ problems = ["starmap::spec::bad_default"]
 
 A digest is `sha256:` followed by the 64 lower case hex digits of the
 SHA-256 hash of the canonical form's UTF-8 bytes. The glossary's
-[canonical form](../docs/glossary.md#canonical-form) and
-[digest](../docs/glossary.md#digest) entries give the rules that decide
+[canonical form](../docs/glossary/canonical-form.md#canonical-form) and
+[digest](../docs/glossary/canonical-form.md#digest) entries give the rules that decide
 those bytes: the order of tables and fields, the fields and tables the form
 leaves out, how it quotes strings, and its line endings. A runner compares
 the canonical form it writes with `canonical.toml` byte for byte, and checks
@@ -184,7 +184,7 @@ own name. The codes in `refused` are the ones that `starmap run` reports:
 
 The check reports the declared variables in the file's order, and then the
 members of each family, family by family in prefix order and member by
-member in name order. The glossary in `docs/glossary.md` gives the rules
+member in name order. The glossary in `docs/glossary/` gives the rules
 that decide each value and each refusal.
 
 ## What the cases leave out
