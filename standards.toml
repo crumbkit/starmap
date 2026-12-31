@@ -41,15 +41,15 @@ index = "standards/crumbkit.toml"
 file = "repo-standards.toml"
 index = "standards/repo-standards.toml"
 
-# The jobs that gate pull requests, as one result, which the report counts
-# in the concern group Tests. The `lane` and `docs-tree` jobs' `[[job]]`
-# entries below give each case its job's result. Both jobs run on every run
-# of ci.yml on main, the daily schedule included, because a skipped job
-# would leave the suite with no run.
+# The job that the ruleset of main requires, as one result, which the report
+# counts in the concern group Tests. The `lane` job's `[[job]]` below gives
+# the case that job's result. The job runs on every run of ci.yml on main,
+# the daily schedule included, because a skipped job would leave the suite
+# with no run.
 [[suite]]
 name = "gates"
 groups = ["testing"]
-cases = ["lane", "docs-tree"]
+cases = ["lane"]
 
 # The `lane` job's clippy, tests and skill check judge every adopted rule
 # of crumbkit's standard but KIT-1 and KIT-3. Its repository step judges the
@@ -91,15 +91,14 @@ name = "file-size"
 judges = ["repo-standards/REPO-12"]
 
 # The `docs-tree` job runs crumbkit/standards' bin/docs-tree, which judges
-# REPO-6, REPO-8 and REPO-9. On a pull request it runs with `gate: true`,
-# so it fails when one of them fails and uploads nothing, and its result is
-# the case `gates/docs-tree`, which fails the `standards` job with it. In a
-# run on main it uploads its results as the artifact `docs-tree`, which the
-# `compliance` job passes to trew, so the three rules take their results
-# from that file there and the case passes when the script ran.
+# REPO-6, REPO-8 and REPO-9, and uploads its results as the artifact
+# `docs-tree`, which the `standards` and `compliance` jobs pass to trew.
+# The three rules take their results from that file, so the job's own
+# result judges nothing, and its entry is here because both jobs list it
+# in their `needs`.
 [[job]]
 name = "docs-tree"
-judges = ["gates/docs-tree"]
+judges = []
 
 # No lane checks KIT-1 and KIT-3 in full, so each has a review here: the
 # review of the pull request that adopted crumbkit 0.6.5's standard checked

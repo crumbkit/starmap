@@ -102,13 +102,12 @@ const REFUSED: [(&str, &[&str]); 2] = [
 /// version pin in its index.
 const PINNED_RULE: &str = "rust-standards/BASE-58";
 
-/// The first case of the suite `gates`: the job that the ruleset of main
+/// The one case of the suite `gates`: the job that the ruleset of main
 /// requires.
 const GATE: &str = "lane";
 
-/// The second case of the suite `gates`: the job that runs
-/// crumbkit/standards' docs-tree.yml, which fails a pull request whose
-/// docs tree breaks REPO-6, REPO-8 or REPO-9.
+/// The job that runs crumbkit/standards' docs-tree.yml and uploads the
+/// results of REPO-6, REPO-8 and REPO-9 that trew's gate reads.
 const DOCS_TREE: &str = "docs-tree";
 
 /// Each profile of crumbkit 0.10.0 with the prefix of its rule ids. The
@@ -284,7 +283,7 @@ fn every_index_names_the_same_crumbkit_standards_commit() {
 }
 
 #[test]
-fn the_suite_gates_holds_the_lane_and_docs_tree_jobs_in_the_testing_group() {
+fn the_suite_gates_holds_the_lane_job_in_the_testing_group() {
     let standards = document("standards.toml");
     let suites = tables(&standards, "suite");
     let [suite] = suites.as_slice() else {
@@ -295,10 +294,7 @@ fn the_suite_gates_holds_the_lane_and_docs_tree_jobs_in_the_testing_group() {
         strings(suite, "groups"),
         BTreeSet::from(["testing".to_owned()])
     );
-    assert_eq!(
-        strings(suite, "cases"),
-        BTreeSet::from([GATE.to_owned(), DOCS_TREE.to_owned()])
-    );
+    assert_eq!(strings(suite, "cases"), BTreeSet::from([GATE.to_owned()]));
 }
 
 #[test]
@@ -752,7 +748,7 @@ fn ci_yml_runs_on_a_daily_schedule_and_the_lane_job_does_not_skip_it() {
 }
 
 #[test]
-fn the_lane_file_size_and_docs_tree_jobs_entries_judge_their_rules_and_cases() {
+fn the_lane_and_file_size_jobs_entries_judge_their_rules_and_docs_tree_judges_nothing() {
     let standards = document("standards.toml");
     let entries: Vec<(&str, Vec<&str>)> = tables(&standards, "job")
         .into_iter()
@@ -768,17 +764,17 @@ fn the_lane_file_size_and_docs_tree_jobs_entries_judge_their_rules_and_cases() {
     let case = format!("gates/{GATE}");
     let mut judged = LANE_RULES.to_vec();
     judged.push(case.as_str());
-    let docs_tree_case = format!("gates/{DOCS_TREE}");
     assert_eq!(
         entries,
         [
             (GATE, judged),
             ("file-size", vec!["repo-standards/REPO-12"]),
-            (DOCS_TREE, vec![docs_tree_case.as_str()]),
+            (DOCS_TREE, vec![]),
         ],
         "standards.toml has three `[[job]]` entries: the `lane` job's, which judges the lane's \
-         rules and then its case of the suite `gates`, the `file-size` job's, which judges \
-         REPO-12, and the `docs-tree` job's, which judges its case of the suite `gates`"
+         rules and then the case of the suite `gates`, the `file-size` job's, which judges \
+         REPO-12, and the `docs-tree` job's, which judges nothing because its artifact \
+         gives the rules their results"
     );
 }
 
@@ -836,9 +832,10 @@ fn no_job_or_script_of_starmap_writes_a_results_file() {
 
 /// The ruleset requires `standards / compliance`, so the `standards` job
 /// waits for the `lane`, `file-size` and `docs-tree` jobs and passes their
-/// results to trew's gate: a failed, cancelled or skipped `file-size` job
-/// fails REPO-12 or leaves it unreadable, a failed `docs-tree` job fails
-/// the case `gates/docs-tree`, and the gate fails either way.
+/// results and the `docs-tree` job's artifact to trew's gate: a failed,
+/// cancelled or skipped `file-size` job fails REPO-12 or leaves it
+/// unreadable, a docs tree that breaks REPO-6, REPO-8 or REPO-9 fails that
+/// rule, and the gate fails either way.
 #[test]
 fn the_standards_job_gates_each_pull_request_on_the_lane_file_size_and_docs_tree_results() {
     let ci = text(".github/workflows/ci.yml");
@@ -856,8 +853,12 @@ fn the_standards_job_gates_each_pull_request_on_the_lane_file_size_and_docs_tree
         "the `standards` job runs on each pull request unless the run is cancelled: {standards}"
     );
     assert!(
-        standards.contains("    with:\n      needs: ${{ toJSON(needs) }}\n      gate: true"),
-        "the `standards` job passes GitHub's `needs` to trew's gate: {standards}"
+        standards.contains(
+            "    with:\n      needs: ${{ toJSON(needs) }}\n      results-artifact: docs-tree\n      \
+             gate: true"
+        ),
+        "the `standards` job passes GitHub's `needs` and the `docs-tree` job's results \
+         artifact to trew's gate: {standards}"
     );
     assert!(
         standards.contains(&format!(
@@ -965,11 +966,11 @@ fn the_file_size_job_runs_on_pull_requests_and_on_main_at_the_index_commit() {
 /// REPO-6, REPO-8 and REPO-9: the `docs-tree` job runs crumbkit/standards'
 /// docs-tree.yml on each pull request, in the merge queue and in each run
 /// on main, at the commit that standards/repo-standards.toml names, so the
-/// workflow and the bin/docs-tree it downloads move together. It fails a
-/// pull request whose docs tree breaks a rule, and on main it uploads the
-/// results that the `compliance` job passes to trew.
+/// workflow and the bin/docs-tree it downloads move together. It runs
+/// without `gate`, so it uploads the results in every run, which the
+/// `standards` and `compliance` jobs pass to trew.
 #[test]
-fn the_docs_tree_job_gates_pull_requests_at_the_index_commit() {
+fn the_docs_tree_job_uploads_its_results_at_the_index_commit() {
     let index = document("standards/repo-standards.toml");
     let commit = string(index.as_table(), "commit");
     let ci = text(".github/workflows/ci.yml");
@@ -987,8 +988,9 @@ fn the_docs_tree_job_gates_pull_requests_at_the_index_commit() {
         "the `docs-tree` job calls docs-tree.yml at the index's commit {commit}: {docs_tree}"
     );
     assert!(
-        docs_tree.contains("    with:\n      gate: ${{ github.event_name == 'pull_request' }}"),
-        "the `docs-tree` job fails a pull request when a rule fails: {docs_tree}"
+        !docs_tree.contains("gate:"),
+        "the `docs-tree` job runs without `gate`, so it uploads the results that trew's gate \
+         reads in every run: {docs_tree}"
     );
 }
 
