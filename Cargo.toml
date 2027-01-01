@@ -214,8 +214,7 @@ missing_panics_doc = "deny"              # LIB-2
 must_use_candidate = "deny"              # LIB-3
 
 # Arithmetic overflow panics in release builds too (BASE-27). Thin LTO and
-# symbol stripping keep the published binary compact without slowing release
-# builds noticeably.
+# symbol stripping keep the published binary compact.
 [profile.release]
 overflow-checks = true
 lto = "thin"
