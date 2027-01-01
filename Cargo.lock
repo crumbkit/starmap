@@ -282,7 +282,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-starmap"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "clap",
  "crumbkit",
@@ -1094,7 +1094,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "starmap"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64",
  "proptest",
@@ -1112,7 +1112,7 @@ dependencies = [
 
 [[package]]
 name = "starmap-cli"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "clap",
  "crumbkit",
@@ -1138,7 +1138,7 @@ dependencies = [
 
 [[package]]
 name = "starmap-derive"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1148,7 +1148,7 @@ dependencies = [
 
 [[package]]
 name = "starmap-resolve"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "core-foundation",
  "crumbkit-process",
@@ -1162,7 +1162,7 @@ dependencies = [
 
 [[package]]
 name = "starmap-test"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "snapbox",
  "starmap",
