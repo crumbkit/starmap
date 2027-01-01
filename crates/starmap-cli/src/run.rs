@@ -28,8 +28,8 @@ use starmap::{
     ProviderKind, Quote, Source, Spec, Verdict,
 };
 use starmap_resolve::{
-    AppName, Context, Keychain, Lookup, OnePassword, Places, ResolveProblem, Resolver, SecretError,
-    Slot, WorkspaceName, resolve,
+    AppName, Context, Keychain, Lookup, Places, ResolveProblem, Resolver, SecretError, Slot,
+    WorkspaceName, resolve,
 };
 
 use crate::cli::{Assignment, RunArgs, SpecFile};
@@ -75,7 +75,7 @@ pub(crate) fn run(
     output: Run,
     notes: &mut dyn Write,
 ) -> ExitCode {
-    let one_password = OnePassword::new(PathBuf::from("op"));
+    let one_password = crate::auth::op_resolver(&vars);
     let keychain = Keychain::new();
     run_with(args, vars, output, notes, &[&one_password, &keychain])
 }

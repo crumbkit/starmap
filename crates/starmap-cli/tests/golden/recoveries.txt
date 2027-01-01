@@ -219,5 +219,8 @@ codes that no start provokes:
   starmap::bind::no_provider: The recovery and twin checks run each line with --json, which run refuses before it asks a secret store, so only a text run reaches this failure, and src/run/tests.rs provokes it beside an admitted line.
   starmap::bind::no_place: The recovery and twin checks run each line with --json, which run refuses before it asks a secret store, so only a text run reaches this failure, and src/run/tests.rs provokes it beside an admitted line.
   starmap::secret::unreadable: Only 1Password or the Keychain provokes it, which a test must not touch, so starmap-resolve's tests provoke each SecretError through a fake op program and a fake resolver, and src/run/tests.rs checks how run reports one.
+  starmap::auth::io: Provoking auth I/O failure requires an unset HOME/XDG_CONFIG_HOME or unwritable config directory, which tests/cli_suite/auth.rs exercises in a temporary directory.
+  starmap::auth::token_empty: Provoking an empty token requires piping empty stdin to `auth setup --token-stdin`, which tests/cli_suite/auth.rs checks.
+  starmap::auth::op_failed: Provoking an `op` failure requires a fake or unsigned-in `op` binary, which tests/cli_suite/auth.rs exercises without touching the user's 1Password account.
 
 codes whose recoveries the check did not follow, because no declared code spells them: 0

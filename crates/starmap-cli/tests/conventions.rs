@@ -69,12 +69,19 @@ const DIFF_NEEDS_GIT: &str = "Each example runs in a fresh copy of the example d
 /// `self figures list` and `self runs list`.
 const DAILY: &str = "The output names the day the report starts, which changes every day, and tests/usage.rs checks the usage log instead.";
 
+/// The reason that the example check skips `auth` commands.
+const AUTH_USES_HOME: &str = "auth reads or writes the user's config directory and calls op, which the example check must not touch; tests/cli_suite/auth.rs runs auth against an isolated HOME and fake op.";
+
 /// The `starmap` command's opt-outs from crumbkit's conventions, which
 /// every check below reads.
 const ALLOW: &[Allow] = &[
     Allow::new(Rule::Examples, "self usage", DAILY),
     Allow::new(Rule::Examples, "self figures list", DAILY),
     Allow::new(Rule::Examples, "self runs list", DAILY),
+    Allow::example("auth setup", &[], AUTH_USES_HOME),
+    Allow::example("auth setup", &["--dry-run"], AUTH_USES_HOME),
+    Allow::example("auth status", &[], AUTH_USES_HOME),
+    Allow::example("auth remove", &["--yes"], AUTH_USES_HOME),
     Allow::example("init", &[], INIT_RUNS_ELSEWHERE),
     Allow::example("init", &["--dry-run"], INIT_RUNS_ELSEWHERE),
     Allow::example("diff", &["main"], DIFF_NEEDS_GIT),
@@ -165,7 +172,7 @@ fn the_root_help_lists_the_commands_under_six_goal_headings_in_order() {
                 "Write and check starmap.toml",
                 &["init", "check", "verify"][..],
             ),
-            ("Run a program with its environment", &["run"][..]),
+            ("Run a program with its environment", &["run", "auth"][..]),
             ("Read the variables", &["explain", "diff"][..]),
             ("Explore commands", &["commands", "schemas", "self"][..]),
             ("Install starmap's skill", &["skills"][..]),
@@ -447,6 +454,18 @@ const UNPROVOKED: &[Unprovoked<'_>] = &[
         codes::SECRET_UNREADABLE,
         "Only 1Password or the Keychain provokes it, which a test must not touch, so starmap-resolve's tests provoke each SecretError through a fake op program and a fake resolver, and src/run/tests.rs checks how run reports one.",
     ),
+    Unprovoked::new(
+        codes::AUTH_IO,
+        "Provoking auth I/O failure requires an unset HOME/XDG_CONFIG_HOME or unwritable config directory, which tests/cli_suite/auth.rs exercises in a temporary directory.",
+    ),
+    Unprovoked::new(
+        codes::AUTH_TOKEN_EMPTY,
+        "Provoking an empty token requires piping empty stdin to `auth setup --token-stdin`, which tests/cli_suite/auth.rs checks.",
+    ),
+    Unprovoked::new(
+        codes::AUTH_OP_FAILED,
+        "Provoking an `op` failure requires a fake or unsigned-in `op` binary, which tests/cli_suite/auth.rs exercises without touching the user's 1Password account.",
+    ),
 ];
 
 /// The settings of the recovery check.
@@ -566,7 +585,9 @@ const TWINS: Twins<'_> = Twins::new(EXAMPLES, codes::ALL)
 /// `self usage`, `self runs export`, `skills` and `completion` add. The budgets of the `-h` pages are crumbkit's defaults.
 const SUITE: Suite<'_> = Suite::new(|| (Cli::command(), TOOL))
     .allow(ALLOW)
-    .verbs(&["usage", "export", "install", "check", "print"])
+    .verbs(&[
+        "usage", "export", "install", "check", "print", "setup", "status", "remove",
+    ])
     .path_budgets(PATH_BUDGETS)
     .examples(EXAMPLES)
     .recoveries(RECOVERIES)

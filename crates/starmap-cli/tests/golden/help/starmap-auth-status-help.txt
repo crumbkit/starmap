@@ -1,0 +1,19 @@
+Report the path, permissions and active source for 1Password authentication
+
+Usage: starmap auth status [OPTIONS]
+
+Options:
+      --json
+          Print the result as a JSON document. The default prints text.
+
+      --no-input
+          Fail instead of asking a question
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Examples:
+  starmap auth status
+          Show the token file path, permissions and active 1Password auth source
+
+Effects: read-only, closed-world.

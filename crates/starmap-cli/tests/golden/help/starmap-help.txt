@@ -9,6 +9,7 @@ Write and check starmap.toml
 
 Run a program with its environment
   run         Run a program with the environment that starmap.toml declares
+  auth        Set up 1Password service-account auth
 
 Read the variables
   explain     Describe each declared variable and the value it has in this shell

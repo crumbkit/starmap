@@ -139,6 +139,12 @@ pub const SECRET_UNBOUND: Code<'static> = Code::from_spelling("starmap::secret::
 /// item, was refused, is missing on this platform, failed, or did not
 /// answer in time. The message names which.
 pub const SECRET_UNREADABLE: Code<'static> = Code::from_spelling("starmap::secret::unreadable");
+/// `auth` could not locate, inspect, write or remove the local token file.
+pub const AUTH_IO: Code<'static> = Code::from_spelling("starmap::auth::io");
+/// `auth setup` received an empty 1Password service-account token.
+pub const AUTH_TOKEN_EMPTY: Code<'static> = Code::from_spelling("starmap::auth::token_empty");
+/// `auth setup` failed while running the 1Password CLI (`op`).
+pub const AUTH_OP_FAILED: Code<'static> = Code::from_spelling("starmap::auth::op_failed");
 
 /// Every code above.
 pub const ALL: &[Code<'static>] = &[
@@ -195,4 +201,7 @@ pub const ALL: &[Code<'static>] = &[
     BIND_NO_PLACE,
     SECRET_UNBOUND,
     SECRET_UNREADABLE,
+    AUTH_IO,
+    AUTH_TOKEN_EMPTY,
+    AUTH_OP_FAILED,
 ];

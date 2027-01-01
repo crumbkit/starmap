@@ -6,6 +6,17 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `starmap auth setup`, `starmap auth status` and `starmap auth remove`
+  configure a local mode-`0600` 1Password service-account token file at
+  `$XDG_CONFIG_HOME/starmap/op-service-account-token` (or
+  `$HOME/.config/starmap/op-service-account-token`).
+- `starmap run` and `starmap-resolve`'s `OnePassword` resolver read that
+  token file when `OP_SERVICE_ACCOUNT_TOKEN` is not set in the environment,
+  verifying owner-only (`0600`) regular-file permissions and keeping saved
+  secrets in the macOS Keychain.
+
 ### Removed
 
 - **Breaking:** starmap-resolve no longer has the `agent` and `agent-server`

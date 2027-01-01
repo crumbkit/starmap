@@ -1,0 +1,12 @@
+Report the path, permissions and active source for 1Password authentication
+
+Usage: starmap auth status [OPTIONS]
+
+Options:
+  -h, --help  Print help (see more with '--help')
+
+Examples:
+  starmap auth status
+
+Effects: read-only, closed-world.
+Global flags: --json, --no-input. `starmap auth status --help` describes them.

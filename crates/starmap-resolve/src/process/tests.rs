@@ -28,7 +28,7 @@ mod runs {
     use std::path::{Path, PathBuf};
     use std::time::{Duration, Instant};
 
-    use super::super::{ERROR_LIMIT, OpRun, op_inject};
+    use super::super::{ERROR_LIMIT, OpAuth, OpRun, op_inject};
 
     /// A deadline far enough away that only a fake that never ends reaches
     /// it.
@@ -54,7 +54,14 @@ mod runs {
             "cat > '{dir}/template'; printf 'done'",
         );
         let template = "A={{ op://Personal/shelf/token }}\n".to_owned();
-        let run = op_inject(&program, template.clone(), 1, Instant::now() + PATIENT).unwrap();
+        let run = op_inject(
+            &program,
+            template.clone(),
+            1,
+            &OpAuth::default(),
+            Instant::now() + PATIENT,
+        )
+        .unwrap();
         let OpRun::Printed(output) = run else {
             panic!("op inject did not print");
         };
@@ -74,7 +81,14 @@ mod runs {
         // A template larger than a pipe's buffer, so a writer that waited
         // for op to read it would hold the run.
         let template = "x".repeat(1 << 20);
-        let run = op_inject(&program, template, 1, Instant::now() + PATIENT).unwrap();
+        let run = op_inject(
+            &program,
+            template,
+            1,
+            &OpAuth::default(),
+            Instant::now() + PATIENT,
+        )
+        .unwrap();
         let OpRun::Failed { status, message } = run else {
             panic!("op inject did not fail");
         };
@@ -87,7 +101,14 @@ mod runs {
     fn a_program_that_does_not_exist_is_not_started() {
         let directory = tempfile::tempdir().unwrap();
         let program = directory.path().join("no-such-op");
-        let run = op_inject(&program, String::new(), 1, Instant::now() + PATIENT).unwrap();
+        let run = op_inject(
+            &program,
+            String::new(),
+            1,
+            &OpAuth::default(),
+            Instant::now() + PATIENT,
+        )
+        .unwrap();
         assert!(matches!(run, OpRun::NotStarted(_)));
     }
 
@@ -95,7 +116,14 @@ mod runs {
     fn a_program_that_exists_is_started() {
         let directory = tempfile::tempdir().unwrap();
         let program = fake(directory.path(), "op", "cat > /dev/null; printf 'ran'");
-        let run = op_inject(&program, String::new(), 1, Instant::now() + PATIENT).unwrap();
+        let run = op_inject(
+            &program,
+            String::new(),
+            1,
+            &OpAuth::default(),
+            Instant::now() + PATIENT,
+        )
+        .unwrap();
         assert!(matches!(run, OpRun::Printed(_)));
     }
 }

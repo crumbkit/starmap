@@ -1,4 +1,4 @@
-starmap has 18 opt-outs from the conventions.
+starmap has 22 opt-outs from the conventions.
 
 examples/run: starmap self usage
   Reason: The output names the day the report starts, which changes every day, and tests/usage.rs checks the usage log instead.
@@ -14,6 +14,26 @@ examples/run: starmap self runs list
   Reason: The output names the day the report starts, which changes every day, and tests/usage.rs checks the usage log instead.
   Cost: The examples are not run, so help can show an example that fails.
   Cost: The command's output weight counts 0 bytes, so its path weight is too low.
+
+examples/run: starmap auth setup
+  Reason: auth reads or writes the user's config directory and calls op, which the example check must not touch; tests/cli_suite/auth.rs runs auth against an isolated HOME and fake op.
+  Cost: The example is not run, so help can show an example that fails.
+  Cost: The example's output is not counted, so the command's output weight is too low when this example prints the most.
+
+examples/run: starmap auth setup --dry-run
+  Reason: auth reads or writes the user's config directory and calls op, which the example check must not touch; tests/cli_suite/auth.rs runs auth against an isolated HOME and fake op.
+  Cost: The example is not run, so help can show an example that fails.
+  Cost: The example's output is not counted, so the command's output weight is too low when this example prints the most.
+
+examples/run: starmap auth status
+  Reason: auth reads or writes the user's config directory and calls op, which the example check must not touch; tests/cli_suite/auth.rs runs auth against an isolated HOME and fake op.
+  Cost: The example is not run, so help can show an example that fails.
+  Cost: The example's output is not counted, so the command's output weight is too low when this example prints the most.
+
+examples/run: starmap auth remove --yes
+  Reason: auth reads or writes the user's config directory and calls op, which the example check must not touch; tests/cli_suite/auth.rs runs auth against an isolated HOME and fake op.
+  Cost: The example is not run, so help can show an example that fails.
+  Cost: The example's output is not counted, so the command's output weight is too low when this example prints the most.
 
 examples/run: starmap init
   Reason: The example directory holds starmap.toml, which init refuses to replace, so tests/init.rs runs init in a checkout without one and pins its output.

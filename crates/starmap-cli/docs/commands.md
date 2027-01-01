@@ -14,6 +14,7 @@ Write, check, explain and run the environment variables that an application decl
 - [`starmap explain`](#starmap-explain): Describe each declared variable and the value it has in this shell
 - [`starmap diff`](#starmap-diff): List each variable that was added, changed or removed since a git revision's spec
 - [`starmap run`](#starmap-run): Run a program with the environment that starmap.toml declares
+- [`starmap auth`](#starmap-auth): Set up 1Password service-account auth
 - [`starmap commands`](#starmap-commands): Explore starmap's commands
 - [`starmap schemas`](#starmap-schemas): Explore the JSON documents that starmap prints
 - [`starmap self`](#starmap-self): Review starmap's own use
@@ -272,6 +273,77 @@ Effects: additive, not idempotent, open-world.
 ### Exit codes
 
 - `3-255`: starmap run passes on the exit code of the program it runs. The program's exit codes 0, 1 and 2 pass on as well, and are then the same numbers as starmap's own success, failure and refused command line.
+
+## `starmap auth`
+
+Set up 1Password service-account auth
+
+### Commands
+
+- [`starmap auth setup`](#starmap-auth-setup): Set up a 0600 1Password service-account token file for local secret reads
+- [`starmap auth status`](#starmap-auth-status): Report the path, permissions and active source for 1Password authentication
+- [`starmap auth remove`](#starmap-auth-remove): Remove the local 1Password service-account token file
+
+## `starmap auth setup`
+
+Set up a 0600 1Password service-account token file for local secret reads
+
+### Arguments
+
+- `--vault <VAULT>`: Dedicated 1Password vault to create or reuse for read-only service-account access. Default: `dev-secrets`.
+- `--name <NAME>`: Name of the 1Password service account to create. Default: `starmap-local`.
+- `--token-stdin`: Read an existing service-account token from standard input instead of creating one via `op`
+- `--skip-verify`: Write the token file without running `op vault list` to verify it first
+- `--dry-run`: Report what the command would change, and change nothing
+
+### Examples
+
+Create a read-only dev-secrets vault and service account and save its 0600 token file.
+
+```sh
+starmap auth setup
+```
+
+Show where setup would save the 0600 token file without changing anything.
+
+```sh
+starmap auth setup --dry-run
+```
+
+Effects: additive, not idempotent, closed-world.
+
+## `starmap auth status`
+
+Report the path, permissions and active source for 1Password authentication
+
+### Examples
+
+Show the token file path, permissions and active 1Password auth source.
+
+```sh
+starmap auth status
+```
+
+Effects: read-only, closed-world.
+
+## `starmap auth remove`
+
+Remove the local 1Password service-account token file
+
+### Arguments
+
+- `--yes`: Proceed without asking for confirmation
+- `--dry-run`: Report what the command would change, and change nothing
+
+### Examples
+
+Remove the local 1Password service-account token file.
+
+```sh
+starmap auth remove --yes
+```
+
+Effects: destructive, idempotent, closed-world.
 
 ## `starmap commands`
 
