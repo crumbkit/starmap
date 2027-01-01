@@ -15,9 +15,6 @@ include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 # Resolution reads a starmap `Spec` and returns the `Bindings` that
 # `starmap::check` checks.
 starmap.workspace = true
-# crumbkit-clock reads the clock that starts and checks each resolution's
-# deadline. It depends on nothing beyond std.
-crumbkit-clock.workspace = true
 # zeroize zeroes the bytes that `op read` and `op inject` printed when they
 # do not become a secret, such as output that is not UTF-8, for the
 # `one-password` feature.

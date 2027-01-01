@@ -86,7 +86,7 @@ pub(crate) fn explain(
         note.push(' ');
         note.push_str(&built_ins_sentence(BuiltIns::current()));
     }
-    let mut batch = Batch::new(&["explain"], "names", &names).note(note);
+    let mut batch = Batch::new(&names).note(note);
     for name in names {
         batch.push(row(&spec, &file, &bindings, name));
     }

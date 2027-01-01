@@ -37,7 +37,7 @@ crumbkit-starmap = { workspace = true }
 # excerpt of starmap.toml, and `complete` answers a shell's completion
 # request and gives `starmap completion install`, `starmap completion check`
 # and `starmap completion print`.
-crumbkit = { workspace = true, features = ["derive", "miette", "complete"] }
+crumbkit = { workspace = true, features = ["derive", "miette", "complete", "child"] }
 # The CLI is a binary, so it chooses clap's user-facing features: help, usage
 # lines, error context, suggestions for mistyped commands, and colour when the
 # output goes to a terminal. These are clap's default features.
@@ -53,10 +53,6 @@ crumbkit-usage = { workspace = true }
 # crumbkit-skills installs starmap's embedded agent skill with `starmap
 # skills install` and checks the installed copies with `starmap skills check`.
 crumbkit-skills = { workspace = true }
-crumbkit-child = { workspace = true }
-# crumbkit-clock starts the deadlines of `diff`'s git and `run`'s resolution
-# and save.
-crumbkit-clock = { workspace = true }
 # `diff` runs git with an output limit and a deadline through the `git`
 # feature's runner, which also makes git's password questions fail at once.
 # `forward` stops the process group of a running git or op when starmap

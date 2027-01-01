@@ -133,7 +133,7 @@ fn run_with(
 fn hand_over(output: Run, command: std::process::Command) -> ExitCode {
     #[cfg(unix)]
     crumbkit_process::forward::handed_over();
-    crumbkit_child::hand_over(output, command)
+    crumbkit::child::hand_over(output, command)
 }
 
 /// Prints each failure of `refused` and then its notes, and returns the
@@ -298,7 +298,7 @@ pub(crate) fn settle(
         app,
         mut notes,
     } = gathered;
-    let deadline = crumbkit_clock::now() + RESOLVE_DEADLINE;
+    let deadline = std::time::Instant::now() + RESOLVE_DEADLINE;
     let mut context = Context::new(places, &caller, deadline);
     for resolver in resolvers {
         context = context.resolver(*resolver);
@@ -395,7 +395,7 @@ fn typed(
         "Save {name} to the Keychain for workspace {workspace} and app {app}, so later runs find it?"
     );
     if ask.save(&question) {
-        let deadline = crumbkit_clock::now() + SAVE_DEADLINE;
+        let deadline = std::time::Instant::now() + SAVE_DEADLINE;
         let mut result = Err(SecretError::Unsupported);
         for resolver in resolvers {
             result = resolver.save(lookup, &secret, deadline);

@@ -6,19 +6,12 @@ use std::path::PathBuf;
 use clap::builder::{NonEmptyStringValueParser, PossibleValuesParser, TypedValueParser as _};
 use clap::{Args, Parser, Subcommand};
 use crumbkit::commands::{COMMANDS_LIST, CommandsList};
-use crumbkit::completion::{
-    COMPLETION_CHECK, COMPLETION_INSTALL, COMPLETION_PRINT, CompletionCheck, CompletionInstall,
-    CompletionPrint,
-};
+use crumbkit::completion::{COMPLETION_PRINT, CompletionPrint};
 use crumbkit::help::{Effects, Example, Goal, Group, Help, Leaf};
 use crumbkit::schemas::{SCHEMAS_LIST, SCHEMAS_SHOW, SchemasList, SchemasShow};
 use crumbkit::tool::{Exit, Failures};
 use crumbkit::{Call, DryRun, NoInput, Tool, ViewFlags};
 use crumbkit_skills::{Skill, skills_command};
-use crumbkit_usage::{
-    SELF_FIGURES_LIST, SELF_RUNS_EXPORT, SELF_RUNS_LIST, SelfFigures, SelfRuns, SelfRunsExport,
-    SelfUsage,
-};
 use starmap::{Mode, Name};
 use starmap_resolve::WorkspaceName;
 
@@ -64,7 +57,7 @@ const HELP: Help = Help::new()
             ),
             Goal::new("Run a program with its environment", &["run"]),
             Goal::new("Read the variables", &["explain", "diff"]),
-            Goal::new("Explore commands", &["commands", "schemas", "self"]),
+            Goal::new("Explore commands", &["commands", "schemas"]),
             Goal::new("Install starmap's skill", &["skills"]),
             Goal::new("Set up shell completion", &["completion"]),
         ],
@@ -165,52 +158,9 @@ const HELP: Help = Help::new()
             )])
             .effects(Effects::read_only())
             .document(SCHEMAS_SHOW),
-        crumbkit_usage::self_usage_leaf!(&["self", "usage"], "starmap", "STARMAP_USAGE_LOG")
-            .examples(&[Example::new(&[], "Report the findings of the last 7 days")]),
-        Leaf::new(&["self", "figures", "list"])
-            .examples(&[Example::new(
-                &[],
-                "Print the figures of each command over the last 7 days",
-            )])
-            .effects(Effects::read_only())
-            .document(SELF_FIGURES_LIST),
-        Leaf::new(&["self", "runs", "list"])
-            .examples(&[Example::new(
-                &[],
-                "Print each run of the last 7 days, grouped by session",
-            )])
-            .effects(Effects::read_only())
-            .document(SELF_RUNS_LIST),
-        Leaf::new(&["self", "runs", "export"])
-            .examples(&[Example::new(
-                &["--json"],
-                "Print every line of the usage log as JSON",
-            )])
-            .effects(Effects::read_only())
-            .stream(SELF_RUNS_EXPORT),
         StarmapSkills::install_leaf(&["skills", "install"]),
         StarmapSkills::check_leaf(&["skills", "check"]),
         StarmapSkills::print_leaf(&["skills", "print"]),
-        Leaf::new(&["completion", "install"])
-            .examples(&[
-                Example::new(
-                    &["--shell", "fish"],
-                    "Install starmap's completion for fish",
-                ),
-                Example::new(
-                    &["--shell", "zsh", "--force"],
-                    "Install it for zsh, replacing a file or a link that install did not write",
-                ),
-            ])
-            .effects(Effects::additive().idempotent())
-            .document(COMPLETION_INSTALL),
-        Leaf::new(&["completion", "check"])
-            .examples(&[Example::new(
-                &["--shell", "zsh"],
-                "Report zsh's completion file when it is missing or differs",
-            )])
-            .effects(Effects::read_only())
-            .document(COMPLETION_CHECK),
         Leaf::new(&["completion", "print"])
             .examples(&[Example::new(
                 &["--shell", "fish"],
@@ -355,13 +305,6 @@ pub(crate) enum Verb {
         #[command(subcommand)]
         command: SchemasCommand,
     },
-    /// Review starmap's own use.
-    #[command(name = "self")]
-    SelfCommand {
-        /// What to review.
-        #[command(subcommand)]
-        command: SelfCommand,
-    },
     /// Give coding agents starmap's skill.
     Skills {
         /// What to do with the skill.
@@ -392,48 +335,9 @@ pub(crate) enum SchemasCommand {
     Show(SchemasShow),
 }
 
-/// The commands that review starmap itself.
-#[derive(Debug, Subcommand)]
-pub(crate) enum SelfCommand {
-    /// Report the patterns in starmap's usage log where callers waste effort.
-    Usage(SelfUsage),
-    /// Work with the figures of each command in starmap's usage log.
-    Figures {
-        /// What to do with the figures.
-        #[command(subcommand)]
-        command: FiguresCommand,
-    },
-    /// Work with each run in starmap's usage log.
-    Runs {
-        /// What to do with the runs.
-        #[command(subcommand)]
-        command: RunsCommand,
-    },
-}
-
-/// The commands for the figures in starmap's usage log.
-#[derive(Debug, Subcommand)]
-pub(crate) enum FiguresCommand {
-    /// List the figures of each command in starmap's usage log.
-    List(SelfFigures),
-}
-
-/// The commands for the runs in starmap's usage log.
-#[derive(Debug, Subcommand)]
-pub(crate) enum RunsCommand {
-    /// List each run in starmap's usage log, grouped by session.
-    List(SelfRuns),
-    /// Print the records of starmap's usage log after a run, oldest first.
-    Export(SelfRunsExport),
-}
-
 /// The commands for starmap's shell completion.
 #[derive(Debug, Subcommand)]
 pub(crate) enum CompletionCommand {
-    /// Install starmap's completion where the shell loads it.
-    Install(CompletionInstall),
-    /// Check that starmap's installed completion file matches this starmap.
-    Check(CompletionCheck),
     /// Print starmap's completion registration script for a shell.
     Print(CompletionPrint),
 }

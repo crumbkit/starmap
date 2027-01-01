@@ -101,7 +101,7 @@ impl Cli {
 fn the_command_prints_each_declared_variable_and_crumbkits_as_json() {
     let vars = [
         ("SHELF_PORT", "8080"),
-        ("SHELF_OUTPUT_BUDGET", "4096"),
+        ("NO_COLOR", "1"),
         ("SHELF_MIRROR_TOKEN", "hunter2"),
     ];
     let printed = list(&["--json", "--long"], &vars);
@@ -114,11 +114,8 @@ fn the_command_prints_each_declared_variable_and_crumbkits_as_json() {
     };
 
     assert_eq!(field("SHELF_PORT", "state"), Some("set".into()));
-    assert_eq!(field("SHELF_OUTPUT_BUDGET", "state"), Some("set".into()));
-    assert_eq!(
-        field("SHELF_OUTPUT_BUDGET", "owner"),
-        Some("crumbkit".into())
-    );
+    assert_eq!(field("NO_COLOR", "state"), Some("set".into()));
+    assert_eq!(field("NO_COLOR", "owner"), Some("crumbkit".into()));
     assert_eq!(field("SHELF_MIRROR_TOKEN", "state"), Some("set".into()));
     assert_eq!(field("SHELF_PORT", "owner"), Some(serde_json::Value::Null));
 }
@@ -145,13 +142,13 @@ fn a_withheld_value_never_reaches_any_output_form() {
 fn the_table_marks_the_variables_that_crumbkit_owns() {
     let printed = list(&[], &[]);
     let header = printed.lines().next().unwrap();
-    let budget = printed
+    let no_color = printed
         .lines()
-        .find(|line| line.contains("SHELF_OUTPUT_BUDGET"))
+        .find(|line| line.contains("NO_COLOR"))
         .unwrap();
 
     assert!(header.contains("OWNER"), "{header}");
-    assert!(budget.contains("crumbkit"), "{budget}");
+    assert!(no_color.contains("crumbkit"), "{no_color}");
 }
 
 #[test]

@@ -39,12 +39,6 @@ disallowed-methods = [
     { path = "secrecy::ExposeSecret::expose_secret", reason = "read a secret through starmap::Secret::expose", allow-invalid = true },
     { path = "starmap::secret::Secret::expose", reason = "expose a secret only in a file that the BASE-24 binding lists", allow-invalid = true },
     { path = "starmap::secret::SecretBytes::expose", reason = "expose a secret's bytes only in a file that the BASE-24 binding lists", allow-invalid = true },
-    # BASE-5: the clock, which the crumbkit_clock crate owns.
-    { path = "std::time::Instant::now", reason = "read the time through crumbkit_clock" },
-    { path = "std::time::SystemTime::now", reason = "read the time through crumbkit_clock" },
-    { path = "std::time::Instant::elapsed", reason = "read the time through crumbkit_clock" },
-    { path = "std::time::SystemTime::elapsed", reason = "read the time through crumbkit_clock" },
-    { path = "tokio::time::Instant::now", reason = "read the time through crumbkit_clock and convert it with Instant::from_std", allow-invalid = true },
     # BASE-5: the file system. The fragment's entries, and the other
     # std::fs calls that starmap makes.
     { path = "std::fs::read", reason = "use the file system in its owner: crates/starmap-cli/src/files.rs or crates/starmap-derive/src/pointer.rs" },

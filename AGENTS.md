@@ -1,9 +1,5 @@
 # Working on starmap
 
-Start at [DOCS.md](DOCS.md). The rules are the Rust standards
-that [rust-standards.toml](rust-standards.toml) adopts and crumbkit's,
-which [crumbkit-standards.toml](crumbkit-standards.toml) adopts.
-
 A change is ready when the pull-request lane passes:
 
 ```sh

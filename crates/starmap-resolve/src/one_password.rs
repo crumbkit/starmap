@@ -289,7 +289,7 @@ impl Resolver for OnePassword {
         else {
             return Err(SecretError::Unsupported);
         };
-        if crumbkit_clock::now() >= deadline {
+        if std::time::Instant::now() >= deadline {
             return Err(SecretError::Deadline);
         }
         let reference = reference.as_str();
