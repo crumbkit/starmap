@@ -100,8 +100,20 @@ the spec, run `starmap check` again.
 
 ## Install completions and this skill
 
-`starmap completion install` writes starmap's shell completion. Add
-`--shell bash|zsh|fish` when `SHELL` does not name the shell.
+```sh
+starmap init --dry-run
+starmap check --json
+starmap verify --env-file .env
+starmap explain --json
+starmap diff main
+starmap run --only-declared -- cargo test
+starmap completion print --shell zsh
+starmap skills install
+starmap skills check
+```
+
+`starmap completion print --shell bash|zsh|fish` prints starmap's shell
+completion registration script.
 
 `starmap skills install` writes this skill into each existing agent skills
 directory, and `starmap skills check` exits with 1 when a copy is missing or

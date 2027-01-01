@@ -154,12 +154,12 @@ fn a_deferred_variable_that_is_unset_is_unset_and_not_invalid() {
 
 #[test]
 fn crumbkits_variables_start_with_the_tools_name() {
-    let rows = rows("my-tool", SHELF, &[("MY_TOOL_OUTPUT_BUDGET", "4096")]);
-    let budget = find(&rows, "MY_TOOL_OUTPUT_BUDGET");
+    let rows = rows("my-tool", SHELF, &[("MY_TOOL_PROGRAM", "runner")]);
+    let program = find(&rows, "MY_TOOL_PROGRAM");
 
-    assert_eq!(budget["owner"], "crumbkit");
-    assert_eq!(budget["state"], "set");
-    assert_eq!(budget["value"]["text"], "4096");
+    assert_eq!(program["owner"], "crumbkit");
+    assert_eq!(program["state"], "set");
+    assert_eq!(program["value"]["text"], "runner");
     assert_eq!(find(&rows, "TERM")["state"], "unset");
 }
 
@@ -174,7 +174,7 @@ fn a_tool_that_uses_crumbkit_usage_lists_its_variables_as_crumbkits() {
 }
 
 #[test]
-fn a_tool_without_crumbkit_usage_lists_only_the_five_variables_of_the_crumbkit_crate() {
+fn a_tool_without_crumbkit_usage_lists_only_the_four_variables_of_the_crumbkit_crate() {
     let rows = rows_of("shelf", false, SHELF, &[]);
     let owned: Vec<&str> = rows
         .iter()
@@ -182,16 +182,7 @@ fn a_tool_without_crumbkit_usage_lists_only_the_five_variables_of_the_crumbkit_c
         .map(|row| row["name"].as_str().unwrap())
         .collect();
 
-    assert_eq!(
-        owned,
-        [
-            "SHELF_OUTPUT_BUDGET",
-            "NO_COLOR",
-            "CLICOLOR",
-            "CLICOLOR_FORCE",
-            "TERM"
-        ]
-    );
+    assert_eq!(owned, ["NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "TERM"]);
 }
 
 /// Returns a command with the commands `names` under `self`.
@@ -215,13 +206,6 @@ fn a_tool_that_mounts_a_command_of_crumbkit_usage_under_self_uses_it() {
 fn a_tool_that_mounts_none_of_them_does_not_use_crumbkit_usage() {
     assert!(!uses_usage(&tool_with(&["environment", "skills"])));
     assert!(!uses_usage(&clap::Command::new("shelf")));
-}
-
-#[test]
-fn an_output_budget_that_is_not_a_number_of_bytes_is_invalid() {
-    let rows = rows("shelf", SHELF, &[("SHELF_OUTPUT_BUDGET", "plenty")]);
-
-    assert_eq!(find(&rows, "SHELF_OUTPUT_BUDGET")["state"], "invalid");
 }
 
 #[test]

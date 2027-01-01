@@ -103,7 +103,7 @@ pub(crate) fn read_at(dir: &Path, revision: &str, name: &str) -> Result<At, GitE
     if revision.starts_with('-') {
         return Err(GitError::NotFound);
     }
-    let deadline = crumbkit_clock::now() + DEADLINE;
+    let deadline = std::time::Instant::now() + DEADLINE;
     let run = |args: &[&str], limit: usize| git(dir, args, limit, deadline);
     let found = run(&["rev-parse", "--git-dir"], SMALL).map_err(GitError::Failed)?;
     if !found.success {

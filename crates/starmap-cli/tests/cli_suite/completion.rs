@@ -8,10 +8,8 @@
 #![cfg(test)]
 #![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
-use std::fs;
 use std::path::Path;
 
-use serde_json::Value;
 use snapbox::cmd::{Command, OutputAssert};
 use tempfile::TempDir;
 
@@ -33,11 +31,6 @@ fn starmap(home: &Path, args: &[&str], extra: &[(&str, &str)]) -> OutputAssert {
     command.assert()
 }
 
-/// Returns the standard output of a run as a JSON value.
-fn json(output: &OutputAssert) -> Value {
-    serde_json::from_slice(&output.get_output().stdout).unwrap()
-}
-
 /// Returns the standard output of a run as text.
 fn text(output: &OutputAssert) -> String {
     String::from_utf8(output.get_output().stdout.clone()).unwrap()
@@ -46,57 +39,6 @@ fn text(output: &OutputAssert) -> String {
 /// Returns an empty temporary home.
 fn home() -> TempDir {
     tempfile::tempdir().unwrap()
-}
-
-#[test]
-fn completion_install_writes_fish_completion_naming_starmap_under_the_config_directory() {
-    let home = home();
-
-    let output = starmap(
-        home.path(),
-        &["completion", "install", "--shell", "fish", "--json"],
-        &[],
-    )
-    .success();
-
-    assert_eq!(json(&output)["data"][0]["state"], "written");
-    let file = home.path().join("config/fish/completions/starmap.fish");
-    let script = fs::read_to_string(file).unwrap();
-    assert!(script.contains("starmap"), "{script}");
-}
-
-#[test]
-fn completion_check_exits_with_1_and_names_a_missing_file() {
-    let home = home();
-
-    let output = starmap(
-        home.path(),
-        &["completion", "check", "--shell", "fish"],
-        &[],
-    )
-    .code(1);
-
-    assert!(text(&output).contains("missing"), "{}", text(&output));
-}
-
-#[test]
-fn completion_check_exits_with_0_after_install() {
-    let home = home();
-    starmap(
-        home.path(),
-        &["completion", "install", "--shell", "fish"],
-        &[],
-    )
-    .success();
-
-    let output = starmap(
-        home.path(),
-        &["completion", "check", "--shell", "fish"],
-        &[],
-    )
-    .success();
-
-    assert_eq!(output.get_output().stdout, [] as [u8; 0]);
 }
 
 #[test]
@@ -114,24 +56,6 @@ fn completion_print_writes_a_fish_registration_that_runs_starmap() {
     assert!(script.contains("COMPLETE=fish"), "{script}");
     assert!(script.contains("starmap"), "{script}");
     assert!(!home.path().join("config/fish").exists());
-}
-
-#[test]
-fn completion_install_reads_the_shell_from_the_shell_variable() {
-    let home = home();
-
-    starmap(
-        home.path(),
-        &["completion", "install"],
-        &[("SHELL", "/usr/bin/fish")],
-    )
-    .success();
-
-    assert!(
-        home.path()
-            .join("config/fish/completions/starmap.fish")
-            .exists()
-    );
 }
 
 #[test]

@@ -100,13 +100,13 @@ fn skills_print_prints_the_embedded_skill() {
 }
 
 #[test]
-fn the_skill_names_the_completion_install_command() {
+fn the_skill_names_the_completion_print_command() {
     let home = home();
 
     let output = starmap(home.path(), &["skills", "print"]).success();
 
     let text = String::from_utf8(output.get_output().stdout.clone()).unwrap();
-    assert!(text.contains("`starmap completion install`"), "{text}");
+    assert!(text.contains("starmap completion print"), "{text}");
 }
 
 #[test]

@@ -96,22 +96,11 @@ proc-macro2 = { version = "1.0.107", default-features = false }
 # its golden `.stderr` file. Only tests use it.
 trybuild = "1.0.122"
 
-# crumbkit holds the command-line conventions of the `starmap` command
-# (the cli profile of the Rust standards): `parse` and `finish`, documents,
-# failures with codes and next steps, and the help guide. The workspace entry
-# enables no feature, and starmap-cli enables the ones it uses.
-crumbkit = { version = "0.10.0", default-features = false }
-
-# crumbkit-child hands the terminal to the program that `starmap run`
-# starts: the child reads and writes the terminal, Ctrl-C reaches only the
-# child, and the command returns the child's exit code.
-crumbkit-child = "0.10.0"
-
-# crumbkit-clock reads the monotonic clock and the wall clock for
-# starmap-resolve and the `starmap` command, which start their deadlines
-# from it (BASE-5 of the Rust standards). It depends on nothing beyond std
-# and on no other crumbkit crate.
-crumbkit-clock = "0.10.0"
+# crumbkit holds the command-line conventions of the `starmap` command:
+# `parse` and `finish`, documents, failures with codes and next steps,
+# and the help guide. The workspace entry enables no feature, and
+# starmap-cli enables the ones it uses.
+crumbkit = { version = "0.12.0", default-features = false }
 
 # rpassword reads a secret that `starmap run` asks a person for from the
 # terminal with echo turned off, so the value never shows on screen.
@@ -119,27 +108,25 @@ rpassword = "7.5.4"
 
 # crumbkit-process runs git for `starmap diff`, and op for starmap-resolve,
 # with a byte limit on each output stream and a deadline, and kills the
-# child's process group when it stops it (ADR-0004). starmap-cli enables its
-# `forward` feature.
-crumbkit-process = "0.10.0"
+# child's process group when it stops it. starmap-cli enables its `forward`
+# feature.
+crumbkit-process = "0.12.0"
 
 # crumbkit-durable writes the files of the `starmap` command whole or not
 # at all and reads a file only up to a size limit.
-crumbkit-durable = "0.10.0"
+crumbkit-durable = "0.12.0"
 
-# crumbkit-usage keeps the `starmap` command's local usage log and adds
-# `self usage`, `self figures list`, `self runs list` and `self runs export`
-# (crumbkit's KIT-8, KIT-USE-1 and KIT-USE-2).
-crumbkit-usage = "0.10.0"
+# crumbkit-usage keeps the `starmap` command's local JSONL usage log.
+crumbkit-usage = "0.12.0"
 
 # crumbkit-skills gives the `starmap` command `skills install`, `skills check`
 # and `skills print`, which install the agent skill that starmap embeds into
 # the agent skills directories and check the installed copies.
-crumbkit-skills = "0.10.0"
+crumbkit-skills = "0.12.0"
 
-# crumbkit-test checks the `starmap` command against crumbkit's conventions
-# (CLI-6). Only tests use it.
-crumbkit-test = "0.10.0"
+# crumbkit-test checks the `starmap` command against crumbkit's structural
+# conventions and verifies embedded SKILL.md examples. Only tests use it.
+crumbkit-test = "0.12.0"
 
 # miette describes a spec problem as a diagnostic whose labels point into
 # starmap.toml, which crumbkit's `miette` feature prints with an excerpt of

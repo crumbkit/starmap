@@ -33,10 +33,7 @@ use clap::CommandFactory as _;
 
 #[doc(hidden)]
 pub use crate::cli::{Cli, TOOL};
-use crate::cli::{
-    CommandsCommand, CompletionCommand, FiguresCommand, RunsCommand, SKILL, SchemasCommand,
-    SelfCommand, Verb,
-};
+use crate::cli::{CommandsCommand, CompletionCommand, SKILL, SchemasCommand, Verb};
 
 /// Parses `args`, runs the command and returns the process's exit code. The
 /// first argument is the program's name. `vars` is the process environment,
@@ -105,48 +102,8 @@ where
             let result = crumbkit::schemas::show(&mut output, &TOOL, &args);
             crumbkit::finish(output, crumbkit::schemas::SCHEMAS_SHOW, result)
         }
-        Verb::SelfCommand {
-            command: SelfCommand::Usage(args),
-        } => {
-            let result =
-                Ok::<_, crumbkit::Error>(crumbkit_usage::findings(&mut output, &TOOL, &args));
-            crumbkit::finish(output, crumbkit_usage::SELF_USAGE, result)
-        }
-        Verb::SelfCommand {
-            command:
-                SelfCommand::Figures {
-                    command: FiguresCommand::List(args),
-                },
-        } => {
-            let result =
-                Ok::<_, crumbkit::Error>(crumbkit_usage::figures(&mut output, &TOOL, &args));
-            crumbkit::finish(output, crumbkit_usage::SELF_FIGURES_LIST, result)
-        }
-        Verb::SelfCommand {
-            command:
-                SelfCommand::Runs {
-                    command: RunsCommand::List(args),
-                },
-        } => {
-            let result = Ok::<_, crumbkit::Error>(crumbkit_usage::runs(&mut output, &TOOL, &args));
-            crumbkit::finish(output, crumbkit_usage::SELF_RUNS_LIST, result)
-        }
-        Verb::SelfCommand {
-            command:
-                SelfCommand::Runs {
-                    command: RunsCommand::Export(args),
-                },
-        } => crumbkit_usage::export(output, &args),
         Verb::Skills { command } => crumbkit_skills::run(output, &[SKILL], command),
         Verb::Completion { command } => match command {
-            CompletionCommand::Install(args) => {
-                let result = crumbkit::completion::install(Cli::command, &args);
-                crumbkit::finish(output, crumbkit::completion::COMPLETION_INSTALL, result)
-            }
-            CompletionCommand::Check(args) => {
-                let result = crumbkit::completion::check(Cli::command, &args);
-                crumbkit::finish(output, crumbkit::completion::COMPLETION_CHECK, result)
-            }
             CompletionCommand::Print(args) => {
                 let result = crumbkit::completion::print(Cli::command, &args);
                 crumbkit::finish(output, crumbkit::completion::COMPLETION_PRINT, result)

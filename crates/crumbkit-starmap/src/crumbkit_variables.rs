@@ -15,26 +15,13 @@ use starmap::{Spec, SpecError};
 #[cfg(test)]
 mod tests;
 
-/// The end of the name of the variable that lowers the tool's output
-/// budget, which the tool's name starts, such as `SHELF_OUTPUT_BUDGET`.
-const OUTPUT_BUDGET: &str = "OUTPUT_BUDGET";
-
 /// The end of the name of the variable that gives the program that runs the
 /// tool, which the tool's name starts, such as `SHELF_PROGRAM`.
 const PROGRAM: &str = "PROGRAM";
 
 /// The declaration of the variables that the `crumbkit` crate reads in every
-/// tool, with `{OUTPUT_BUDGET}` standing for the name that starts with the
-/// tool's name.
+/// tool.
 const CORE: &str = r#"
-[variables.{OUTPUT_BUDGET}]
-purpose = "The most bytes that one run prints, which lowers the tool's own limit and never raises it."
-type = { integer = { min = 1, max = 4294967295 } }
-unset = "optional"
-effect = "A value that is not a whole number of bytes from 1 up to the tool's limit leaves the limit as it is."
-show = "shown"
-source = "setting"
-
 [variables.NO_COLOR]
 purpose = "Turns colour off in the tool's output when it holds any value."
 type = "string"
@@ -116,7 +103,7 @@ source = "inherited"
 /// variable name.
 pub(crate) fn spec(tool: &str, usage: bool) -> Result<Spec, SpecError> {
     let name = ToolName::new(tool);
-    let mut text = CORE.replace("{OUTPUT_BUDGET}", &name.variable(OUTPUT_BUDGET));
+    let mut text = CORE.to_owned();
     if usage {
         text.push_str(&USAGE.replace("{PROGRAM}", &name.variable(PROGRAM)));
     }

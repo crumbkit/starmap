@@ -191,40 +191,25 @@ fn the_list_names_the_variables_that_start_with_the_tools_name() {
         .map(|(name, _)| name.as_str().to_owned())
         .collect();
 
-    assert!(names.contains(&"SHELF_OUTPUT_BUDGET".to_owned()));
     assert!(names.contains(&"SHELF_PROGRAM".to_owned()));
     assert!(names.contains(&"NO_COLOR".to_owned()));
 }
 
 #[test]
-fn a_tool_without_crumbkit_usage_has_only_the_five_variables_of_the_crumbkit_crate() {
+fn a_tool_without_crumbkit_usage_has_only_the_four_variables_of_the_crumbkit_crate() {
     let mut names = declared(false);
     names.sort();
 
-    assert_eq!(
-        names,
-        [
-            "CLICOLOR",
-            "CLICOLOR_FORCE",
-            "NO_COLOR",
-            "OUTPUT_BUDGET",
-            "TERM"
-        ]
-    );
+    assert_eq!(names, ["CLICOLOR", "CLICOLOR_FORCE", "NO_COLOR", "TERM"]);
 }
 
 #[test]
 fn a_tool_name_with_a_dash_or_a_leading_digit_gives_variable_names_a_shell_accepts() {
-    for (tool, budget) in [
-        ("my-tool", "MY_TOOL_PROGRAM"),
-        ("2fa", "_2FA_PROGRAM"),
-        ("my-tool", "MY_TOOL_OUTPUT_BUDGET"),
-        ("2fa", "_2FA_OUTPUT_BUDGET"),
-    ] {
+    for (tool, var) in [("my-tool", "MY_TOOL_PROGRAM"), ("2fa", "_2FA_PROGRAM")] {
         let spec = spec(tool, true).unwrap();
         assert!(
-            spec.variables().any(|(name, _)| name.as_str() == budget),
-            "{tool} should declare {budget}"
+            spec.variables().any(|(name, _)| name.as_str() == var),
+            "{tool} should declare {var}"
         );
     }
 }

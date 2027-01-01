@@ -202,17 +202,6 @@ fn diff_outside_a_git_repository_is_a_failure() {
 }
 
 #[test]
-fn a_result_over_the_output_budget_prints_the_changes_that_fit_and_says_how_many_it_left_out() {
-    let dir = repository(Some(WAS));
-    command(env!("CARGO_BIN_EXE_starmap"), dir.path(), &["diff", "main"])
-        .env("STARMAP_OUTPUT_BUDGET", "200")
-        .assert()
-        .success()
-        .stdout_eq(file!["../golden/diff/starmap-diff-over-budget.txt"])
-        .stderr_eq(file!["../golden/diff/starmap-diff-over-budget.stderr"]);
-}
-
-#[test]
 fn diff_compares_a_spec_in_a_subdirectory_with_the_same_path_at_the_revision() {
     let dir = empty_repository();
     let sub = dir.path().join("sub");
