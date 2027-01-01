@@ -63,10 +63,6 @@ fn canary() -> String {
 }
 
 /// Returns the paths of every file below `directory`.
-#[expect(
-    clippy::unwrap_used,
-    reason = "a directory that cannot be listed fails the test"
-)]
 fn files(directory: &Path) -> Vec<PathBuf> {
     let mut found = Vec::new();
     for entry in fs::read_dir(directory).unwrap() {

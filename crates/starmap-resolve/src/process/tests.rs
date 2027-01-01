@@ -1,7 +1,7 @@
 //! Tests of the commands that `op_read` and `op_inject` start, and of the
-//! runs of `op inject` and `starmap agent start` against fake programs. The
-//! tests in `tests/one_password.rs` run `op read` against fake `op`
-//! programs through the public resolver.
+//! runs of `op inject` against fake programs. The tests in
+//! `tests/one_password.rs` run `op read` against fake `op` programs through
+//! the public resolver.
 
 use std::path::Path;
 
@@ -97,56 +97,5 @@ mod runs {
         let program = fake(directory.path(), "op", "cat > /dev/null; printf 'ran'");
         let run = op_inject(&program, String::new(), 1, Instant::now() + PATIENT).unwrap();
         assert!(matches!(run, OpRun::Printed(_)));
-    }
-}
-
-#[cfg(all(unix, feature = "agent"))]
-mod agent {
-    use std::path::Path;
-    use std::time::{Duration, Instant};
-
-    use super::super::agent_start;
-    use super::runs::fake;
-
-    /// Returns true once `path` exists, and false when it does not after
-    /// `wait`.
-    fn appears(path: &Path, wait: Duration) -> bool {
-        let until = Instant::now() + wait;
-        while Instant::now() < until {
-            if path.exists() {
-                return true;
-            }
-            std::thread::sleep(Duration::from_millis(50));
-        }
-        path.exists()
-    }
-
-    #[test]
-    fn an_agent_that_left_the_starter_s_group_survives_agent_start() {
-        let directory = tempfile::tempdir().unwrap();
-        // The agent's stand-in leaves the starter's group with setsid and
-        // says so with the file `ready`, which the starter waits for as
-        // `starmap agent start` waits for the agent to answer. It then
-        // waits past the moment the starter exits and its group is
-        // stopped, and writes the file `survived`.
-        let program = fake(
-            directory.path(),
-            "starmap",
-            r#"/usr/bin/perl -MPOSIX -e 'POSIX::setsid() or die; open(my $r, ">", "$ARGV[0]/ready") or die; close $r; sleep 3; open(my $s, ">", "$ARGV[0]/survived") or die' '{dir}' </dev/null >/dev/null 2>&1 &
-while [ ! -e '{dir}/ready' ]; do /bin/sleep 0.05; done
-exit 0"#,
-        );
-        agent_start(&program, &directory.path().join("socket"), &[]).unwrap();
-        assert!(appears(
-            &directory.path().join("survived"),
-            Duration::from_secs(15)
-        ));
-    }
-
-    #[test]
-    fn agent_start_of_a_program_that_does_not_exist_fails() {
-        let directory = tempfile::tempdir().unwrap();
-        let program = directory.path().join("no-such-starmap");
-        assert!(agent_start(&program, &directory.path().join("socket"), &[]).is_err());
     }
 }

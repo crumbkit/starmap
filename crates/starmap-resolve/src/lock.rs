@@ -7,8 +7,8 @@
 //!
 //! - process.rs keeps a run's standard output in a buffer that one
 //!   `extend_from_slice` fills and one `take` empties.
-//! - one_password.rs and agent/resolver.rs keep, per thread, the values
-//!   that `Resolver::prepare` readied and the warnings of the agent. Each
+//! - one_password.rs keeps, per thread, the values that `Resolver::prepare`
+//!   readied. Each
 //!   write is one insert, remove, push or pop of a whole entry.
 //!
 //! [`lock`] therefore recovers a poisoned lock with

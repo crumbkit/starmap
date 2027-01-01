@@ -7,7 +7,6 @@ members = [
     "crates/starmap-resolve",
     "crates/crumbkit-starmap",
     "crates/starmap-cli",
-    "xtask",
 ]
 
 [workspace.package]
@@ -18,7 +17,7 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/crumbkit/starmap"
 
 [workspace.dependencies]
-# clap parses xtask's subcommands. The workspace entry enables only `std`.
+# clap parses CLI subcommands. The workspace entry enables only `std`.
 # Cargo turns on a feature for every crate in a build when any one crate asks
 # for it, so each crate enables only the features its own code needs.
 clap = { version = "4.6.7", default-features = false, features = ["std"] }
@@ -118,15 +117,14 @@ crumbkit-clock = "0.10.0"
 # terminal with echo turned off, so the value never shows on screen.
 rpassword = "7.5.4"
 
-# crumbkit-process runs git for `starmap diff`, and op, getconf and
-# `starmap agent start` for starmap-resolve, with a byte limit on each
-# output stream and a deadline, and kills the child's process group when it
-# stops it (ADR-0004). starmap-cli enables its `forward` feature.
+# crumbkit-process runs git for `starmap diff`, and op for starmap-resolve,
+# with a byte limit on each output stream and a deadline, and kills the
+# child's process group when it stops it (ADR-0004). starmap-cli enables its
+# `forward` feature.
 crumbkit-process = "0.10.0"
 
 # crumbkit-durable writes the files of the `starmap` command whole or not
-# at all, reads a file only up to a size limit, and makes the agent's
-# private socket directory, which only its owner can use.
+# at all and reads a file only up to a size limit.
 crumbkit-durable = "0.10.0"
 
 # crumbkit-usage keeps the `starmap` command's local usage log and adds
@@ -215,11 +213,13 @@ missing_errors_doc = "deny"              # LIB-2
 missing_panics_doc = "deny"              # LIB-2
 must_use_candidate = "deny"              # LIB-3
 
-# Arithmetic overflow panics in release builds too (BASE-27). The map's
-# release-profile decision records why the other settings keep Cargo's
-# defaults.
+# Arithmetic overflow panics in release builds too (BASE-27). Thin LTO and
+# symbol stripping keep the published binary compact without slowing release
+# builds noticeably.
 [profile.release]
 overflow-checks = true
+lto = "thin"
+strip = "symbols"
 
 # BASE-59 of crumbkit/rust-standards: development and test builds keep line
 # tables for the workspace's own code and no debug information for

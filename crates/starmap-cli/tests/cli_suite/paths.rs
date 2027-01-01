@@ -36,7 +36,7 @@ source = "setting"
 const SOURCE: &str = "fn main() {\n    let _ = std::env::var(\"SHELF_DEBUG\");\n}\n";
 
 /// A clippy.toml that disallows every method that reads the environment.
-const CLIPPY: &str = include_str!("../../starmap/tests/example/clippy.toml");
+const CLIPPY: &str = include_str!("../../../starmap/tests/example/clippy.toml");
 
 /// Writes `text` to `path` under `dir`, creating its directories.
 fn write(dir: &Path, path: &str, text: &str) {

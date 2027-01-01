@@ -1,21 +1,15 @@
 //! The one module of starmap-resolve that starts a process (PROC-1). Its
 //! operations are [`op_read`], which reads one secret with the 1Password
-//! CLI, [`op_inject`], which reads several with one run of it, and, for the
-//! `agent` feature, `agent_start`, which starts starmap's agent, and on
-//! macOS `getconf_user_temp_dir`, which asks macOS for the person's own
-//! temporary directory. Each operation runs its program with
-//! `crumbkit_process::run`, which starts it in a process group of its own,
-//! stops the whole group and reaps the program (ADR-0004).
+//! CLI, and [`op_inject`], which reads several with one run of it. Each
+//! operation runs its program with `crumbkit_process::run`, which starts it
+//! in a process group of its own, stops the whole group and reaps the
+//! program (ADR-0004).
 
-#[cfg(feature = "agent")]
-use std::ffi::OsString;
 use std::io;
 use std::path::Path;
 use std::process::{Command, ExitStatus};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
-#[cfg(feature = "agent")]
-use std::{sync::mpsc, thread, time::Duration};
 
 use crumbkit_process::{Cancel, Capture, Input, Outcome, RunError, RunOptions, Scope, Status};
 use zeroize::Zeroizing;
@@ -132,145 +126,6 @@ pub(crate) fn op_inject(
         limit,
         deadline,
     )
-}
-
-/// The program that prints a configuration value of macOS. Its path is
-/// absolute, so no `PATH` chooses another program.
-#[cfg(all(feature = "agent", target_os = "macos"))]
-const GETCONF: &str = "/usr/bin/getconf";
-
-/// The most bytes of standard output that `getconf` may print: one path.
-#[cfg(all(feature = "agent", target_os = "macos"))]
-const GETCONF_OUTPUT_LIMIT: usize = 4 * 1024;
-
-/// Runs `getconf DARWIN_USER_TEMP_DIR`, which prints the person's own
-/// temporary directory, such as `/var/folders/…/T/`, as
-/// `confstr(_CS_DARWIN_USER_TEMP_DIR)` returns it. It states the items of
-/// PROC-2 where they differ from [`op_read`].
-///
-/// - Program: `/usr/bin/getconf`, an absolute path to the program that
-///   macOS installs on its sealed system volume.
-/// - Arguments: `DARWIN_USER_TEMP_DIR` alone.
-/// - Environment: cleared. `getconf` reads no variable for this value, and
-///   so `TMPDIR` cannot change the answer.
-/// - Streams and deadline: standard input is the null device. Standard
-///   output is kept up to 4 KiB, and standard error as for `op read`.
-///   `deadline` is the caller's, a few seconds.
-/// - End: as for `op read`. `getconf` writes no file, so a stopped run
-///   leaves nothing behind.
-///
-/// # Errors
-///
-/// Returns the errors of [`op_read`].
-#[cfg(all(feature = "agent", target_os = "macos"))]
-pub(crate) fn getconf_user_temp_dir(deadline: Instant) -> io::Result<OpRun> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "PROC-1: getconf_user_temp_dir is an operation that starts getconf"
-    )]
-    let mut command = Command::new(GETCONF);
-    command.arg("DARWIN_USER_TEMP_DIR").env_clear();
-    run(command, Input::Null, GETCONF_OUTPUT_LIMIT, deadline)
-}
-
-/// The longest that `starmap agent start` may run before the operation
-/// stops it.
-#[cfg(feature = "agent")]
-const AGENT_START_DEADLINE: Duration = Duration::from_secs(10);
-
-/// The most bytes of standard output that `starmap agent start` may print:
-/// its socket, process id and lapse.
-#[cfg(feature = "agent")]
-const AGENT_START_OUTPUT_LIMIT: usize = 4 * 1024;
-
-/// Starts `program agent start --socket <socket>`, which starts starmap's
-/// agent when none answers at `socket` and exits once one does, and returns
-/// once it is started, without waiting for it. A thread of its own runs it
-/// and stops it at its deadline. It states the items of PROC-2 where they
-/// differ from [`op_read`].
-///
-/// - Program: `program`, the path of the starmap program. The host
-///   supplies it through `AgentStarter::new`, and the operation does not
-///   check the file, so a process of the same user could replace that
-///   binary.
-/// - Arguments: `agent`, `start`, `--socket` and the socket's path, each a
-///   separate value.
-/// - Environment: cleared, then `environment`, which `AgentStarter` keeps
-///   to `HOME`, `USER`, `LOGNAME`, `LANG`, `XDG_STATE_HOME` and
-///   `STARMAP_AGENT_LAPSE`. The agent never runs `op`, so it needs no
-///   `OP_` variable and no `PATH`, and no credential in the host's
-///   environment reaches it.
-/// - Streams and deadline: standard input is the null device. Standard
-///   output is kept up to 4 KiB and standard error as for `op read`, and
-///   both are dropped unread once it ends. The deadline is 10 seconds from
-///   the start, and the caller does not wait for it.
-/// - Contract with the program: `starmap agent start` must exit once the
-///   agent answers, and by then the agent must have left the starter's
-///   process group with `setsid` and hold null standard input, output and
-///   error. The run kills what is left of the group when the starter
-///   exits, so an agent still in the group would be killed with it.
-/// - End: as for `op read`, on the thread that runs it. The agent survives,
-///   because it runs in a session of its own, which is the point of
-///   starting it.
-///
-/// # Errors
-///
-/// Returns the error of starting the thread, or of starting the program,
-/// such as a path where no program is. The caller waits only until the
-/// program has started or failed to start.
-#[cfg(feature = "agent")]
-pub(crate) fn agent_start(
-    program: &Path,
-    socket: &Path,
-    environment: &[(OsString, OsString)],
-) -> io::Result<()> {
-    let deadline = crumbkit_clock::now() + AGENT_START_DEADLINE;
-    let command = agent_start_command(program, socket, environment);
-    let (sender, started) = mpsc::channel();
-    let (options, _) = options(Input::Null, AGENT_START_OUTPUT_LIMIT, deadline);
-    let options = options.around_spawn(move |spawn| {
-        let spawned = spawn.start();
-        // A failed send means the caller has gone, which leaves no one to
-        // tell.
-        let _ = sender.send(match &spawned {
-            Ok(_) => Ok(()),
-            Err(error) => Err(io::Error::new(error.kind(), error.to_string())),
-        });
-        spawned
-    });
-    thread::Builder::new()
-        .name("starmap agent start".to_owned())
-        .spawn(move || {
-            // Nothing waits for the outcome: the next resolution finds
-            // the agent, or starts it again.
-            let _ = crumbkit_process::run(command, &options);
-        })?;
-    started.recv().unwrap_or_else(|_| {
-        Err(io::Error::other(
-            "the thread that runs starmap agent start ended before it started the program",
-        ))
-    })
-}
-
-/// Returns the command of `starmap agent start`, which `agent_start`
-/// starts.
-#[cfg(feature = "agent")]
-fn agent_start_command(
-    program: &Path,
-    socket: &Path,
-    environment: &[(OsString, OsString)],
-) -> Command {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "PROC-1: agent_start is an operation that starts starmap agent start"
-    )]
-    let mut command = Command::new(program);
-    command
-        .args(["agent", "start", "--socket"])
-        .arg(socket)
-        .env_clear()
-        .envs(environment.iter().map(|(name, value)| (name, value)));
-    command
 }
 
 /// The standard output that a run keeps, which its copy function fills.

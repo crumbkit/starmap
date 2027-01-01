@@ -227,10 +227,6 @@ jobs:
         run: cargo crumbkit tool-skill check --bin starmap
       - name: skill draft
         run: cargo crumbkit tool-skill draft --bin starmap --check
-      # The xtask checks hold the drift rules that a script can check, such
-      # as the file length of BASE-21.
-      - name: repository
-        run: cargo xtask check
 
   # trew's report of standards.toml, which compliance-site's
   # `github-artifact` source reads as the artifact `compliance`. The

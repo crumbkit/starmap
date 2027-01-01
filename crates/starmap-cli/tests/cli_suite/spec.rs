@@ -44,7 +44,7 @@ fn a_file_with_two_guesses_prints_one_failure_that_counts_them_and_points_at_the
     )
     .code(1)
     .stdout_eq("")
-    .stderr_eq(file!["golden/check-guess.stderr"]);
+    .stderr_eq(file!["../golden/check-guess.stderr"]);
 }
 
 #[test]
@@ -57,7 +57,7 @@ fn a_file_with_one_problem_states_it_on_the_error_line_and_labels_it_here() {
     )
     .code(1)
     .stdout_eq("")
-    .stderr_eq(file!["golden/check-bad-default.stderr"]);
+    .stderr_eq(file!["../golden/check-bad-default.stderr"]);
 }
 
 #[test]
@@ -69,7 +69,7 @@ fn a_file_with_two_guesses_lists_both_problems_in_json() {
         &["check", "--spec", "guess.toml", "--json"],
     )
     .code(1)
-    .stdout_eq(file!["golden/check-guess-json.json"]);
+    .stdout_eq(file!["../golden/check-guess-json.json"]);
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn a_checkout_without_starmap_toml_fails_as_not_found() {
     let dir = tempfile::tempdir().unwrap();
     starmap(dir.path(), dir.path(), &["check"])
         .code(1)
-        .stderr_eq(file!["golden/check-not-found.stderr"]);
+        .stderr_eq(file!["../golden/check-not-found.stderr"]);
 }
 
 #[test]

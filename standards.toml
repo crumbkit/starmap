@@ -52,7 +52,7 @@ groups = ["testing"]
 cases = ["lane"]
 
 # The `lane` job's clippy, tests and skill check judge every adopted rule
-# of crumbkit's standard but KIT-1 and KIT-3. Its repository step judges the
+# of crumbkit's standard but KIT-1 and KIT-3. Its tests step judges the
 # Rust standards' BASE-21, and its clippy judges BASE-5, BASE-24, BASE-50
 # and PROC-1. CI's `standards` and `compliance` jobs pass GitHub's `needs`
 # to trew, which gives each id of a `[[job]]` below that job's result. A

@@ -16,8 +16,7 @@ include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 # `starmap::check` checks.
 starmap.workspace = true
 # crumbkit-clock reads the clock that starts and checks each resolution's
-# deadline, and the wall clock behind the agent's generation. It depends on
-# nothing beyond std.
+# deadline. It depends on nothing beyond std.
 crumbkit-clock.workspace = true
 # zeroize zeroes the bytes that `op read` and `op inject` printed when they
 # do not become a secret, such as output that is not UTF-8, for the
@@ -31,36 +30,16 @@ zeroize = { workspace = true, optional = true }
 # feature. It reads the operating system's random source and adds no
 # generator of its own.
 getrandom = { version = "0.4.3", default-features = false, optional = true }
-# crumbkit-process runs op, getconf and `starmap agent start` in a process
-# group of their own, with a deadline and an output limit, and stops and
-# reaps the whole group, for the `one-password` feature (ADR-0004). It does
-# not depend on crumbkit.
+# crumbkit-process runs op in a process group of its own, with a deadline
+# and an output limit, and stops and reaps the whole group, for the
+# `one-password` feature (ADR-0004). It does not depend on crumbkit.
 crumbkit-process = { workspace = true, optional = true }
-
-[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
-# nix reads the current user's uid and the uid of the process behind the
-# agent's socket (getpeereid on macOS, SO_PEERCRED on Linux), and connects
-# to the socket without blocking past a deadline, all without unsafe code,
-# for the `agent` feature. `user` gives the uid calls, `socket` the socket
-# calls, `poll` the wait for a connection and `fs` the close-on-exec flag.
-nix = { version = "0.32.0", default-features = false, features = ["user", "socket", "poll", "fs"], optional = true }
-# crumbkit-durable makes the agent's socket directory with mode 0700 and
-# checks that it is a real directory that only its owner can use, for the
-# `agent` feature. It depends on no other crumbkit crate.
-crumbkit-durable = { workspace = true, optional = true }
-
-[target.'cfg(target_os = "linux")'.dependencies]
-# landlock asks the running kernel whether its Landlock can deny a
-# sandboxed app the agent's socket. Without that right the `agent` feature
-# leaves the agent off.
-landlock = { version = "0.4.7", optional = true }
 
 [dev-dependencies]
 # `std` gives the strategies that generate strings from a regular
 # expression, which the expand property uses.
 proptest = { workspace = true, features = ["std"] }
-# tempfile gives each agent test a private directory short enough for a
-# socket path.
+# tempfile gives each one-password test a private directory.
 tempfile.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -80,13 +59,6 @@ core-foundation = { version = "0.10.1", optional = true }
 # one-password reads secrets through the 1Password CLI's `op inject` and
 # `op read`.
 one-password = ["dep:zeroize", "dep:getrandom", "dep:crumbkit-process"]
-# agent finds the per-user agent's socket, on macOS and Linux. It builds
-# on `one-password`, whose resolver reads what the agent does not hold.
-agent = ["one-password", "dep:nix", "dep:landlock", "dep:crumbkit-durable"]
-# agent-server adds the agent's half of the wire protocol: the request
-# parser and the writers of its answers. Only starmap's agent crate turns it
-# on, because the Hits writer reads each value it sends (BASE-24).
-agent-server = ["agent"]
 # keychain creates, reads and forgets generated secrets in the macOS Keychain.
 keychain = ["dep:security-framework", "dep:core-foundation", "dep:zeroize"]
 

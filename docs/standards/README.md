@@ -24,5 +24,5 @@ for each rule that the lane checks and for the suite `gates`, which the
 `lane` job's `[[job]]` in standards.toml lists.
 
 The pull-request lane in [ci.yml](../../.github/workflows/ci.yml) runs the
-checks that a tool can make, and `cargo xtask check` runs the drift checks
-that a script can make, such as the file length of BASE-21.
+checks that a tool can make, and the integration tests check the standards
+bindings and the file length limit of BASE-21.

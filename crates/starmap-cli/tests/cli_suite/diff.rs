@@ -152,8 +152,8 @@ fn diff_lists_each_variable_that_was_added_changed_or_removed() {
     let dir = repository(Some(WAS));
     starmap(dir.path(), &["diff", "main"])
         .success()
-        .stdout_eq(file!["golden/diff/starmap-diff.txt"])
-        .stderr_eq(file!["golden/diff/starmap-diff.stderr"]);
+        .stdout_eq(file!["../golden/diff/starmap-diff.txt"])
+        .stderr_eq(file!["../golden/diff/starmap-diff.stderr"]);
 }
 
 #[test]
@@ -161,7 +161,7 @@ fn diff_prints_each_change_as_json() {
     let dir = repository(Some(WAS));
     starmap(dir.path(), &["diff", "main", "--json"])
         .success()
-        .stdout_eq(file!["golden/diff/starmap-diff-json.json"]);
+        .stdout_eq(file!["../golden/diff/starmap-diff-json.json"]);
 }
 
 #[test]
@@ -169,8 +169,8 @@ fn diff_exits_with_success_when_nothing_changed() {
     let dir = repository(Some(NOW));
     starmap(dir.path(), &["diff", "main"])
         .success()
-        .stdout_eq(file!["golden/diff/starmap-diff-same.txt"])
-        .stderr_eq(file!["golden/diff/starmap-diff-same.stderr"]);
+        .stdout_eq(file!["../golden/diff/starmap-diff-same.txt"])
+        .stderr_eq(file!["../golden/diff/starmap-diff-same.stderr"]);
 }
 
 #[test]
@@ -178,8 +178,8 @@ fn every_variable_counts_as_added_when_the_revision_has_no_spec() {
     let dir = repository(None);
     starmap(dir.path(), &["diff", "main"])
         .success()
-        .stdout_eq(file!["golden/diff/starmap-diff-no-spec.txt"])
-        .stderr_eq(file!["golden/diff/starmap-diff-no-spec.stderr"]);
+        .stdout_eq(file!["../golden/diff/starmap-diff-no-spec.txt"])
+        .stderr_eq(file!["../golden/diff/starmap-diff-no-spec.stderr"]);
 }
 
 #[test]
@@ -188,7 +188,7 @@ fn a_revision_that_does_not_exist_is_a_failure() {
     starmap(dir.path(), &["diff", "no-such-branch"])
         .code(1)
         .stdout_eq("")
-        .stderr_eq(file!["golden/diff/starmap-diff-not-found.stderr"]);
+        .stderr_eq(file!["../golden/diff/starmap-diff-not-found.stderr"]);
 }
 
 #[test]
@@ -198,7 +198,7 @@ fn diff_outside_a_git_repository_is_a_failure() {
     starmap(dir.path(), &["diff", "main"])
         .code(1)
         .stdout_eq("")
-        .stderr_eq(file!["golden/diff/starmap-diff-no-repository.stderr"]);
+        .stderr_eq(file!["../golden/diff/starmap-diff-no-repository.stderr"]);
 }
 
 #[test]
@@ -208,8 +208,8 @@ fn a_result_over_the_output_budget_prints_the_changes_that_fit_and_says_how_many
         .env("STARMAP_OUTPUT_BUDGET", "200")
         .assert()
         .success()
-        .stdout_eq(file!["golden/diff/starmap-diff-over-budget.txt"])
-        .stderr_eq(file!["golden/diff/starmap-diff-over-budget.stderr"]);
+        .stdout_eq(file!["../golden/diff/starmap-diff-over-budget.txt"])
+        .stderr_eq(file!["../golden/diff/starmap-diff-over-budget.stderr"]);
 }
 
 #[test]
@@ -222,8 +222,8 @@ fn diff_compares_a_spec_in_a_subdirectory_with_the_same_path_at_the_revision() {
     fs::write(sub.join("starmap.toml"), NOW).unwrap();
     starmap(dir.path(), &["diff", "main", "--spec", "sub/starmap.toml"])
         .success()
-        .stdout_eq(file!["golden/diff/starmap-diff-sub.txt"])
-        .stderr_eq(file!["golden/diff/starmap-diff-sub.stderr"]);
+        .stdout_eq(file!["../golden/diff/starmap-diff-sub.txt"])
+        .stderr_eq(file!["../golden/diff/starmap-diff-sub.stderr"]);
 }
 
 #[test]
@@ -237,7 +237,7 @@ fn a_directory_at_the_spec_path_of_the_revision_is_unreadable() {
     starmap(dir.path(), &["diff", "main"])
         .code(1)
         .stdout_eq("")
-        .stderr_eq(file!["golden/diff/starmap-diff-directory.stderr"]);
+        .stderr_eq(file!["../golden/diff/starmap-diff-directory.stderr"]);
 }
 
 #[cfg(unix)]
@@ -252,7 +252,7 @@ fn a_symlink_at_the_spec_path_of_the_revision_is_unreadable() {
     starmap(dir.path(), &["diff", "main"])
         .code(1)
         .stdout_eq("")
-        .stderr_eq(file!["golden/diff/starmap-diff-symlink.stderr"]);
+        .stderr_eq(file!["../golden/diff/starmap-diff-symlink.stderr"]);
 }
 
 #[test]
@@ -261,7 +261,7 @@ fn a_revision_that_starts_with_a_dash_names_no_revision() {
     starmap(dir.path(), &["diff", "--", "--output=out"])
         .code(1)
         .stdout_eq("")
-        .stderr_eq(file!["golden/diff/starmap-diff-dash.stderr"]);
+        .stderr_eq(file!["../golden/diff/starmap-diff-dash.stderr"]);
     assert!(!dir.path().join("out").exists());
 }
 
@@ -271,7 +271,7 @@ fn an_empty_revision_is_refused() {
     starmap(dir.path(), &["diff", ""])
         .code(2)
         .stdout_eq("")
-        .stderr_eq(file!["golden/diff/starmap-diff-empty.stderr"]);
+        .stderr_eq(file!["../golden/diff/starmap-diff-empty.stderr"]);
 }
 
 /// Returns a spec that declares `count` settings, `SHELF_EXTRA_01` and on.
@@ -302,8 +302,8 @@ fn a_long_diff_prints_the_removed_and_changed_variables_first_and_ends_with_the_
     let dir = long_repository();
     starmap(dir.path(), &["diff", "main"])
         .success()
-        .stdout_eq(file!["golden/diff/starmap-diff-long.txt"])
-        .stderr_eq(file!["golden/diff/starmap-diff-long.stderr"]);
+        .stdout_eq(file!["../golden/diff/starmap-diff-long.txt"])
+        .stderr_eq(file!["../golden/diff/starmap-diff-long.stderr"]);
 }
 
 #[test]
