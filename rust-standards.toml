@@ -50,7 +50,7 @@ note = "lock.rs's `lock` takes every std::sync lock of starmap-resolve and recov
 rule = "BASE-21"
 owners = ["crates/starmap-cli/tests/cli_suite/base_21.rs"]
 checks = ["no_production_file_is_over_the_base_21_limit in crates/starmap-cli/tests/cli_suite/base_21.rs, the `tests` step of the pull-request lane"]
-note = "The check counts the lines of each production `.rs` file under crates/, and skips `tests.rs` and files under `tests/` and `benches/`."
+note = "The check counts the lines of each production `.rs` file that git lists, and skips `foo/tests.rs` and files under `tests/` and `benches/`."
 
 [[binding]]
 rule = "BASE-24"
