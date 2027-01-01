@@ -14,7 +14,7 @@ use tempfile::TempDir;
 
 /// The spec of the `run` fixtures, which each checkout keeps under
 /// `config/environment.toml`.
-const SPEC: &str = include_str!("fixtures/run/starmap.toml");
+const SPEC: &str = include_str!("../fixtures/run/starmap.toml");
 
 /// The pointer that each checkout keeps as its `starmap.toml`.
 const POINTER: &str =
@@ -44,7 +44,7 @@ fn write(dir: &Path, path: &str, text: &str) {
 
 /// The clippy.toml that each checkout keeps, which disallows every method
 /// that reads the environment.
-const CLIPPY: &str = include_str!("../../starmap/tests/example/clippy.toml");
+const CLIPPY: &str = include_str!("../../../starmap/tests/example/clippy.toml");
 
 /// Returns a checkout whose `starmap.toml` is [`POINTER`], whose
 /// declarations are in `config/environment.toml`, whose source in `app`

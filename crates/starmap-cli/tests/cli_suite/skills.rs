@@ -96,7 +96,7 @@ fn skills_print_prints_the_embedded_skill() {
 
     starmap(home.path(), &["skills", "print"])
         .success()
-        .stdout_eq(include_str!("../skill/SKILL.md"));
+        .stdout_eq(include_str!("../../skill/SKILL.md"));
 }
 
 #[test]
@@ -111,7 +111,7 @@ fn the_skill_names_the_completion_install_command() {
 
 #[test]
 fn the_skill_names_the_commands_and_documents_an_agent_needs() {
-    let skill = include_str!("../skill/SKILL.md");
+    let skill = include_str!("../../skill/SKILL.md");
 
     for name in [
         "starmap init",

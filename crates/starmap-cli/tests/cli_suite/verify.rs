@@ -18,13 +18,13 @@ use snapbox::cmd::Command;
 const FIXTURES: &str = "tests/fixtures/verify";
 
 /// The spec of the fixtures, with a `[mode]` table and seven variables.
-const SPEC: &str = include_str!("fixtures/verify/starmap.toml");
+const SPEC: &str = include_str!("../fixtures/verify/starmap.toml");
 
 /// A spec with a group, an open family and a listed family.
-const GROUPS: &str = include_str!("fixtures/verify/groups.toml");
+const GROUPS: &str = include_str!("../fixtures/verify/groups.toml");
 
 /// A spec with a required secret that has no bind.
-const UNBOUND: &str = include_str!("fixtures/verify/unbound.toml");
+const UNBOUND: &str = include_str!("../fixtures/verify/unbound.toml");
 
 /// What one run printed and logged, and its exit code.
 struct Ran {

@@ -6,6 +6,11 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** starmap-resolve no longer has the `agent` and `agent-server`
+  features or the `agent` module.
+
 ## [0.5.0](https://github.com/crumbkit/starmap/compare/v0.4.12...v0.5.0) - 2026-12-30
 
 ### Changed

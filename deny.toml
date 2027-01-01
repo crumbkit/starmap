@@ -31,7 +31,6 @@ confidence-threshold = 0.93
 # A small dependency tree uses only some of the allowed licences.
 unused-allowed-license = "allow"
 
-# xtask is not published, so its licence is not checked.
 [licenses.private]
 ignore = true
 

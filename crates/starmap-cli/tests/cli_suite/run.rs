@@ -17,7 +17,7 @@ const FIXTURES: &str = "tests/fixtures/run";
 
 /// The base spec of the fixtures, which a test writes into a checkout of
 /// its own.
-const SPEC: &str = include_str!("fixtures/run/starmap.toml");
+const SPEC: &str = include_str!("../fixtures/run/starmap.toml");
 
 /// Runs the built `starmap` binary with `args` in `dir`, with a cleared
 /// environment plus `env` and its usage log in a temporary directory.

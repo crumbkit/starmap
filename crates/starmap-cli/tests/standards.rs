@@ -28,7 +28,7 @@ const TREW_V0_9_0: &str = "16e6aa0a8a2824a3da36bc54a9dad624fff3eac2";
 /// its `[[job]]` in standards.toml. starmap's lane is one job. Its clippy,
 /// tests and skill check judge every adopted rule of crumbkit's standard
 /// but KIT-1 and KIT-3, which a review in standards.toml judges instead.
-/// `cargo xtask check` judges the Rust standards' BASE-21, and clippy
+/// The `tests` step judges the Rust standards' BASE-21, and clippy
 /// judges BASE-5, BASE-24, BASE-50 and PROC-1.
 const LANE_RULES: [&str; 18] = [
     "crumbkit/KIT-2",
@@ -78,8 +78,6 @@ const REFUSED: [(&str, &[&str]); 2] = [
             "std::fs::DirBuilder::new",
             "std::os::unix::net::UnixStream::connect",
             "std::os::unix::net::UnixListener::bind",
-            "nix::sys::socket::socket",
-            "nix::sys::socket::connect",
             "std::io::stdout",
             "std::io::stderr",
             "std::io::stdin",
@@ -463,7 +461,10 @@ fn the_lane_job_runs_the_checks_that_the_rust_rules_name() {
             "run: cargo clippy --locked --workspace --all-targets --all-features\n",
             "BASE-5, BASE-24, BASE-50 and PROC-1",
         ),
-        ("run: cargo xtask check", "BASE-21"),
+        (
+            "run: cargo nextest run --locked --workspace --all-features\n",
+            "BASE-21",
+        ),
     ] {
         assert!(lane.contains(step), "{rules}: the `lane` job runs `{step}`");
     }
@@ -652,11 +653,10 @@ fn no_production_module_suppresses_disallowed_methods_as_a_whole() {
     // (BASE-5). Each owner puts its `expect` on the function or
     // statement that makes the call instead.
     let root = root();
-    let mut dirs: Vec<PathBuf> = std::fs::read_dir(root.join("crates"))
+    let dirs: Vec<PathBuf> = std::fs::read_dir(root.join("crates"))
         .expect("crates/ can be listed")
         .map(|entry| entry.expect("crates/ entry can be read").path().join("src"))
         .collect();
-    dirs.push(root.join("xtask/src"));
     let mut offenders = Vec::new();
     for dir in dirs.iter().filter(|dir| dir.is_dir()) {
         for path in rust_files(dir) {

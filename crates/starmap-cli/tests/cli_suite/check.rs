@@ -32,7 +32,7 @@ fn a_variable_that_src_reads_and_the_spec_does_not_declare_is_a_failure_at_its_p
     starmap(&["check", "--spec", "undeclared/starmap.toml"])
         .code(1)
         .stdout_eq("undeclared/starmap.toml declares 1 variable, and undeclared/src reads it.\n")
-        .stderr_eq(file!["golden/check-undeclared.stderr"]);
+        .stderr_eq(file!["../golden/check-undeclared.stderr"]);
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn an_undeclared_read_through_config_from_source_is_a_failure_at_its_place() {
         .stdout_eq(
             "source-undeclared/starmap.toml declares 1 variable, and source-undeclared/src reads it.\n",
         )
-        .stderr_eq(file!["golden/check-source-undeclared.stderr"]);
+        .stderr_eq(file!["../golden/check-source-undeclared.stderr"]);
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn a_clap_env_attribute_is_a_read_that_passes_when_declared_and_fails_when_not()
     starmap(&["check", "--spec", "clap/starmap.toml"])
         .code(1)
         .stdout_eq("clap/starmap.toml declares 1 variable, and clap/src reads it.\n")
-        .stderr_eq(file!["golden/check-clap.stderr"]);
+        .stderr_eq(file!["../golden/check-clap.stderr"]);
     let run = starmap(&["check", "--spec", "clap/starmap.toml", "--json"]).code(1);
     let document: Value = serde_json::from_slice(&run.get_output().stdout).unwrap();
     assert_eq!(document["data"]["read"], 1);
@@ -103,7 +103,7 @@ fn a_name_built_from_an_undeclared_prefix_fails_and_an_unresolved_name_is_a_seco
             "undeclared-family/starmap.toml declares 1 variable, and undeclared-family/src reads it. \
              check cannot resolve the name read at undeclared-family/src/regions.rs:10.\n",
         )
-        .stderr_eq(file!["golden/check-undeclared-family.stderr"]);
+        .stderr_eq(file!["../golden/check-undeclared-family.stderr"]);
 }
 
 #[test]
@@ -141,7 +141,7 @@ fn a_source_file_that_is_not_rust_fails_and_names_the_file() {
     starmap(&["check", "--spec", "unreadable/starmap.toml"])
         .code(1)
         .stdout_eq("")
-        .stderr_eq(file!["golden/check-unreadable-source.stderr"]);
+        .stderr_eq(file!["../golden/check-unreadable-source.stderr"]);
 }
 
 /// The spec whose clippy.toml disallows `std::env::var` and none of the
@@ -153,7 +153,7 @@ const UNBANNED: &str = "../../../starmap/tests/example/unbanned/starmap.toml";
 fn a_clippy_toml_that_lacks_an_entry_is_a_failure_that_names_each_method_and_init_with_clippy() {
     starmap(&["check", "--spec", UNBANNED])
         .code(1)
-        .stderr_eq(file!["golden/check-unbanned.stderr"]);
+        .stderr_eq(file!["../golden/check-unbanned.stderr"]);
     let run = starmap(&["check", "--spec", UNBANNED, "--json"]).code(1);
     let document: Value = serde_json::from_slice(&run.get_output().stdout).unwrap();
     let failure = &document["failures"][0];
@@ -172,7 +172,7 @@ fn a_clippy_toml_that_lacks_an_entry_is_a_failure_that_names_each_method_and_ini
 fn a_clippy_toml_that_check_cannot_use_fails_beside_the_other_findings_of_the_run() {
     starmap(&["check", "--spec", "clippy-invalid/starmap.toml"])
         .code(1)
-        .stderr_eq(file!["golden/check-clippy-invalid.stderr"]);
+        .stderr_eq(file!["../golden/check-clippy-invalid.stderr"]);
     let run = starmap(&["check", "--spec", "clippy-invalid/starmap.toml", "--json"]).code(1);
     let document: Value = serde_json::from_slice(&run.get_output().stdout).unwrap();
     let codes: Vec<&Value> = document["failures"]
@@ -290,7 +290,7 @@ fn a_src_directory_that_is_missing_fails_as_a_source_failure_naming_it() {
     ])
     .code(1)
     .stdout_eq("")
-    .stderr_eq(file!["golden/check-src-missing.stderr"]);
+    .stderr_eq(file!["../golden/check-src-missing.stderr"]);
 }
 
 #[test]

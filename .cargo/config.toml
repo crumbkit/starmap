@@ -1,6 +1,3 @@
-[alias]
-xtask = "run --package xtask --"
-
 # proptest reads these variables when a property test starts, and cargo test
 # and cargo nextest both pass them to the tests. A fixed seed makes a CI run
 # generate the same cases on every machine. Failure persistence is off, so
