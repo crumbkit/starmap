@@ -38,20 +38,20 @@ file that declares the variables.
   JSON. `starmap explain NAME` explains one variable.
 - `starmap diff REVISION` lists each variable added, changed or removed since
   that git revision, such as `main`.
-- `starmap run -- COMMAND` resolves every variable, checks the values and
-  starts the program with the declared environment. The program's exit code
-  becomes starmap's. `--set NAME=VALUE` changes one setting for the run.
-- `starmap run --only-declared -- COMMAND` passes the program only the
-  declared variables and built-in ones such as `PATH`.
+- `starmap run -- COMMAND` resolves and checks every variable and starts the
+  program with the declared environment, passing on its exit code.
+  `--set NAME=VALUE` overrides one setting; `--only-declared` limits the
+  environment to declared and built-in variables such as `PATH`.
+- `starmap auth setup|status|remove` manages a `0600` 1Password
+  service-account token file for local secret reads.
 
 The scan counts `var` and `var_os` with a literal name, `#[starmap("NAME")]`
 fields and clap's `#[arg(env = "NAME")]`, reads a bare clap `env` as the
 upper-case field name, and misses a name in a constant. To let a flag replace
 a variable, drop clap's `env` and write `cli.port.unwrap_or(env.port)`.
 
-`--json` makes any command print JSON: `starmap check --json` gives
-`starmap/check/v1`, `starmap explain --json` gives `starmap/explain/v1`, and a
-failure gives `starmap/failure/v1` with a code and a recovery.
+`--json` prints JSON (`starmap/check/v1`, `starmap/explain/v1`, or
+`starmap/failure/v1` with code and recovery).
 
 ## Where a variable's value comes from
 
@@ -100,12 +100,9 @@ the spec, run `starmap check` again.
 
 ## Install completions and this skill
 
-`starmap completion install` writes starmap's shell completion. Add
-`--shell bash|zsh|fish` when `SHELL` does not name the shell.
-
-`starmap skills install` writes this skill into each existing agent skills
-directory, and `starmap skills check` exits with 1 when a copy is missing or
-differs.
+`starmap completion install` writes shell completion (`--shell bash|zsh|fish`
+if `SHELL` differs). `starmap skills install` installs this skill, and
+`starmap skills check` exits 1 if a copy is missing or differs.
 
 ## Find everything else
 

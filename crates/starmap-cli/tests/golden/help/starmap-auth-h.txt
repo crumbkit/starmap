@@ -1,0 +1,14 @@
+Set up 1Password service-account auth
+
+Usage: starmap auth [OPTIONS] <COMMAND>
+
+Commands:
+  setup   Set up a 0600 1Password service-account token file for local secret reads
+  status  Report the path, permissions and active source for 1Password authentication
+  remove  Remove the local 1Password service-account token file
+
+Options:
+  -h, --help  Print help (see more with '--help')
+
+Global flags: --json, --fields <FIELD>, --long, --full, --no-input. `starmap auth --help` describes them.
+Next: starmap auth <COMMAND> -h

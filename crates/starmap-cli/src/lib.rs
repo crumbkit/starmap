@@ -9,6 +9,7 @@
 
 #![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
+mod auth;
 mod check;
 mod cli;
 mod clippy;
@@ -84,6 +85,29 @@ where
             let mut notes = std::io::stderr();
             run::run(&args, vars, output, &mut notes)
         }
+        Verb::Auth { command } => match command {
+            auth::AuthCommand::Setup(args) => {
+                let dry_run = output.is_dry_run();
+                crumbkit::finish(output, auth::AUTH_SETUP, auth::setup(&args, &vars, dry_run))
+            }
+            auth::AuthCommand::Status => {
+                crumbkit::finish(output, auth::AUTH_STATUS, auth::status(&vars))
+            }
+            auth::AuthCommand::Remove(args) => {
+                let dry_run = output.is_dry_run();
+                if let Err(error) = output.confirm(
+                    args.yes,
+                    "Remove the local 1Password service-account token file?",
+                ) {
+                    return crumbkit::finish(
+                        output,
+                        auth::AUTH_REMOVE,
+                        Err::<crumbkit::Prose<auth::AuthRemoved>, _>(error),
+                    );
+                }
+                crumbkit::finish(output, auth::AUTH_REMOVE, auth::remove(&vars, dry_run))
+            }
+        },
         // `commands list`, `schemas` and the `self` commands read the command
         // tree or the usage log through `&mut output`, so each runs before
         // `finish` takes `output`.

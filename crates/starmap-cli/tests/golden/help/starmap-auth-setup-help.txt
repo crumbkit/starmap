@@ -1,0 +1,41 @@
+Set up a 0600 1Password service-account token file for local secret reads
+
+Usage: starmap auth setup [OPTIONS]
+
+Options:
+      --vault <VAULT>
+          Dedicated 1Password vault to create or reuse for read-only service-account access
+          
+          [default: dev-secrets]
+
+      --name <NAME>
+          Name of the 1Password service account to create
+          
+          [default: starmap-local]
+
+      --token-stdin
+          Read an existing service-account token from standard input instead of creating one via `op`
+
+      --skip-verify
+          Write the token file without running `op vault list` to verify it first
+
+      --dry-run
+          Report what the command would change, and change nothing
+
+      --json
+          Print the result as a JSON document. The default prints text.
+
+      --no-input
+          Fail instead of asking a question
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Examples:
+  starmap auth setup
+          Create a read-only dev-secrets vault and service account and save its 0600 token file
+
+  starmap auth setup --dry-run
+          Show where setup would save the 0600 token file without changing anything
+
+Effects: additive, not idempotent, closed-world.

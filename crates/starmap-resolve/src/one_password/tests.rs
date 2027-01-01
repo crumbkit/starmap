@@ -5,8 +5,8 @@
 use std::io;
 
 use super::batch::Template;
-use super::process::OpRun;
 use super::{Entry, outcome};
+use crate::process::OpRun;
 
 /// Returns the template of two references.
 fn template() -> Template {

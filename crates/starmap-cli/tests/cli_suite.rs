@@ -3,6 +3,8 @@
 #![cfg(test)]
 #![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
+#[path = "cli_suite/auth.rs"]
+mod auth;
 #[path = "cli_suite/base_21.rs"]
 mod base_21;
 #[path = "cli_suite/check.rs"]

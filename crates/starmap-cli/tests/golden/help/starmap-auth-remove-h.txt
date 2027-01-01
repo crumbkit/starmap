@@ -1,0 +1,14 @@
+Remove the local 1Password service-account token file
+
+Usage: starmap auth remove [OPTIONS]
+
+Options:
+      --yes      Proceed without asking for confirmation
+      --dry-run  Report what the command would change, and change nothing
+  -h, --help     Print help (see more with '--help')
+
+Examples:
+  starmap auth remove --yes
+
+Effects: destructive, idempotent, closed-world.
+Global flags: --json, --no-input. `starmap auth remove --help` describes them.

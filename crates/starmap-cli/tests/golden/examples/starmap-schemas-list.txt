@@ -17,3 +17,4 @@ starmap/skills-print/v1
 starmap/completion-install/v1
 starmap/completion-check/v1
 starmap/completion-print/v1
+starmap/auth-setup/v1

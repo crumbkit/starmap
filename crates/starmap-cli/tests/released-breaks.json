@@ -1,4 +1,8 @@
 {
-  "unreleased": [],
+  "unreleased": [
+    "starmap/auth-setup/v1",
+    "starmap/auth-status/v1",
+    "starmap/auth-remove/v1"
+  ],
   "breaks": []
 }

@@ -45,6 +45,29 @@ pub(crate) enum OpRun {
     Deadline,
 }
 
+/// Optional service-account authentication override applied only to a child
+/// `op` process.
+#[derive(Default)]
+pub(crate) struct OpAuth<'a> {
+    /// Service-account token to inject as `OP_SERVICE_ACCOUNT_TOKEN`.
+    pub(crate) token: Option<&'a str>,
+    /// `OP_SESSION_*` variable names from the caller environment to remove
+    /// when `token` is set so `op` does not conflict with interactive sessions.
+    pub(crate) strip_vars: &'a [String],
+}
+
+/// Applies `auth` to a child `op` command. When `auth.token` is `None`, the
+/// inherited environment is left untouched.
+fn apply_auth(command: &mut Command, auth: &OpAuth<'_>) {
+    if let Some(token) = auth.token {
+        command.env("OP_SERVICE_ACCOUNT_TOKEN", token);
+        command.env_remove("OP_ACCOUNT");
+        for var in auth.strip_vars {
+            command.env_remove(var);
+        }
+    }
+}
+
 /// Runs `op read` for `reference` and returns how it ended. It states the
 /// five items of PROC-2, and [`op_inject`] differs from it only where its
 /// own list says.
@@ -83,13 +106,15 @@ pub(crate) enum OpRun {
 /// thread that cannot start. `op` is stopped and reaped first. A program
 /// that cannot be started, such as one that does not exist, is
 /// [`OpRun::NotStarted`].
-pub(crate) fn op_read(program: &Path, reference: &str, deadline: Instant) -> io::Result<OpRun> {
-    run(
-        read_command(program, reference),
-        Input::Null,
-        OUTPUT_LIMIT,
-        deadline,
-    )
+pub(crate) fn op_read(
+    program: &Path,
+    reference: &str,
+    auth: &OpAuth<'_>,
+    deadline: Instant,
+) -> io::Result<OpRun> {
+    let mut command = read_command(program, reference);
+    apply_auth(&mut command, auth);
+    run(command, Input::Null, OUTPUT_LIMIT, deadline)
 }
 
 /// Runs `op inject` with `template` on its standard input and returns how
@@ -115,13 +140,16 @@ pub(crate) fn op_inject(
     program: &Path,
     template: String,
     references: usize,
+    auth: &OpAuth<'_>,
     deadline: Instant,
 ) -> io::Result<OpRun> {
     let limit = OUTPUT_LIMIT
         .saturating_mul(references)
         .saturating_add(template.len());
+    let mut command = inject_command(program);
+    apply_auth(&mut command, auth);
     run(
-        inject_command(program),
+        command,
         Input::Bytes(Zeroizing::new(template.into_bytes())),
         limit,
         deadline,

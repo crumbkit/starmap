@@ -146,3 +146,92 @@ pub(crate) fn lexical(path: &Path) -> io::Result<PathBuf> {
     }
     Ok(lexical)
 }
+
+/// What [`private_file_status`] found at a private token file path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PrivateFileStatus {
+    /// No file exists at the path.
+    Missing,
+    /// A regular file exists with owner-only permissions (`0600` on Unix).
+    Private,
+    /// A regular file exists with group or world permission bits on Unix.
+    Loose(u32),
+    /// The path is a symlink or directory rather than a regular file.
+    NotRegularFile,
+}
+
+/// Writes `bytes` atomically to `path` with owner-only permissions (`0600` on
+/// Unix), ensuring its parent directory exists with private permissions
+/// (`0700` on Unix).
+///
+/// # Errors
+///
+/// Returns the I/O error if the parent directory cannot be secured or the file
+/// cannot be written atomically.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is the starmap command's one owner of the file system, and creates parent directories before securing the private config directory"
+)]
+pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        if let Some(grandparent) = parent.parent()
+            && !grandparent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(grandparent)?;
+        }
+        crumbkit_durable::private_dir(parent)?;
+    }
+    crumbkit_durable::write_atomically(path, bytes, Mode::Private).map_err(|error| error.source)
+}
+
+/// Removes `path` if it exists, returning `Ok(true)` if a file was removed or
+/// `Ok(false)` if no file existed.
+///
+/// # Errors
+///
+/// Returns the I/O error if the file cannot be removed.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is the starmap command's one owner of the file system, and removes the token file on auth remove"
+)]
+pub(crate) fn remove_if_exists(path: &Path) -> io::Result<bool> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(true),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+/// Inspects `path` without following symlinks and reports whether it is a
+/// private regular file (`0600` on Unix).
+///
+/// # Errors
+///
+/// Returns the I/O error if metadata cannot be read.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-5: this module is the starmap command's one owner of the file system, and inspects token file permissions"
+)]
+pub(crate) fn private_file_status(path: &Path) -> io::Result<PrivateFileStatus> {
+    let meta = match fs::symlink_metadata(path) {
+        Ok(meta) => meta,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok(PrivateFileStatus::Missing);
+        }
+        Err(error) => return Err(error),
+    };
+    if !meta.file_type().is_file() {
+        return Ok(PrivateFileStatus::NotRegularFile);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mode = meta.permissions().mode() & 0o777;
+        if mode & 0o077 != 0 {
+            return Ok(PrivateFileStatus::Loose(mode));
+        }
+    }
+    Ok(PrivateFileStatus::Private)
+}

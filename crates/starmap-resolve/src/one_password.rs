@@ -16,13 +16,14 @@ use starmap::{Secret, SecretRef};
 use zeroize::Zeroizing;
 
 use crate::lock::lock;
-use crate::process::{self, OUTPUT_LIMIT, OpRun};
+use crate::process::{OUTPUT_LIMIT, OpRun};
 use crate::{Lookup, Resolver, SecretError};
 
 mod batch;
 mod message;
 #[cfg(test)]
 mod tests;
+mod token_file;
 
 use batch::{Template, batchable};
 use message::{refusal, reported};
@@ -58,6 +59,8 @@ use message::{refusal, reported};
 /// ```
 pub struct OnePassword {
     program: PathBuf,
+    token_file: Option<PathBuf>,
+    strip_session_vars: Vec<String>,
     prepared: Mutex<HashMap<ThreadId, Prepared>>,
 }
 
@@ -165,6 +168,8 @@ impl OnePassword {
     pub fn new(program: PathBuf) -> Self {
         Self {
             program,
+            token_file: None,
+            strip_session_vars: Vec::new(),
             prepared: Mutex::default(),
         }
     }
@@ -190,23 +195,12 @@ impl OnePassword {
     /// another prompt. So are output over the limit and output that does
     /// not split into one value for each reference.
     fn inject(&self, batch: &[&str], deadline: Instant) -> (Vec<Entry>, Option<Stop>) {
-        let Ok(template) = Template::new(batch) else {
-            // Without random markers there is no template, and nothing
-            // was asked of 1Password yet.
-            return (batch.iter().map(|_| Entry::Read).collect(), None);
-        };
-        let run = process::op_inject(
-            &self.program,
-            template.text().to_owned(),
-            batch.len(),
-            deadline,
-        );
-        outcome(&template, batch.len(), run)
+        self.inject_with_token(batch, deadline)
     }
 
     /// Reads `reference` with its own `op read` by `deadline`.
     fn read(&self, reference: &str, deadline: Instant) -> Result<Secret, Failure> {
-        match process::op_read(&self.program, reference, deadline).map_err(SecretError::Program)? {
+        match self.read_with_token(reference, deadline)? {
             OpRun::Printed(bytes) => Ok(text(bytes, "op read")?),
             OpRun::Failed { status, message } => Err(failure("op read", status, &message)),
             OpRun::TooLong => Err(invalid(format!(

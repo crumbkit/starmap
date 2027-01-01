@@ -34,6 +34,9 @@ getrandom = { version = "0.4.3", default-features = false, optional = true }
 # and an output limit, and stops and reaps the whole group, for the
 # `one-password` feature (ADR-0004). It does not depend on crumbkit.
 crumbkit-process = { workspace = true, optional = true }
+# crumbkit-durable reads the 0600 1Password service-account token file up to
+# a size limit, for the `one-password` feature.
+crumbkit-durable = { workspace = true, optional = true }
 
 [dev-dependencies]
 # `std` gives the strategies that generate strings from a regular
@@ -58,7 +61,7 @@ core-foundation = { version = "0.10.1", optional = true }
 [features]
 # one-password reads secrets through the 1Password CLI's `op inject` and
 # `op read`.
-one-password = ["dep:zeroize", "dep:getrandom", "dep:crumbkit-process"]
+one-password = ["dep:zeroize", "dep:getrandom", "dep:crumbkit-process", "dep:crumbkit-durable"]
 # keychain creates, reads and forgets generated secrets in the macOS Keychain.
 keychain = ["dep:security-framework", "dep:core-foundation", "dep:zeroize"]
 
