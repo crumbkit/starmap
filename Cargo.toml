@@ -104,7 +104,7 @@ crumbkit = { version = "0.12.0", default-features = false }
 
 # rpassword reads a secret that `starmap run` asks a person for from the
 # terminal with echo turned off, so the value never shows on screen.
-rpassword = "7.5.4"
+rpassword = "8.0.0"
 
 # crumbkit-process runs git for `starmap diff`, and op for starmap-resolve,
 # with a byte limit on each output stream and a deadline, and kills the
